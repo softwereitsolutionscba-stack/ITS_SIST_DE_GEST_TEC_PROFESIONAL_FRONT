@@ -1,0 +1,362 @@
+<div class="tecnicos-page">
+
+  <!-- Toast -->
+  <div class="toast-wrap" *ngIf="toast">
+    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
+      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
+      {{ toast.message }}
+    </div>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Técnicos</h2>
+      <p class="page-subtitle">Gestioná el equipo de trabajo del taller.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn-nuevo" (click)="openNew()">
+        <span class="material-symbols-outlined">engineering</span>
+        <span class="btn-label">Nuevo técnico</span>
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla card -->
+  <div class="table-card">
+
+    <!-- Filtros -->
+    <div class="table-filters">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar por nombre, especialidad o email..." />
+      </div>
+      <div class="filter-tabs">
+        <button class="tab-btn" [class.active]="filtroActivo === 'todos'"     (click)="setFiltro('todos')">Todos</button>
+        <button class="tab-btn" [class.active]="filtroActivo === 'activos'"   (click)="setFiltro('activos')">Activos</button>
+        <button class="tab-btn" [class.active]="filtroActivo === 'inactivos'" (click)="setFiltro('inactivos')">Inactivos</button>
+      </div>
+    </div>
+
+    <!-- Tabla desktop -->
+    <div class="table-scroll desktop-only">
+      <table class="tecnicos-table">
+        <thead>
+          <tr>
+            <th>Técnico</th>
+            <th>Tipo</th>
+            <th>Teléfono</th>
+            <th>Especialidad</th>
+            <th>Carga de trabajo</th>
+            <th>Estado</th>
+            <th>Ingreso</th>
+            <th style="text-align:right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of tecnicosFiltrados">
+            <td>
+              <div class="tecnico-cell">
+                <div class="avatar">{{ iniciales(t.nombre) }}</div>
+                <div>
+                  <p class="tecnico-nombre">{{ t.nombre }}</p>
+                  <p class="tecnico-email">{{ t.email }}</p>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="tipo-badge" [class.tipo-badge--externo]="t.tipo === 'externo'">
+                {{ t.tipo === 'externo' ? 'Externo' : 'Interno' }}
+              </span>
+              <span class="badge badge--recepcion" *ngIf="t.puedeRecibirEquipos" title="Puede figurar como Recibido por">
+                <span class="material-symbols-outlined" style="font-size:13px">how_to_reg</span> Recibe
+              </span>
+            </td>
+            <td class="cell-muted">{{ t.telefono }}</td>
+            <td>
+              <div class="especialidades-list">
+                <span class="badge badge--especialidad" *ngFor="let e of t.especialidades">
+                  <span class="material-symbols-outlined">build</span>{{ e }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <div class="carga-cell">
+                <span class="carga-num">{{ cargaDe(t.id).activos }} activos</span>
+                <div class="carga-bar"><div class="carga-bar__fill" [style.width.%]="cargaDe(t.id).porcentaje"></div></div>
+                <span class="carga-total">{{ cargaDe(t.id).total }} en total</span>
+              </div>
+            </td>
+            <td>
+              <span class="status-badge" [class.status-badge--active]="t.activo" [class.status-badge--inactive]="!t.activo">
+                <span class="status-dot"></span>
+                {{ t.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="cell-muted">{{ t.fechaIngreso || '—' }}</td>
+            <td class="cell-actions">
+              <div class="action-btns">
+                <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <button class="btn-icon btn-icon--whatsapp" *ngIf="t.telefono" (click)="compartirWhatsApp(t)" title="WhatsApp">
+                  <i class="fa fa-whatsapp"></i>
+                </button>
+                <button class="btn-icon"
+                  [class.btn-icon--historial]="t.activo"
+                  [class.btn-icon--delete]="!t.activo"
+                  (click)="toggleBloqueo(t)"
+                  [title]="t.activo ? 'Bloquear técnico' : 'Activar técnico'">
+                  <span class="material-symbols-outlined">{{ t.activo ? 'lock' : 'lock_open' }}</span>
+                </button>
+                <button class="btn-icon btn-icon--edit" (click)="editTecnico(t)" title="Editar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button class="btn-icon btn-icon--delete" (click)="confirmDelete(t)" title="Eliminar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="tecnicosFiltrados.length === 0">
+            <td colspan="8">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">engineering</span>
+                <p>No se encontraron técnicos.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer tabla -->
+    <div class="table-footer desktop-only" *ngIf="tecnicosFiltrados.length > 0">
+      <span>Mostrando {{ tecnicosFiltrados.length }} de {{ tecnicos.length }} técnicos</span>
+    </div>
+
+    <!-- Cards mobile -->
+    <div class="mobile-only">
+      <div class="tecnico-card" *ngFor="let t of tecnicosFiltrados">
+        <div class="card-top">
+          <div class="avatar">{{ iniciales(t.nombre) }}</div>
+          <div class="card-info">
+            <p class="tecnico-nombre">{{ t.nombre }}</p>
+            <p class="tecnico-email">{{ t.email }}</p>
+          </div>
+          <span class="status-badge" [class.status-badge--active]="t.activo" [class.status-badge--inactive]="!t.activo">
+            <span class="status-dot"></span>
+            {{ t.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+        <div class="card-datos">
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">phone</span> Teléfono</span>
+            <span class="dato-value">{{ t.telefono }}</span>
+          </div>
+          <div class="dato" *ngIf="t.domicilio">
+            <span class="dato-label"><span class="material-symbols-outlined">home</span> Domicilio</span>
+            <span class="dato-value">{{ t.domicilio }}</span>
+          </div>
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">build</span> Especialidades</span>
+            <div class="especialidades-list mt-4">
+              <span class="badge badge--especialidad" *ngFor="let e of t.especialidades">{{ e }}</span>
+            </div>
+          </div>
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">assignment</span> Carga de trabajo</span>
+            <div class="carga-cell">
+              <span class="carga-num">{{ cargaDe(t.id).activos }} activos</span>
+              <div class="carga-bar"><div class="carga-bar__fill" [style.width.%]="cargaDe(t.id).porcentaje"></div></div>
+              <span class="carga-total">{{ cargaDe(t.id).total }} en total</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
+            <span class="material-symbols-outlined">visibility</span>
+          </button>
+          <button class="btn-icon btn-icon--whatsapp" *ngIf="t.telefono" (click)="compartirWhatsApp(t)" title="WhatsApp">
+            <i class="fa fa-whatsapp"></i>
+          </button>
+          <button class="btn-icon"
+            [class.btn-icon--historial]="t.activo"
+            [class.btn-icon--delete]="!t.activo"
+            (click)="toggleBloqueo(t)"
+            [title]="t.activo ? 'Bloquear técnico' : 'Activar técnico'">
+            <span class="material-symbols-outlined">{{ t.activo ? 'lock' : 'lock_open' }}</span>
+          </button>
+          <button class="btn-icon btn-icon--edit" (click)="editTecnico(t)" title="Editar">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button class="btn-icon btn-icon--delete" (click)="confirmDelete(t)" title="Eliminar">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </div>
+      <div class="empty-state" *ngIf="tecnicosFiltrados.length === 0">
+        <span class="material-symbols-outlined">engineering</span>
+        <p>No se encontraron técnicos.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Detalle del técnico ── -->
+  <div class="dialog-overlay" *ngIf="detalleVisible && tecnicoDetalle" (click)="cerrarDetalle()"></div>
+  <div class="dialog" *ngIf="detalleVisible && tecnicoDetalle">
+    <div class="dialog-header">
+      <h3>{{ tecnicoDetalle.nombre }}</h3>
+      <button type="button" class="dialog-close" (click)="cerrarDetalle()" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="dialog-body tecnico-detalle">
+      <div><span>Teléfono</span><strong>{{ tecnicoDetalle.telefono || '—' }}</strong></div>
+      <div><span>Email</span><strong>{{ tecnicoDetalle.email || '—' }}</strong></div>
+      <div><span>Domicilio</span><strong>{{ tecnicoDetalle.domicilio || '—' }}</strong></div>
+      <div><span>Tipo</span><strong>{{ tecnicoDetalle.tipo === 'externo' ? 'Externo' : 'Interno' }}</strong></div>
+      <div><span>Recepción de equipos</span><strong>{{ tecnicoDetalle.puedeRecibirEquipos ? 'Puede recibir equipos' : 'No recibe equipos' }}</strong></div>
+      <div><span>Especialidades</span><strong>{{ tecnicoDetalle.especialidades?.join(', ') || '—' }}</strong></div>
+      <div><span>Estado</span><strong>{{ tecnicoDetalle.activo ? 'Activo' : 'Inactivo / bloqueado' }}</strong></div>
+      <div><span>Carga</span><strong>{{ cargaDe(tecnicoDetalle.id).activos }} activos · {{ cargaDe(tecnicoDetalle.id).total }} en total</strong></div>
+      <div><span>Ingreso</span><strong>{{ tecnicoDetalle.fechaIngreso || '—' }}</strong></div>
+    </div>
+  </div>
+
+  <!-- Dialog -->
+  <div class="dialog-overlay" *ngIf="dialogVisible" (click)="closeDialog()"></div>
+
+  <div class="dialog" *ngIf="dialogVisible">
+    <div class="dialog-header">
+      <h3>{{ editingId ? 'Editar técnico' : 'Nuevo técnico' }}</h3>
+      <button class="dialog-close" (click)="closeDialog()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="tecnicoForm" class="dialog-body">
+
+      <div class="form-row">
+        <div class="field">
+          <label>Nombre *</label>
+          <input type="text" formControlName="nombre"
+            [class.input-error]="f['nombre'].invalid && f['nombre'].touched" />
+          <small class="error-msg" *ngIf="f['nombre'].invalid && f['nombre'].touched">El nombre es requerido.</small>
+        </div>
+        <div class="field">
+          <label>Apellido *</label>
+          <input type="text" formControlName="apellido"
+            [class.input-error]="f['apellido'].invalid && f['apellido'].touched" />
+          <small class="error-msg" *ngIf="f['apellido'].invalid && f['apellido'].touched">El apellido es requerido.</small>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" formControlName="email"
+            [class.input-error]="f['email'].invalid && f['email'].touched" />
+          <small class="error-msg" *ngIf="f['email'].invalid && f['email'].touched">Formato inválido.</small>
+        </div>
+        <div class="field">
+          <label>Teléfono *</label>
+          <input type="text" formControlName="telefono"
+            [class.input-error]="f['telefono'].invalid && f['telefono'].touched" />
+          <small class="error-msg" *ngIf="f['telefono'].invalid && f['telefono'].touched">El teléfono es requerido.</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Domicilio</label>
+        <input type="text" formControlName="domicilio" />
+      </div>
+
+      <div class="field">
+        <label>Tipo *</label>
+        <div class="tipo-row">
+          <label class="tipo-option" [class.selected]="f['tipo'].value === 'interno'">
+            <input type="radio" formControlName="tipo" value="interno" />
+            <span class="material-symbols-outlined">badge</span>
+            Interno
+          </label>
+          <label class="tipo-option" [class.selected]="f['tipo'].value === 'externo'">
+            <input type="radio" formControlName="tipo" value="externo" />
+            <span class="material-symbols-outlined">handyman</span>
+            Externo
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Especialidades *</label>
+        <div class="esp-select" [class.open]="espDropdownOpen">
+          <button type="button" class="esp-trigger" (click)="espDropdownOpen = !espDropdownOpen">
+            <span class="esp-trigger-text" [class.placeholder]="!(f['especialidades'].value?.length)">
+              {{ getEspecialidadesLabel() }}
+            </span>
+            <span class="material-symbols-outlined esp-arrow">expand_more</span>
+          </button>
+          <div class="esp-options" *ngIf="espDropdownOpen">
+            <label class="esp-option" *ngFor="let e of especialidades"
+                   [class.selected]="isEspecialidadSelected(e)"
+                   (click)="toggleEspecialidad(e)">
+              <span class="material-symbols-outlined">
+                {{ isEspecialidadSelected(e) ? 'check_box' : 'check_box_outline_blank' }}
+              </span>
+              {{ e }}
+            </label>
+          </div>
+        </div>
+        <div class="field mt-8" *ngIf="otroSeleccionado">
+          <input type="text" formControlName="especialidadOtra"
+            placeholder="Especificá la especialidad..." />
+          <button type="button" class="btn-crear" *ngIf="nuevaEspecialidad" (click)="crearEspecialidad()">
+            <span class="material-symbols-outlined">add</span>
+            Crear nueva especialidad
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Estado</label>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" formControlName="activo" />
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label">{{ f['activo'].value ? 'Activo' : 'Inactivo' }}</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Recepción de equipos</label>
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" formControlName="puedeRecibirEquipos" />
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label">
+            {{ f['puedeRecibirEquipos'].value ? 'Puede recibir equipos' : 'No recibe equipos' }}
+          </span>
+        </div>
+        <small class="field-hint">Si está habilitado y la opción global está activa, aparece en "Recibido por".</small>
+      </div>
+
+    </form>
+
+    <div class="dialog-footer">
+      <button class="btn-solid btn-solid--green" type="button" (click)="saveTecnico()">
+        <span class="material-symbols-outlined">save</span>
+        Guardar
+      </button>
+      <button class="btn-solid btn-solid--red" type="button" (click)="closeDialog()">Cerrar</button>
+    </div>
+  </div>
+
+</div>

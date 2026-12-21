@@ -1,0 +1,336 @@
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Usuario, UserRole } from '../usuario.model';
+import { PermisoKey, PERMISOS, permisosPorRol } from '../permisos.model';
+import { UsuariosService, UsuarioRequest } from '../usuarios.service';
+import { TecnicosService } from '../../tecnicos/tecnicos.service';
+import { Tecnico } from '../../tecnicos/tecnico.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { dividirNombreCompleto, unirNombreApellido } from '../../../core/utils/nombres.utils';
+
+@Component({
+  standalone: false,
+  selector: 'app-usuarios-list',
+  templateUrl: './usuarios-list.component.html',
+  styleUrls: ['./usuarios-list.component.scss']
+})
+export class UsuariosListComponent implements OnInit {
+  usuarios: Usuario[] = [];
+  tecnicos: Tecnico[] = [];
+  dialogVisible = false;
+  detalleVisible = false;
+  usuarioDetalle: Usuario | null = null;
+  editingId: number | null = null;
+  usuarioForm!: FormGroup;
+  busqueda = '';
+  currentUserId = 0;
+  toast: { type: 'success' | 'error'; message: string } | null = null;
+  private toastTimer: any;
+
+  esAdmin = false;
+  readonly roles: { label: string; value: UserRole; descripcion: string }[] = [
+    { label: 'Administrador',   value: 'Administrador',   descripcion: 'Acceso completo a todos los módulos y a la configuración.' },
+    { label: 'Recepcionista',   value: 'Recepcionista',   descripcion: 'Órdenes, presupuestos, clientes y tercerizados.' },
+    { label: 'Técnico Interno', value: 'Técnico Interno', descripcion: 'Órdenes y presupuestos del taller.' },
+    { label: 'Técnico Externo', value: 'Técnico Externo', descripcion: 'Solo las órdenes vinculadas a su técnico.' },
+  ];
+
+  readonly permisos = PERMISOS;
+  permisosSeleccionados = new Set<PermisoKey>();
+  permisosExpandidos = true;
+
+  get rolSeleccionado(): UserRole {
+    return this.f['rol']?.value;
+  }
+
+  // ── Desplegable de roles (mismo estilo que "Tipo de equipo") ──
+  rolesDropdownOpen = false;
+  rolBusqueda = '';
+
+  get rolesFiltrados(): { label: string; value: UserRole; descripcion: string }[] {
+    const q = this.rolBusqueda.trim().toLocaleLowerCase('es');
+    if (!q) return this.roles;
+    return this.roles.filter(r =>
+      r.label.toLocaleLowerCase('es').includes(q) ||
+      r.descripcion.toLocaleLowerCase('es').includes(q));
+  }
+
+  get rolLabel(): string {
+    return this.roles.find(r => r.value === this.rolSeleccionado)?.label ?? 'Seleccioná un rol';
+  }
+
+  toggleRolesDropdown(): void {
+    this.rolesDropdownOpen = !this.rolesDropdownOpen;
+    this.rolBusqueda = '';
+  }
+
+  cerrarRolesDropdown(): void {
+    this.rolesDropdownOpen = false;
+    this.rolBusqueda = '';
+  }
+
+  seleccionarRol(value: UserRole, event?: Event): void {
+    event?.stopPropagation();
+    this.usuarioForm.patchValue({ rol: value });
+    this.f['rol'].markAsTouched();
+    this.onRolChange();
+    this.cerrarRolesDropdown();
+  }
+
+  get descripcionRol(): string {
+    return this.roles.find(r => r.value === this.rolSeleccionado)?.descripcion ?? '';
+  }
+
+  get rolEsAdmin(): boolean {
+    return this.rolSeleccionado === 'Administrador';
+  }
+
+  get resumenPermisos(): string {
+    const total = this.rolEsAdmin ? this.permisos.length : this.permisosSeleccionados.size;
+    return `${total} de ${this.permisos.length} módulos habilitados`;
+  }
+
+  get esTecnicoExterno(): boolean {
+    return this.f['rol']?.value === 'Técnico Externo';
+  }
+
+  tienePermisoSeleccionado(permiso: PermisoKey): boolean {
+    return this.rolEsAdmin || this.permisosSeleccionados.has(permiso);
+  }
+
+  togglePermiso(permiso: PermisoKey, marcado: boolean): void {
+    if (this.rolEsAdmin) return;
+    if (marcado) this.permisosSeleccionados.add(permiso);
+    else this.permisosSeleccionados.delete(permiso);
+  }
+
+  onRolChange(): void {
+    this.permisosSeleccionados = new Set(permisosPorRol(this.rolSeleccionado));
+  }
+
+  aplicarPermisosRol(): void {
+    if (this.rolEsAdmin) return;
+    this.onRolChange();
+    this.showToast('success', 'Permisos sugeridos del rol aplicados.');
+  }
+
+  togglePermisos(): void {
+    this.permisosExpandidos = !this.permisosExpandidos;
+  }
+
+  get usuariosFiltrados(): Usuario[] {
+    const q = this.busqueda.trim().toLowerCase();
+    if (!q) return this.usuarios;
+    return this.usuarios.filter(u =>
+      u.nombre.toLowerCase().includes(q) ||
+      u.nombreUsuario.toLowerCase().includes(q) ||
+      (u.email?.toLowerCase().includes(q) ?? false) ||
+      u.rol.toLowerCase().includes(q)
+    );
+  }
+
+  constructor(
+    private service: UsuariosService,
+    private tecnicosService: TecnicosService,
+    private authService: AuthService,
+    private fb: FormBuilder,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.currentUserId = this.authService.getCurrentUserId();
+    this.esAdmin = this.authService.getCurrentUserRole() === 'Administrador';
+    this.tecnicos = this.tecnicosService.getAll().filter(t => t.activo);
+    this.loadUsuarios();
+    this.initForm();
+  }
+
+  private loadUsuarios(): void {
+    this.usuarios = this.service.getAll();
+  }
+
+  get f() { return this.usuarioForm.controls; }
+
+  private initForm(usuario?: Usuario): void {
+    const isNew = !this.editingId;
+    const rolInicial = usuario?.rol ?? 'Recepcionista';
+    const nombre = dividirNombreCompleto(usuario?.nombre);
+    this.permisosSeleccionados = new Set(usuario?.permisos ?? permisosPorRol(rolInicial));
+    this.permisosExpandidos = true;
+    this.usuarioForm = this.fb.group({
+      nombre:           [nombre.nombre, Validators.required],
+      apellido:         [nombre.apellido, Validators.required],
+      nombreUsuario:    [usuario?.nombreUsuario    ?? '', Validators.required],
+      email:            [usuario?.email            ?? ''],
+      password:         [usuario?.password         ?? (isNew ? '' : undefined),
+        isNew ? [Validators.required, Validators.minLength(4)] : [Validators.minLength(4)]],
+      rol:              [rolInicial, Validators.required],
+      tecnicoId:        [usuario?.tecnicoId        ?? null],
+      activo:           [usuario?.activo           ?? true],
+      passwordLastChange: [usuario?.passwordLastChange ?? undefined]
+    });
+  }
+
+  openNew(): void {
+    this.editingId = null;
+    this.initForm();
+    this.dialogVisible = true;
+  }
+
+  editUsuario(usuario: Usuario): void {
+    this.editingId = usuario.id;
+    this.initForm(usuario);
+    this.dialogVisible = true;
+  }
+
+  saveUsuario(): void {
+    if (this.usuarioForm.invalid) {
+      this.usuarioForm.markAllAsTouched();
+      return;
+    }
+    const fv = this.usuarioForm.value;
+    const permisos = this.rolEsAdmin
+      ? permisosPorRol('Administrador')
+      : [...this.permisosSeleccionados];
+    const nombreCompleto = unirNombreApellido(fv.nombre, fv.apellido);
+    const request: UsuarioRequest = {
+      nombre:        nombreCompleto,
+      nombreUsuario: fv.nombreUsuario,
+      email:         fv.email || undefined,
+      rol:           fv.rol,
+      permisos,
+      tecnicoId:     fv.rol === 'Técnico Externo' ? (fv.tecnicoId ?? undefined) : undefined,
+      activo:        fv.activo,
+      passwordLastChange: fv.passwordLastChange
+    };
+    if (fv.password) request.password = fv.password;
+
+    const isNew = !this.editingId;
+    try {
+      isNew ? this.service.create(request) : this.service.update(this.editingId!, request);
+      // Si el usuario se editó a sí mismo, la sesión refleja los permisos al instante.
+      if (!isNew && this.editingId === this.currentUserId) {
+        this.authService.setSession(
+          request.nombre,
+          request.rol,
+          this.currentUserId,
+          request.tecnicoId,
+          permisos
+        );
+      }
+      this.loadUsuarios();
+      this.dialogVisible = false;
+      this.showToast('success', isNew ? 'Usuario creado.' : 'Usuario actualizado.');
+    } catch {
+      this.showToast('error', 'No se pudo guardar el usuario.');
+    }
+  }
+
+  confirmDelete(usuario: Usuario): void {
+    if (usuario.id === this.currentUserId) {
+      this.showToast('error', 'No podés eliminar tu propio usuario.');
+      return;
+    }
+    if (!confirm(`¿Eliminar al usuario "${usuario.nombre}"?`)) return;
+    try {
+      this.service.delete(usuario.id);
+      this.loadUsuarios();
+      this.showToast('success', 'Usuario eliminado.');
+    } catch {
+      this.showToast('error', 'No se pudo eliminar el usuario.');
+    }
+  }
+
+  verDetalle(usuario: Usuario): void {
+    this.usuarioDetalle = usuario;
+    this.detalleVisible = true;
+  }
+
+  cerrarDetalle(): void {
+    this.detalleVisible = false;
+    this.usuarioDetalle = null;
+  }
+
+  toggleBloqueo(usuario: Usuario): void {
+    if (!this.esAdmin) {
+      this.showToast('error', 'Solo el administrador puede bloquear/desbloquear usuarios.');
+      return;
+    }
+    if (usuario.id === this.currentUserId) {
+      this.showToast('error', 'No podés bloquear tu propio usuario.');
+      return;
+    }
+    const nuevoEstado = !usuario.activo;
+    this.service.update(usuario.id!, {
+      ...usuario,
+      activo: nuevoEstado,
+      loginAttempts: 0,
+      lockedUntil: undefined
+    });
+    this.loadUsuarios();
+    this.showToast('success', `Usuario ${nuevoEstado ? 'bloqueado' : 'desbloqueado'} correctamente.`);
+  }
+
+  cambiarPassword(usuario: Usuario): void {
+    if (!this.esAdmin) {
+      this.showToast('error', 'Solo el administrador puede cambiar contraseñas.');
+      return;
+    }
+    if (usuario.id === this.currentUserId) {
+      this.showToast('error', 'No podés cambiar tu propia contraseña desde aquí; usá el cambio en el perfil.');
+      return;
+    }
+    const nuevaPassword = prompt(`Ingresá la nueva contraseña para "${usuario.nombre}":`);
+    if (!nuevaPassword || nuevaPassword.trim().length < 4) {
+      this.showToast('error', 'La contraseña debe tener al menos 4 caracteres.');
+      return;
+    }
+    this.service.update(usuario.id!, {
+      ...usuario,
+      password: nuevaPassword.trim(),
+      loginAttempts: 0,
+      lockedUntil: undefined,
+      passwordLastChange: new Date().toISOString().slice(0, 10)
+    });
+    this.loadUsuarios();
+    this.showToast('success', `Contraseña de "${usuario.nombre}" actualizada.`);
+  }
+
+  getIntentosRestantes(usuario: Usuario): number {
+    const max = 3;
+    const actual = usuario.loginAttempts ?? 0;
+    return Math.max(0, max - actual);
+  }
+
+  estaBloqueado(usuario: Usuario): boolean {
+    if (!this.esAdmin) return false;
+    return this.service.estaBloqueado(usuario);
+  }
+
+  esPropioUsuario(usuario: Usuario): boolean {
+    return usuario.id === this.currentUserId;
+  }
+
+  getRolBadge(rol: string): string {
+    if (rol === 'Administrador')   return 'badge--purple';
+    if (rol === 'Técnico Interno') return 'badge--teal';
+    if (rol === 'Técnico Externo') return 'badge--orange';
+    return 'badge--blue';
+  }
+
+  nombreTecnico(tecnicoId?: number): string {
+    if (!tecnicoId) return '—';
+    return this.tecnicos.find(t => t.id === tecnicoId)?.nombre ?? '—';
+  }
+
+  closeDialog(): void { this.dialogVisible = false; }
+
+  private showToast(type: 'success' | 'error', message: string): void {
+    clearTimeout(this.toastTimer);
+    this.toast = { type, message };
+    this.toastTimer = setTimeout(() => {
+      this.toast = null;
+      this.cdr.detectChanges();
+    }, 2000);
+  }
+}

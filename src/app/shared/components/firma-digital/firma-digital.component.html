@@ -1,0 +1,32 @@
+<div class="firma-digital">
+  <div class="firma-digital__pad-wrap">
+    <canvas #pad class="firma-digital__pad"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointerleave)="onPointerUp($event)"
+      (pointercancel)="onPointerUp($event)"></canvas>
+    <span class="firma-digital__linea" aria-hidden="true"></span>
+    <span class="firma-digital__hint" *ngIf="!tieneTrazo">Firmá acá con el mouse o el dedo</span>
+  </div>
+
+  <div class="firma-digital__campos">
+    <label class="firma-digital__campo">
+      <span>Nombre / aclaración</span>
+      <input type="text" [(ngModel)]="nombre" placeholder="Nombre y apellido" />
+    </label>
+    <label class="firma-digital__campo">
+      <span>Rol / calidad</span>
+      <input type="text" [(ngModel)]="rol" placeholder="Ej: Emisor, Cliente, Quien recibe" />
+    </label>
+  </div>
+
+  <div class="firma-digital__acciones">
+    <button type="button" class="firma-digital__btn firma-digital__btn--ghost" (click)="limpiar()">
+      <span class="material-symbols-outlined">ink_eraser</span> Limpiar
+    </button>
+    <button type="button" class="firma-digital__btn firma-digital__btn--ok" (click)="confirmar()">
+      <span class="material-symbols-outlined">draw</span> {{ etiquetaConfirmar }}
+    </button>
+  </div>
+</div>

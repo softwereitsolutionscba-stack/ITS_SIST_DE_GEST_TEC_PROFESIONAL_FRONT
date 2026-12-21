@@ -1,0 +1,222 @@
+<div class="remito-page" *ngIf="orden && form; else sinOrden" [formGroup]="form">
+
+  <div class="rr-toast" *ngIf="mensaje" [class.rr-toast--error]="mensaje.tipo === 'error'">
+    <span class="material-symbols-outlined">{{ mensaje.tipo === 'success' ? 'check_circle' : 'error' }}</span>
+    {{ mensaje.texto }}
+  </div>
+
+  <div class="rr-controls">
+    <div class="rr-controls__acciones">
+      <button type="button" class="btn-solid btn-solid--blue" (click)="imprimir()" [disabled]="orden.estado !== 'Entregada'">
+        <span class="material-symbols-outlined">print</span>
+        Imprimir / Guardar PDF
+      </button>
+    </div>
+    <button type="button" class="btn-solid btn-solid--red" (click)="volver()">Cerrar</button>
+  </div>
+
+  <div class="rr-contenido">
+    <div class="rr-encabezado">
+      <h2 class="page-title">Remito de retiro</h2>
+      <p class="page-subtitle">Orden #{{ orden.nro }} · {{ orden.marca }}{{ orden.modelo ? ' ' + orden.modelo : '' }}</p>
+    </div>
+
+    <!-- Registro de retiro -->
+    <section class="rr-card" *ngIf="puedeEditar">
+      <div class="rr-card__head">
+        <span class="material-symbols-outlined">local_shipping</span>
+        <div>
+          <h3>{{ orden.estado === 'Entregada' ? 'Datos del retiro' : 'Registrar retiro del equipo' }}</h3>
+          <p>{{ orden.estado === 'Entregada' ? 'Podés corregir quién retiró el equipo antes de imprimir.' : 'Completá quién retira y la garantía; la fecha de retiro se carga automáticamente.' }}</p>
+        </div>
+      </div>
+
+      <div class="rr-grid rr-grid--form">
+        <label class="rr-field rr-field--full">
+          <span>¿Quién retira? *</span>
+          <select formControlName="retiraCliente" (change)="onRetiraClienteChange()">
+            <option [ngValue]="true">Cliente ({{ nombreCliente }} {{ apellidoCliente }})</option>
+            <option [ngValue]="false">Otra persona</option>
+          </select>
+        </label>
+
+        <ng-container *ngIf="retiraTercero">
+          <label class="rr-field">
+            <span>Nombre de quien retira *</span>
+            <input type="text" formControlName="retiradoPor" placeholder="Nombre" />
+            <small class="rr-error" *ngIf="form.get('retiradoPor')?.invalid && form.get('retiradoPor')?.touched">Requerido</small>
+          </label>
+          <label class="rr-field">
+            <span>Apellido de quien retira *</span>
+            <input type="text" formControlName="retiradoApellido" placeholder="Apellido" />
+            <small class="rr-error" *ngIf="form.get('retiradoApellido')?.invalid && form.get('retiradoApellido')?.touched">Requerido</small>
+          </label>
+          <label class="rr-field">
+            <span>D.N.I. *</span>
+            <input type="text" formControlName="retiradoDni" placeholder="Número de documento" />
+            <small class="rr-error" *ngIf="form.get('retiradoDni')?.invalid && form.get('retiradoDni')?.touched">Requerido</small>
+          </label>
+          <label class="rr-field">
+            <span>Teléfono *</span>
+            <input type="text" formControlName="retiradoTelefono" placeholder="Teléfono de contacto" />
+            <small class="rr-error" *ngIf="form.get('retiradoTelefono')?.invalid && form.get('retiradoTelefono')?.touched">Requerido</small>
+          </label>
+          <label class="rr-field rr-field--full">
+            <span>Relación con el cliente (opcional)</span>
+            <input type="text" formControlName="retiradoRelacion" placeholder="Ej.: familiar, empleado, apoderado" />
+          </label>
+        </ng-container>
+
+        <label class="rr-field">
+          <span>Fecha de retiro (automática)</span>
+          <input type="date" formControlName="fechaRetiro" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+          <app-fecha-entrega-picker [value]="f['fechaRetiro'].value"
+            (valueChange)="f['fechaRetiro'].setValue($event); f['fechaRetiro'].markAsTouched()"></app-fecha-entrega-picker>
+        </label>
+        <label class="rr-field">
+          <span>Garantía válida por *</span>
+          <input type="text" formControlName="garantia" placeholder="Ej.: 30 días" />
+          <small class="rr-error" *ngIf="form.get('garantia')?.invalid && form.get('garantia')?.touched">Requerido</small>
+        </label>
+      </div>
+
+      <div class="rr-card__actions">
+        <button type="button" class="rr-btn rr-btn--primario" *ngIf="orden.estado === 'Lista para entregar'"
+          (click)="registrarRetiro()">
+          <span class="material-symbols-outlined">check_circle</span>
+          Registrar retiro
+        </button>
+        <button type="button" class="rr-btn rr-btn--primario" *ngIf="orden.estado === 'Entregada'"
+          (click)="guardarDatosRetiro()">
+          <span class="material-symbols-outlined">save</span>
+          Guardar datos del retiro
+        </button>
+      </div>
+    </section>
+
+    <div class="rr-aviso" *ngIf="orden.estado !== 'Entregada'">
+      <span class="material-symbols-outlined">info</span>
+      <div>
+        <strong>El equipo todavía no fue retirado.</strong>
+        <span>El remito de retiro se habilita cuando la orden pasa a estado <b>Entregada</b>.</span>
+      </div>
+      <button type="button" class="rr-btn rr-btn--volver" (click)="irAOrden()">Ver orden</button>
+    </div>
+
+    <p class="rr-note" *ngIf="orden.estado === 'Entregada' && !puedeActualizarCotizacion && !periodoSuperado">
+      La cotización podrá actualizarse cuando se superen los 30 días de la fecha estimada de retiro.
+    </p>
+
+    <!-- Actualización de cotización vencida -->
+    <section class="rr-card rr-card--cotizacion" *ngIf="puedeActualizarCotizacion">
+      <div class="rr-card__head">
+        <span class="material-symbols-outlined">price_change</span>
+        <div>
+          <h3>Actualizar cotización</h3>
+          <p>El retiro superó el período establecido ({{ diasRetiro }} días). Podés actualizar el importe y queda registrado en el historial.</p>
+        </div>
+      </div>
+      <div class="rr-grid rr-grid--form">
+        <label class="rr-field">
+          <span>Nuevo importe de la cotización *</span>
+          <input type="number" min="0" step="0.01" formControlName="cotizacion" />
+        </label>
+        <label class="rr-field">
+          <span>Observaciones de la actualización</span>
+          <input type="text" formControlName="cotizacionObservaciones" placeholder="Motivo del nuevo importe" />
+        </label>
+      </div>
+      <div class="rr-card__actions">
+        <button type="button" class="rr-btn rr-btn--primario" (click)="guardarCotizacion()">
+          <span class="material-symbols-outlined">save</span>
+          Guardar cotización actualizada
+        </button>
+      </div>
+    </section>
+
+    <!-- Documento imprimible -->
+    <article class="remito-a4" *ngIf="orden.estado === 'Entregada'">
+      <div class="rr-watermark" aria-hidden="true">
+        <span>REMITO DE RETIRO</span>
+        <small>COMPROBANTE DE RETIRO</small>
+      </div>
+
+      <header class="rr-header">
+        <div class="rr-brand">
+          <img *ngIf="logoEmpresaUrl" class="rr-logo" [src]="logoEmpresaUrl" alt="Logo de la empresa contratante" />
+          <h1>IT Solutions - Software</h1>
+          <p>{{ encabezadoDocumento }}</p>
+          <span class="rr-contacto">☎ (0351) 15788-9788</span>
+        </div>
+        <div class="rr-meta">
+          <span>ORD #: {{ orden.nro }}</span>
+          <span>FECHA DE RETIRO: {{ fechaRetiroTexto }}</span>
+          <span class="rr-meta__tipo">REMITO DE RETIRO</span>
+        </div>
+      </header>
+
+      <div class="rr-cuerpo">
+        <h2 class="rr-titulo">Remito de entrega — retiro de equipo</h2>
+
+        <p class="rr-frase">Remito de entrega: <strong>{{ nombreQuienRetira }}</strong></p>
+        <p class="rr-frase">
+          A los {{ diasRetiro }} días de la fecha estimada de retiro ({{ fechaEstimadaTexto }}),
+          se realizó la entrega del equipo con fecha {{ fechaRetiroTexto }}.
+        </p>
+
+        <section class="rr-seccion">
+          <h4>Datos del cliente</h4>
+          <div class="rr-grid rr-grid--doc">
+            <div><span class="rr-lbl">Nombre:</span><span class="rr-val">{{ nombreCliente }}</span></div>
+            <div><span class="rr-lbl">Apellido:</span><span class="rr-val">{{ apellidoCliente }}</span></div>
+          </div>
+        </section>
+
+        <section class="rr-seccion">
+          <h4>Equipo y garantía</h4>
+          <div class="rr-grid rr-grid--doc">
+            <div><span class="rr-lbl">Orden:</span><span class="rr-val">#{{ orden.nro }}</span></div>
+            <div><span class="rr-lbl">Equipo:</span><span class="rr-val">{{ orden.tipoEquipo }} {{ orden.marca }}{{ orden.modelo ? ' ' + orden.modelo : '' }}</span></div>
+            <div><span class="rr-lbl">Garantía válida por:</span><span class="rr-val">{{ orden.garantia || '—' }}</span></div>
+            <div><span class="rr-lbl">Cotización:</span><span class="rr-val">{{ formatearImporte(orden.costoEstimado) }}</span></div>
+          </div>
+        </section>
+
+        <section class="rr-seccion" *ngIf="retiraTercero">
+          <h4>Datos completos de quien retira</h4>
+          <div class="rr-grid rr-grid--doc">
+            <div><span class="rr-lbl">Nombre y apellido:</span><span class="rr-val">{{ nombreQuienRetira }}</span></div>
+            <div><span class="rr-lbl">D.N.I.:</span><span class="rr-val">{{ orden.retiradoDni || '—' }}</span></div>
+            <div><span class="rr-lbl">Teléfono:</span><span class="rr-val">{{ orden.retiradoTelefono || '—' }}</span></div>
+            <div><span class="rr-lbl">Relación:</span><span class="rr-val">{{ orden.retiradoRelacion || '—' }}</span></div>
+          </div>
+        </section>
+
+        <section class="rr-politicas">
+          <h4>POLÍTICAS DE GARANTÍA</h4>
+          <div class="rr-terms">
+            <app-politicas-garantia [orden]="orden"></app-politicas-garantia>
+          </div>
+        </section>
+
+        <div class="rr-firmas">
+          <div><span class="rr-linea"></span><small>Firma de quien retira</small></div>
+          <div><span class="rr-linea"></span><small>Aclaración</small></div>
+          <div><span class="rr-linea"></span><small>D.N.I.</small></div>
+        </div>
+
+        <footer class="rr-footer">
+          <span>Comprobante de retiro — conserve este remito.</span>
+          <span>{{ firmaDocumento }}</span>
+        </footer>
+      </div>
+    </article>
+  </div>
+</div>
+
+<ng-template #sinOrden>
+  <div class="rr-vacio">
+    <span class="material-symbols-outlined">description</span>
+    <p>No se encontró la orden para el remito.</p>
+  </div>
+</ng-template>

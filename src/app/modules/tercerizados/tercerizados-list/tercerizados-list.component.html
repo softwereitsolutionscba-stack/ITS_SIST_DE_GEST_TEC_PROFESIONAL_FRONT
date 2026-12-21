@@ -1,0 +1,377 @@
+<div class="terc-page">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Equipos Tercerizados</h2>
+      <p class="page-subtitle">
+        Historial interno de reparaciones derivadas a servicio técnico externo. Se carga automáticamente
+        desde las órdenes de trabajo y no aparece en la orden impresa del cliente.
+      </p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn-secondary" (click)="cargar()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Actualizar desde las órdenes
+      </button>
+      <button type="button" class="btn-secondary" (click)="cargar()" title="Actualizar desde las órdenes">
+        <span class="material-symbols-outlined">refresh</span>
+        Actualizar
+      </button>
+      <button type="button" class="btn-primary" (click)="abrirVincular()">
+        <span class="material-symbols-outlined">link</span>
+        Vincular orden
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <!-- Resumen del historial -->
+  <div class="terc-stats">
+    <div class="stat-chip">
+      <span class="material-symbols-outlined">inventory_2</span>
+      <strong>{{ total }}</strong>
+      <span>Total histórico</span>
+    </div>
+    <div class="stat-chip stat-chip--activos">
+      <span class="material-symbols-outlined">handyman</span>
+      <strong>{{ totalEnCurso }}</strong>
+      <span>En curso</span>
+    </div>
+    <div class="stat-chip stat-chip--finalizados">
+      <span class="material-symbols-outlined">task_alt</span>
+      <strong>{{ totalFinalizadas }}</strong>
+      <span>Finalizadas</span>
+    </div>
+  </div>
+
+  <!-- Card -->
+  <div class="table-card">
+
+    <!-- Filtros -->
+    <div class="table-filters">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar por cliente, equipo o tercerizador..." />
+      </div>
+      <select class="tercerizador-select select-moderno" [(ngModel)]="tercerizadorFiltro">
+        <option [ngValue]="null">Todos los tercerizadores</option>
+        <option *ngFor="let t of tecnicosExternos" [ngValue]="t.id">{{ t.nombre }}</option>
+      </select>
+      <label class="check-activas">
+        <input type="checkbox" [(ngModel)]="soloActivas" />
+        Solo en curso
+      </label>
+      <span class="filtro-nota" *ngIf="!soloActivas">Mostrando historial completo</span>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-scroll">
+      <table class="terc-table">
+        <thead>
+          <tr>
+            <th>Tercerizado a</th>
+            <th>#Orden</th>
+            <th>Equipo / Cliente</th>
+            <th>Estado</th>
+            <th>Fechas</th>
+            <th>Garantía</th>
+            <th style="text-align:right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of ordenesFiltradas" (click)="verDetalle(o)" class="fila-clickable">
+            <td>
+              <div class="terc-cell" *ngIf="o.tercerizador; else sinTercerizador">
+                <div class="avatar">{{ iniciales(o.tercerizador.nombre) }}</div>
+                <span>{{ o.tercerizador.nombre }}</span>
+              </div>
+              <ng-template #sinTercerizador>
+                <div class="terc-cell terc-cell--vacio">
+                  <div class="avatar avatar--vacio">
+                    <span class="material-symbols-outlined">person_off</span>
+                  </div>
+                  <span>Sin asignar</span>
+                </div>
+              </ng-template>
+            </td>
+            <td class="cell-nro">#{{ o.nro }}</td>
+            <td>
+              <p class="equipo-desc">{{ o.tipoEquipo }} {{ o.marca }}<span *ngIf="o.modelo"> · {{ o.modelo }}</span></p>
+              <p class="equipo-cliente">{{ o.nombre }}</p>
+            </td>
+            <td>
+              <span class="estado-badge" [ngClass]="badgeClass(o.estado)">
+                <span class="estado-dot"></span>
+                {{ o.estado }}
+              </span>
+            </td>
+            <td class="cell-fechas">
+              <span class="fecha-principal">{{ formatearFecha(o.fechaIngresoTerc) }}</span>
+              <span class="fecha-secundaria" *ngIf="o.fechaEntregaCliente">Entregado: {{ formatearFecha(o.fechaEntregaCliente) }}</span>
+              <span class="fecha-secundaria" *ngIf="!o.fechaEntregaCliente && o.activa">Reparación en curso</span>
+            </td>
+            <td class="cell-garantia">
+              <span class="garantia-linea">
+                <span class="garantia-label">Tercero</span>
+                <span class="badge" [ngClass]="claseGarantia(o, 'tercero')">{{ textoGarantia(o, 'tercero') }}</span>
+              </span>
+              <span class="garantia-linea">
+                <span class="garantia-label">Empresa</span>
+                <span class="badge" [ngClass]="claseGarantia(o, 'empresa')">{{ textoGarantia(o, 'empresa') }}</span>
+              </span>
+            </td>
+            <td class="cell-actions" (click)="$event.stopPropagation()">
+              <div class="action-btns">
+                <button type="button" class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <a *ngIf="o.tercerizador?.telefono" class="btn-icon btn-icon--whatsapp" [href]="whatsappUrl(o)"
+                  target="_blank" rel="noopener" title="WhatsApp del tercerizador">
+                  <i class="fa fa-whatsapp"></i>
+                </a>
+                <button type="button" class="btn-icon" *ngIf="clienteDeOrden(o)"
+                  [class.btn-icon--historial]="!clienteBloqueado(o)"
+                  [class.btn-icon--delete]="clienteBloqueado(o)"
+                  (click)="toggleBloqueoCliente(o)"
+                  [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
+                  <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir orden">
+                  <span class="material-symbols-outlined">print</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar orden">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="ordenesFiltradas.length === 0">
+            <td colspan="7">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">handyman</span>
+                <p>No hay equipos tercerizados{{ soloActivas ? ' en curso' : '' }}.</p>
+                <button type="button" class="btn-primary btn-primary--sm" (click)="abrirVincular()">
+                  <span class="material-symbols-outlined">link</span>
+                  Vincular una orden existente
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-footer" *ngIf="ordenesFiltradas.length > 0">
+      <span>
+        Mostrando {{ ordenesFiltradas.length }} de {{ ordenes.length }} equipos tercerizados ·
+        {{ totalEnCurso }} en curso · {{ totalFinalizadas }} finalizadas
+      </span>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ── Detalle del registro interno ───────────────────────── -->
+<div class="dialog-overlay" *ngIf="detalleAbierto" (click)="cerrarDetalle()"></div>
+<div class="dialog dialog--wide" *ngIf="detalleAbierto && ordenDetalle">
+  <div class="dialog-header">
+    <div>
+      <h3>Orden #{{ ordenDetalle.nro }} · Equipo tercerizado</h3>
+      <p class="dialog-sub">Registro interno del taller de reparaciones</p>
+    </div>
+    <button type="button" class="dialog-close" (click)="cerrarDetalle()" title="Cerrar">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </div>
+
+  <div class="dialog-body">
+    <div class="detalle-estado">
+      <span class="estado-badge" [ngClass]="badgeClass(ordenDetalle.estado)">
+        <span class="estado-dot"></span>
+        {{ ordenDetalle.estado }}
+      </span>
+      <span class="detalle-tag" *ngIf="ordenDetalle.activa">En curso</span>
+      <span class="detalle-tag detalle-tag--ok" *ngIf="!ordenDetalle.activa">Finalizada</span>
+    </div>
+
+    <div class="detalle-grid">
+      <div class="detalle-item">
+        <span class="detalle-label">Cliente</span>
+        <span class="detalle-valor">{{ ordenDetalle.nombre }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Teléfono</span>
+        <span class="detalle-valor">{{ ordenDetalle.telefono }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Equipo</span>
+        <span class="detalle-valor">{{ ordenDetalle.tipoEquipo }} {{ ordenDetalle.marca }}<span *ngIf="ordenDetalle.modelo"> · {{ ordenDetalle.modelo }}</span></span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Tercerizador</span>
+        <span class="detalle-valor">{{ ordenDetalle.tercerizador?.nombre || 'Sin asignar' }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Falla reportada</span>
+        <span class="detalle-valor">{{ ordenDetalle.falla || '—' }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Fecha de ingreso</span>
+        <span class="detalle-valor">{{ formatearFecha(ordenDetalle.fechaIngresoTerc) }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Fecha de tercerización</span>
+        <span class="detalle-valor">{{ formatearFecha(ordenDetalle.datosTercerizado?.fechaTercerizacion) }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Entrega al cliente</span>
+        <span class="detalle-valor">{{ formatearFecha(ordenDetalle.fechaEntregaCliente) }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Garantía tercerizador</span>
+        <span class="detalle-valor">{{ ordenDetalle.garantiaTercero || 'Sin datos' }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Garantía empresa</span>
+        <span class="detalle-valor">{{ ordenDetalle.garantiaEmpresa || 'Sin datos' }}</span>
+      </div>
+      <div class="detalle-item detalle-item--full">
+        <span class="detalle-label">Observaciones internas</span>
+        <span class="detalle-valor">{{ ordenDetalle.datosTercerizado?.observaciones || '—' }}</span>
+      </div>
+    </div>
+
+    <!-- Edición de los datos internos del registro -->
+    <div class="detalle-edicion" *ngIf="modoEdicionInterna">
+      <h4>Editar datos del registro interno</h4>
+      <div class="form-row">
+        <div class="field">
+          <label>Tercerizador externo</label>
+          <select [(ngModel)]="edicion.tercerizadorId">
+            <option [ngValue]="null">Sin asignar</option>
+            <option *ngFor="let t of tecnicosExternos" [ngValue]="t.id">{{ t.nombre }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Fecha de tercerización</label>
+          <input type="date" [(ngModel)]="edicion.fechaTercerizacion" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+          <app-fecha-entrega-picker [value]="edicion.fechaTercerizacion" (valueChange)="edicion.fechaTercerizacion = $event"></app-fecha-entrega-picker>
+        </div>
+        <div class="field">
+          <label>Fecha de ingreso</label>
+          <input type="date" [(ngModel)]="edicion.fechaIngreso" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+          <app-fecha-entrega-picker [value]="edicion.fechaIngreso" (valueChange)="edicion.fechaIngreso = $event"></app-fecha-entrega-picker>
+        </div>
+        <div class="field">
+          <label>Entrega al cliente</label>
+          <input type="date" [(ngModel)]="edicion.fechaEntregaCliente" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+          <app-fecha-entrega-picker [value]="edicion.fechaEntregaCliente" (valueChange)="edicion.fechaEntregaCliente = $event"></app-fecha-entrega-picker>
+        </div>
+        <div class="field">
+          <label>Garantía tercerizador</label>
+          <input type="text" [(ngModel)]="edicion.garantiaTercero" placeholder="Ej: 30 días" />
+        </div>
+        <div class="field">
+          <label>Garantía empresa</label>
+          <input type="text" [(ngModel)]="edicion.garantiaEmpresa" placeholder="Ej: 90 días" />
+        </div>
+        <div class="field">
+          <label>Fin de garantía</label>
+          <input type="date" [(ngModel)]="edicion.fechaGarantiaFin" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+          <app-fecha-entrega-picker [value]="edicion.fechaGarantiaFin" (valueChange)="edicion.fechaGarantiaFin = $event"></app-fecha-entrega-picker>
+        </div>
+        <div class="field field--full">
+          <label>Observaciones internas</label>
+          <textarea [(ngModel)]="edicion.observaciones" rows="3"
+            placeholder="Notas internas de la reparación tercerizada..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn-solid btn-solid--blue" (click)="imprimirOrden(ordenDetalle)">
+      <span class="material-symbols-outlined">print</span>
+      Imprimir / Guardar PDF
+    </button>
+    <button type="button" class="btn-solid btn-solid--green" (click)="editarOrden(ordenDetalle)">
+      <span class="material-symbols-outlined">edit</span>
+      Editar orden
+    </button>
+    <button type="button" class="btn-solid btn-solid--green" *ngIf="modoEdicionInterna" (click)="guardarInterno()">
+      <span class="material-symbols-outlined">save</span>
+      Guardar registro
+    </button>
+    <button type="button" class="btn-solid btn-solid--blue" *ngIf="!modoEdicionInterna" (click)="editarInterno()">
+      <span class="material-symbols-outlined">tune</span>
+      Editar registro
+    </button>
+    <button type="button" class="btn-solid btn-solid--red" *ngIf="modoEdicionInterna" (click)="cancelarEdicionInterna()">Salir</button>
+    <button type="button" class="btn-solid btn-solid--red" (click)="cerrarDetalle()">Cerrar</button>
+  </div>
+</div>
+
+<!-- ── Vincular orden existente ───────────────────────────── -->
+<div class="dialog-overlay" *ngIf="vincularAbierto" (click)="cerrarVincular()"></div>
+<div class="dialog dialog--wide" *ngIf="vincularAbierto">
+  <div class="dialog-header">
+    <div>
+      <h3>Vincular orden de trabajo</h3>
+      <p class="dialog-sub">Incorporá una orden ya realizada al historial interno de tercerizados.</p>
+    </div>
+    <button type="button" class="dialog-close" (click)="cerrarVincular()" title="Cerrar">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </div>
+
+  <div class="dialog-body">
+    <p class="vincular-aviso" *ngIf="tecnicosExternos.length === 0">
+      Todavía no hay técnicos externos cargados.
+      <a routerLink="/tecnicos" (click)="cerrarVincular()">Cargá uno en Técnicos</a>
+      para poder vincular órdenes.
+    </p>
+
+    <p class="vincular-aviso" *ngIf="ordenesVinculables.length === 0">
+      Todas las órdenes existentes ya están incorporadas al historial de tercerizados.
+    </p>
+
+    <div class="vincular-list" *ngIf="ordenesVinculables.length > 0">
+      <div class="vincular-item" *ngFor="let v of ordenesVinculables">
+        <div class="vincular-info">
+          <p class="vincular-titulo">
+            #{{ v.orden.nro }} · {{ v.orden.tipoEquipo }} {{ v.orden.marca }}<span *ngIf="v.orden.modelo"> · {{ v.orden.modelo }}</span>
+          </p>
+          <p class="vincular-sub">
+            {{ v.orden.nombre }} · {{ v.orden.estado }} · Ingreso {{ formatearFecha(v.orden.fecha) }}
+          </p>
+        </div>
+        <div class="vincular-control">
+          <select [(ngModel)]="v.tercerizadorId" [disabled]="tecnicosExternos.length === 0">
+            <option [ngValue]="null">Elegí tercerizador</option>
+            <option *ngFor="let t of tecnicosExternos" [ngValue]="t.id">{{ t.nombre }}</option>
+          </select>
+          <button type="button" class="btn-primary btn-primary--sm" (click)="vincularOrden(v)"
+            [disabled]="v.tercerizadorId == null">
+            <span class="material-symbols-outlined">add_link</span>
+            Vincular
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn-solid btn-solid--red" (click)="cerrarVincular()">Cerrar</button>
+  </div>
+</div>
+
+<!-- ── Aviso ──────────────────────────────────────────────── -->
+<div class="toast" *ngIf="toast" [ngClass]="'toast--' + toast.type">
+  <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
+  {{ toast.message }}
+</div>

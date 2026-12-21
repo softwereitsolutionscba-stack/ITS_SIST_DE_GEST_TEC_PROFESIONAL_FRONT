@@ -1,0 +1,225 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
+
+import { WorkOrder, WorkOrderService } from '../../work-order.service';
+import { PrintOrderComponent } from './print-order.component';
+
+describe('PrintOrderComponent', () => {
+  let component: PrintOrderComponent;
+  let fixture: ComponentFixture<PrintOrderComponent>;
+  let orden: WorkOrder;
+
+  beforeEach(async () => {
+    localStorage.removeItem('st_logo_empresa');
+    orden = {
+      id: 1,
+      nro: 1,
+      estado: 'Ingresada',
+      fecha: '26/11/2026',
+      nombre: 'Ana Torres',
+      telefono: '555555',
+      tipoEquipo: 'Notebook',
+      marca: 'Acer',
+      falla: 'No enciende',
+      soloPresupuesto: true,
+      costoEstimado: 20000
+    } as WorkOrder;
+
+    await TestBed.configureTestingModule({
+      declarations: [PrintOrderComponent],
+      imports: [FormsModule, RouterTestingModule],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '1' }),
+              queryParamMap: convertToParamMap({})
+            }
+          }
+        },
+        { provide: WorkOrderService, useValue: { getById: () => orden } }
+      ],
+      schemas: [NO_ERRORS_SCHEMA]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(PrintOrderComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => localStorage.removeItem('st_logo_empresa'));
+
+  it('muestra la opción de impresión compacta solo cuando es presupuesto', () => {
+    expect(fixture.nativeElement.querySelector('.toggle-compacto')).toBeTruthy();
+
+    component.orden = { ...orden, soloPresupuesto: false };
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.toggle-compacto')).toBeNull();
+  });
+
+  it('oculta accesorios en el comprobante cuando el check está desactivado', () => {
+    component.orden = { ...orden, accesoriosHabilitados: false, accesorios: 'Cargador' };
+    fixture.detectChanges();
+
+    expect(component.mostrarAccesorios).toBeFalse();
+    expect(fixture.nativeElement.textContent).not.toContain('Se recibe con/accesorios:');
+
+    component.orden = { ...orden, accesoriosHabilitados: true, accesorios: 'Cargador' };
+    fixture.detectChanges();
+
+    expect(component.mostrarAccesorios).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Se recibe con/accesorios:');
+  });
+
+  it('aplica el modo compacto solo al presupuesto de órdenes de trabajo', () => {
+    component.compacto = true;
+    fixture.detectChanges();
+    const a4 = fixture.nativeElement.querySelector('.a4');
+
+    expect(component.aplicarCompacto).toBeTrue();
+    expect(a4.classList.contains('a4--compacto')).toBeTrue();
+
+    component.orden = { ...orden, soloPresupuesto: false };
+    fixture.detectChanges();
+
+    expect(component.aplicarCompacto).toBeFalse();
+    expect(a4.classList.contains('a4--compacto')).toBeFalse();
+  });
+
+  it('muestra el logo solo en el presupuesto y en la copia cliente, nunca en la copia técnica', () => {
+    localStorage.setItem('st_logo_empresa', JSON.stringify({
+      dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+      nombre: 'marca.png',
+      tipo: 'image/png',
+      actualizadoEn: '2026-11-29T10:00:00.000Z',
+    }));
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('.a4__brand .a4__logo')).toBeTruthy();
+    expect(raiz.querySelector('.copy-cliente .cc__logo')).toBeTruthy();
+
+    component.orden = { ...orden, soloPresupuesto: false };
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('.a4__brand .a4__logo')).toBeNull();
+    expect(raiz.querySelector('.copy-cliente .cc__logo')).toBeTruthy();
+  });
+
+  it('ordena observaciones, falla y presupuesto con el texto fijo junto al valor', () => {
+    component.orden = {
+      ...orden,
+      observaciones: 'Equipo ingresado con cargador.',
+      diasPresupuesto: 15,
+      politicaPresupuesto: 'descontar'
+    };
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    const titulos = Array.from(raiz.querySelectorAll('.a4__section-title'))
+      .map(titulo => titulo.textContent.trim());
+    const observaciones = titulos.indexOf('OBSERVACIONES AL INGRESAR:');
+    const falla = titulos.indexOf('FALLA A REPARAR/PRESUPUESTAR:');
+    const presupuesto = titulos.indexOf('PRESUPUESTO:');
+
+    expect(observaciones).toBeGreaterThan(-1);
+    expect(observaciones).toBeLessThan(falla);
+    expect(falla).toBeLessThan(presupuesto);
+    expect(raiz.textContent).toContain('VALOR DEL PRESUPUESTO:');
+    expect(raiz.textContent).toContain('20.000');
+    expect(raiz.querySelector('.presupuesto-nota')?.textContent).toContain(
+      'el mismo se descuenta en caso de aceptar la reparación'
+    );
+
+    component.orden = { ...component.orden!, soloPresupuesto: false };
+    fixture.detectChanges();
+
+    expect(raiz.querySelector('.presupuesto-nota')).toBeNull();
+  });
+
+  it('rotula cada accesorio con el cliente y el número de orden', () => {
+    component.orden = {
+      ...orden,
+      nro: 4321,
+      dni: '30123456',
+      accesoriosHabilitados: true,
+      accesorios: 'Cargador, Funda; auriculares'
+    };
+    fixture.detectChanges();
+
+    expect(component.accesoriosRotulados).toEqual([
+      'Cargador (CTE: 30123456 / ORD:4321)',
+      'Funda (CTE: 30123456 / ORD:4321)',
+      'auriculares (CTE: 30123456 / ORD:4321)'
+    ]);
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelectorAll('.cc__accesorio').length).toBe(3);
+    expect(raiz.textContent).toContain('Cargador (CTE: 30123456 / ORD:4321)');
+  });
+
+  it('no imprime el costo mínimo cuando el check está desactivado', () => {
+    component.orden = { ...orden, tipoEquipo: 'Notebook', costoMinimoReparacion: 8000, cobrarCostoMinimo: true };
+    fixture.detectChanges();
+    expect(component.costoMinimoReparacion).toBe(8000);
+    expect(fixture.nativeElement.textContent).toContain('8.000');
+
+    component.orden = { ...component.orden!, cobrarCostoMinimo: false };
+    fixture.detectChanges();
+    expect(component.costoMinimoReparacion).toBe(0);
+    expect(fixture.nativeElement.textContent).not.toContain('8.000');
+    expect(fixture.nativeElement.textContent).not.toContain('COSTO MÍNIMO DE TODA REPARACIÓN');
+  });
+
+  it('informa “NO SE COBRA PRESUPUESTO” en la copia cliente cuando no se cobra', () => {
+    component.orden = { ...orden, politicaPresupuesto: 'noCobrar', costoEstimado: 20000 };
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(component.cobraPresupuesto).toBeFalse();
+    expect(component.valorPresupuestoMonto).toBeNull();
+    expect(raiz.querySelector('.cc__valor-presupuesto')?.textContent).toContain('VALOR DEL PRESUPUESTO:');
+    expect(raiz.querySelector('.cc__valor-presupuesto')?.textContent).toContain('NO SE COBRA PRESUPUESTO');
+    expect(raiz.querySelector('.presupuesto-nota')).toBeNull();
+  });
+
+  it('avisa el descuento del presupuesto al completar la reparación', () => {
+    component.orden = {
+      ...orden,
+      estado: 'Lista para entregar',
+      politicaPresupuesto: 'cobrar',
+      costoEstimado: 20000,
+      costoFinal: 45000
+    };
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    const aviso = raiz.querySelector('.a4__aviso-descuento');
+    expect(component.mostrarAvisoDescuentoPresupuesto).toBeTrue();
+    expect(aviso?.textContent).toContain('20.000');
+
+    // El presupuesto abonado se descuenta del saldo a pagar.
+    expect(raiz.querySelector('.presupuesto-item--descuento')?.textContent).toContain('20.000');
+    expect(component.saldoFinal).toBe(25000);
+  });
+
+  it('no descuenta el presupuesto mientras la reparación no está completada', () => {
+    component.orden = {
+      ...orden,
+      estado: 'En Reparación Interna',
+      politicaPresupuesto: 'cobrar',
+      costoEstimado: 20000,
+      costoFinal: 45000
+    };
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(component.mostrarAvisoDescuentoPresupuesto).toBeFalse();
+    expect(raiz.querySelector('.presupuesto-item--descuento')).toBeNull();
+    expect(component.saldoFinal).toBe(45000);
+  });
+});

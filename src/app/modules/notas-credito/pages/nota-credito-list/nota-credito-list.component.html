@@ -1,0 +1,80 @@
+<div class="nc-page">
+  <div class="nc-header">
+    <div>
+      <h1><span class="material-symbols-outlined">receipt_long</span> Notas de crédito</h1>
+      <p>Notas de crédito generales, independientes de los presupuestos.</p>
+    </div>
+    <div class="nc-header__actions">
+      <button type="button" class="nc-btn nc-btn--primary" (click)="nueva()">
+        <span class="material-symbols-outlined">note_add</span>
+        Nueva nota de crédito
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <div class="nc-card">
+    <div class="nc-toolbar">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" [(ngModel)]="busqueda"
+        placeholder="Filtrar por N° de nota, cliente, DNI, teléfono o detalle..." />
+      <span class="nc-count">{{ filtradas.length }} nota(s)</span>
+    </div>
+
+    <p class="nc-mensaje" *ngIf="mensaje">{{ mensaje }}</p>
+
+    <div class="nc-empty" *ngIf="filtradas.length === 0">
+      <span class="material-symbols-outlined">receipt_long</span>
+      <p *ngIf="notas.length === 0">Todavía no hay notas de crédito. Creá la primera con el botón “Nueva nota de crédito”.</p>
+      <p *ngIf="notas.length > 0">No hay notas que coincidan con la búsqueda.</p>
+    </div>
+
+    <div class="nc-table-wrap" *ngIf="filtradas.length > 0">
+      <table class="nc-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Monto</th>
+            <th>Detalle</th>
+            <th class="nc-acciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let n of filtradas">
+            <td class="nc-nro">#{{ n.nro }}</td>
+            <td>{{ fechaBonita(n.fecha) }}</td>
+            <td>
+              <strong>{{ n.nombre }}</strong>
+              <small *ngIf="n.apellido">{{ n.apellido }}</small>
+              <small *ngIf="n.dni">DNI {{ n.dni }}</small>
+              <small *ngIf="n.telefono">{{ n.telefono }}</small>
+            </td>
+            <td class="nc-valor">{{ valor(n) }}</td>
+            <td class="nc-detalle">{{ n.detalle }}</td>
+            <td class="nc-acciones">
+              <div class="action-btns">
+                <button type="button" class="btn-icon btn-icon--whatsapp" title="Compartir vía WhatsApp" (click)="compartirWhatsApp(n)">
+                  <i class="fa fa-whatsapp"></i>
+                </button>
+                <button type="button" class="btn-icon btn-icon--print" title="Ver e imprimir" (click)="verImprimir(n)">
+                  <span class="material-symbols-outlined">print</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--edit" title="Editar" (click)="editar(n)">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(n)">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

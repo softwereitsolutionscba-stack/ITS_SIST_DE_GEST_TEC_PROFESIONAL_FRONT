@@ -1,0 +1,832 @@
+<div class="pf-page">
+  <div class="pf-header">
+    <div class="pf-header__titulo">
+      <span class="pf-header__icon">
+        <span class="material-symbols-outlined">request_quote</span>
+      </span>
+      <div>
+        <span class="pf-header__eyebrow">{{ etiquetaComercial }}</span>
+        <h1>{{ id ? 'Editar presupuesto' : 'Nuevo presupuesto' }}</h1>
+        <p>{{ id ? 'Presupuesto #' + nro : 'Generá un presupuesto independiente o vinculado a una orden' }}</p>
+      </div>
+    </div>
+    <div class="pf-header__acciones">
+      <button type="button" class="btn-solid btn-solid--orange" (click)="cancelar()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" class="pf-form">
+
+    <section class="pf-card pf-card--presupuesto" [class.pf-card--estado-abierto]="estadoDropdownOpen">
+      <div class="pf-card__header">
+        <span class="pf-card__icon"><span class="material-symbols-outlined">request_quote</span></span>
+        <div>
+          <span class="pf-card__eyebrow">PRESUPUESTO</span>
+          <h2>Datos del presupuesto</h2>
+          <small>Completá en un solo bloque el cliente, el tipo de trabajo, los equipos, productos, servicios y los valores.</small>
+        </div>
+      </div>
+      <div class="pf-card__body">
+        <div class="pf-nuevo-cliente" *ngIf="crearClienteNuevo">
+          <div class="pf-nuevo-cliente__titulo">
+            <span class="pf-nuevo-cliente__icon"><span class="material-symbols-outlined">person_add</span></span>
+            <div>
+              <span class="pf-nuevo-cliente__badge">ALTA RÁPIDA</span>
+              <h3>Datos del nuevo cliente</h3>
+              <small>Completá nombre, apellido, email y teléfono acá mismo. Se guarda al guardar el presupuesto.</small>
+            </div>
+          </div>
+          <div class="pf-nuevo-cliente__acciones">
+            <button type="button" class="pf-btn pf-btn--primary pf-btn-desvincular" (click)="elegirClienteExistente()">
+              <span class="material-symbols-outlined">arrow_back</span>
+              Vincular por cliente registrado
+            </button>
+            <button type="button" class="pf-btn pf-btn--primary pf-btn-asociar-orden" (click)="usarClienteDeOrden()">
+              <span class="material-symbols-outlined">link</span>
+              Vincular por orden de trabajo
+            </button>
+          </div>
+        </div>
+
+        <div class="pf-grid" [class.pf-grid--nuevo-cliente]="crearClienteNuevo">
+          <div class="pf-field pf-cliente-search" *ngIf="!crearClienteNuevo">
+            <label for="pf-cliente-buscar">Vincular cliente registrado</label>
+
+            <ng-container *ngIf="!clienteActual">
+              <div class="pf-cliente-unificado">
+                <div class="pf-cliente-search__row">
+                  <span class="material-symbols-outlined">search</span>
+                  <input id="pf-cliente-buscar" type="text" [value]="clienteBusqueda"
+                    (focus)="onClienteFocus()"
+                    (input)="onClienteBusqueda($event)"
+                    (blur)="ocultarSugerenciasCliente()"
+                    (keyup.enter)="buscarCliente()"
+                    placeholder="Filtrar por nombre, número, teléfono o email..." />
+                  <button type="button" class="pf-btn-vincular-registrado pf-btn-cliente-inline"
+                    (click)="abrirListadoClientes()">
+                    <span class="material-symbols-outlined">groups</span>
+                    Seleccionar de clientes registrados
+                  </button>
+                </div>
+              </div>
+
+              <div class="pf-clientes-registrados" *ngIf="listadoClientesAbierto">
+                <p class="pf-clientes-registrados__titulo">Clientes registrados en el sistema</p>
+                <div class="pf-sugerencias">
+                  <div class="pf-sugerencia" *ngFor="let c of clientesRegistradosFiltrados"
+                    (click)="elegirClienteRegistrado(c)">
+                    <div class="pf-sugerencia__avatar">{{ iniciales(c.nombre) }}</div>
+                    <div class="pf-sugerencia__info">
+                      <p>{{ c.nombre }} <span class="pf-cliente-id">#{{ c.id }}</span></p>
+                      <small>{{ c.telefono }} · {{ c.email }}</small>
+                    </div>
+                    <span class="material-symbols-outlined">arrow_forward</span>
+                  </div>
+                  <p class="pf-clientes-registrados__vacio" *ngIf="clientesRegistradosFiltrados.length === 0">
+                    No hay clientes registrados en el sistema.
+                  </p>
+                </div>
+                <button type="button" class="pf-btn-vincular-registrado pf-btn-cliente-nuevo"
+                  (click)="marcarCrearCliente()">
+                  <span class="material-symbols-outlined">person_add</span>
+                  Generar un nuevo cliente
+                </button>
+              </div>
+
+              <div class="pf-sugerencias"
+                *ngIf="mostrarSugerenciasCliente && !listadoClientesAbierto && clienteSugerencias.length > 0">
+                <div class="pf-sugerencia" *ngFor="let c of clienteSugerencias"
+                  (mousedown)="seleccionarCliente(c)">
+                  <div class="pf-sugerencia__avatar">{{ iniciales(c.nombre) }}</div>
+                  <div class="pf-sugerencia__info">
+                    <p>{{ c.nombre }} <span class="pf-cliente-id">#{{ c.id }}</span></p>
+                    <small>{{ c.telefono }}</small>
+                  </div>
+                  <span class="material-symbols-outlined">arrow_forward</span>
+                </div>
+              </div>
+
+              <div class="pf-sin-resultado"
+                *ngIf="mostrarSugerenciasCliente && !listadoClientesAbierto && clienteSugerencias.length === 0 && clienteBusqueda.trim().length > 0">
+                <span class="material-symbols-outlined">person_off</span>
+                <span>Sin resultados para "{{ clienteBusqueda }}".
+                  <button type="button" class="pf-link-nuevo-cliente" (click)="marcarCrearCliente()">
+                    Generar un nuevo cliente
+                  </button>
+                </span>
+              </div>
+            </ng-container>
+
+            <button type="button" class="pf-btn-nuevo-cliente-destacado" (click)="marcarCrearCliente()">
+              <span class="material-symbols-outlined">person_add</span>
+              Crear nuevo cliente
+            </button>
+
+            <div class="pf-cliente-vinculado" *ngIf="clienteActual && !crearClienteNuevo">
+              <div class="pf-cliente-vinculado__avatar">{{ iniciales(clienteActual.nombre) }}</div>
+              <div class="pf-cliente-vinculado__info">
+                <p><span>Cliente #{{ clienteActual.id }}:</span> {{ clienteActual.nombre }}</p>
+                <small>{{ clienteActual.telefono }}</small>
+                <span class="pf-cliente-tipo" [class.pf-cliente-tipo--empresa]="clienteEsEmpresa">
+                  {{ clienteEsEmpresa ? 'Empresa' : 'Cliente final' }}
+                </span>
+              </div>
+              <button type="button" class="pf-btn-desvincular" (click)="desvincularCliente()">
+                <span class="material-symbols-outlined">close</span>
+                Otro cliente
+              </button>
+            </div>
+
+            <small class="pf-hint" *ngIf="!clienteActual">Filtrá por nombre, número de cliente (<em>5</em>, <em>#5</em>, <em>Cliente #5</em>), teléfono, DNI o email. Al seleccionarlo se cargan solo sus datos personales.</small>
+          </div>
+          <div class="pf-field pf-cliente-search pf-orden-search">
+            <label for="pf-orden-buscar">Vincular a una orden (opcional)</label>
+
+            <ng-container *ngIf="!ordenVinculada">
+              <div class="pf-cliente-search__row">
+                <span class="material-symbols-outlined">search</span>
+                <input id="pf-orden-buscar" type="text" [value]="ordenBusqueda"
+                  (focus)="onOrdenFocus()"
+                  (input)="onOrdenBusqueda($event)"
+                  (blur)="ocultarSugerenciasOrden()"
+                  placeholder="Filtrar por N° de orden o cliente..." />
+              </div>
+
+              <div class="pf-sugerencias"
+                *ngIf="mostrarSugerenciasOrden && ordenSugerencias.length > 0">
+                <div class="pf-sugerencia" *ngFor="let o of ordenSugerencias"
+                  (mousedown)="seleccionarOrden(o)">
+                  <div class="pf-sugerencia__avatar">#{{ o.nro }}</div>
+                  <div class="pf-sugerencia__info">
+                    <p>Orden #{{ o.nro }} — {{ o.nombre }}</p>
+                    <small>{{ o.tipoEquipo || 'Orden de trabajo' }} · {{ o.fecha }}</small>
+                  </div>
+                  <span class="material-symbols-outlined">arrow_forward</span>
+                </div>
+              </div>
+
+              <div class="pf-sin-resultado"
+                *ngIf="mostrarSugerenciasOrden && ordenSugerencias.length === 0 && ordenBusqueda.trim().length > 0">
+                <span class="material-symbols-outlined">search_off</span>
+                <span>Sin órdenes para "{{ ordenBusqueda }}"</span>
+              </div>
+            </ng-container>
+
+            <div class="pf-cliente-vinculado" *ngIf="ordenVinculada">
+              <div class="pf-cliente-vinculado__avatar">#{{ ordenVinculada.nro }}</div>
+              <div class="pf-cliente-vinculado__info">
+                <p><span>Orden:</span> #{{ ordenVinculada.nro }} — {{ ordenVinculada.nombre }}</p>
+                <small>{{ ordenVinculada.tipoEquipo || 'Orden de trabajo' }} · {{ ordenVinculada.fecha }}</small>
+              </div>
+              <button type="button" class="pf-btn-desvincular" (click)="desvincularOrden()">
+                <span class="material-symbols-outlined">close</span>
+                Quitar
+              </button>
+            </div>
+
+            <small class="pf-hint">Escribí el número de orden o el nombre del cliente. Solo se trasladan sus datos personales.</small>
+          </div>
+          <ng-container *ngIf="crearClienteNuevo">
+            <div class="pf-field">
+              <label for="pf-nombre">Nombre *</label>
+              <input id="pf-nombre" type="text" formControlName="nombre"
+                [class.pf-input-error]="f['nombre'].invalid && f['nombre'].touched"
+                placeholder="Nombre del cliente" />
+            </div>
+            <div class="pf-field">
+              <label for="pf-apellido">Apellido</label>
+              <input id="pf-apellido" type="text" formControlName="apellido" placeholder="Apellido del cliente" />
+            </div>
+            <div class="pf-field">
+              <label for="pf-email">Email</label>
+              <input id="pf-email" type="email" formControlName="email" placeholder="correo@ejemplo.com" />
+            </div>
+            <div class="pf-field">
+              <label for="pf-telefono">Teléfono</label>
+              <input id="pf-telefono" type="text" formControlName="telefono" placeholder="Ej: 351 000 0000" />
+            </div>
+            <div class="pf-field">
+              <label for="pf-dni">D.N.I.</label>
+              <input id="pf-dni" type="text" formControlName="dni" placeholder="D.N.I. del cliente" />
+            </div>
+            <div class="pf-field pf-field--full">
+              <label for="pf-domicilio">Domicilio</label>
+              <input id="pf-domicilio" type="text" formControlName="domicilio" placeholder="Dirección del cliente" />
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="pf-union"><span>EQUIPOS, PRODUCTOS Y VALORES</span></div>
+
+        <div class="pf-items">
+          <div class="pf-items__head">
+            <div>
+              <span class="material-symbols-outlined">inventory_2</span>
+              <h3>Equipos, productos y servicios</h3>
+              <small *ngIf="esVentaEquipo">Detallá el equipo nuevo y todos sus componentes (procesador, memoria, disco, placa, fuente, gabinete, etc.).</small>
+              <small *ngIf="!esVentaEquipo">Cargá equipos en general, productos y servicios sueltos u otros conceptos con sus detalles.</small>
+            </div>
+          </div>
+
+          <div class="pf-items__controles">
+            <div class="pf-items__titulo-tipo" role="group" aria-label="Si quiero presupuestar">
+              <span class="material-symbols-outlined">fact_check</span>
+              <div>
+                <h4>Si quiero presupuestar</h4>
+                <small>Las opciones son de selección única; la que tildes muestra su almanaque. «Otro / Presupuesto general» reúne ambos conceptos en una sola tarjeta.</small>
+              </div>
+            </div>
+
+            <ng-template #fechaEntregaControl>
+              <div class="pf-field pf-field--full pf-fecha-entrega">
+                <div class="pf-fecha-entrega__encabezado">
+                  <label class="pf-check pf-check--compacto">
+                    <input type="checkbox" formControlName="fechaEntregaHabilitada"
+                      (change)="onFechaEntregaHabilitadaChange()"
+                      aria-label="Habilitar fecha estimada de entrega"
+                      title="Habilitar fecha estimada de entrega" />
+                    <span class="pf-check__box"></span>
+                  </label>
+                  <span class="pf-fecha-entrega__etiqueta">Fecha estimada</span>
+                </div>
+                <ng-container *ngIf="f['fechaEntregaHabilitada'].value; else fechaSinHabilitarPreview">
+                  <div class="pf-fecha-entrega__fila">
+                    <input id="pf-fecha-entrega" type="date" formControlName="fechaEntrega"
+                      class="fecha-native-hidden" tabindex="-1" aria-hidden="true"
+                      aria-label="Fecha estimada de entrega" />
+                    <app-fecha-entrega-picker [value]="f['fechaEntrega'].value"
+                      (valueChange)="setFechaEntrega($event)"></app-fecha-entrega-picker>
+                  </div>
+                </ng-container>
+                <ng-template #fechaSinHabilitarPreview>
+                  <div class="pf-fecha-entrega__fila">
+                    <span class="pf-fecha-entrega__valor">Sin definir</span>
+                    <app-fecha-entrega-picker class="pf-picker-preview"
+                      [value]="f['fechaEntrega'].value" (valueChange)="setFechaEntrega($event)"></app-fecha-entrega-picker>
+                  </div>
+                </ng-template>
+              </div>
+            </ng-template>
+
+            <ng-template #fechaEntregaPreview>
+              <div class="pf-fecha-entrega pf-fecha-entrega--preview">
+                <div class="pf-fecha-entrega__encabezado">
+                  <span class="pf-check__box pf-check__box--checked"></span>
+                  <span class="pf-fecha-entrega__etiqueta">Fecha estimada</span>
+                </div>
+                <div class="pf-fecha-entrega__fila">
+                  <span class="pf-fecha-entrega__valor">{{ f['fechaEntrega'].value || 'Sin definir' }}</span>
+                  <app-fecha-entrega-picker class="pf-picker-preview"
+                    [value]="f['fechaEntrega'].value" (valueChange)="setFechaEntrega($event)"></app-fecha-entrega-picker>
+                </div>
+              </div>
+            </ng-template>
+
+            <ng-template #presupuestoResumen>
+              <div class="pf-presupuesto-resumen">
+                <span class="pf-presupuesto-resumen__titulo">PRESUPUESTO</span>
+                <div class="pf-presupuesto-resumen__fila">
+                  <span>(VALOR DEL PRESUPUESTO):</span>
+                  <strong>{{ f['sinCosto'].value ? 'Sin costo' : '$ ' + formatearImporte(f['costo'].value) }}</strong>
+                </div>
+                <div class="pf-presupuesto-resumen__fila">
+                  <span>Presupuesto por:</span>
+                  <strong>{{ f['dias'].value }} días</strong>
+                </div>
+                <div class="pf-presupuesto-resumen__fila">
+                  <span>Al aceptar:</span>
+                  <strong>{{ f['politica'].value === 'noCobrar' ? 'No cobrar' : 'Descontar del costo final' }}</strong>
+                </div>
+                <small>EN CASO DE ACEPTAR EL DIAGNÓSTICO DE SU EQUIPO A REPARAR NO ABONARÁ EL VALOR DE DICHO PRESUPUESTO - SOLO EL COSTO DE SU REPARACIÓN</small>
+              </div>
+            </ng-template>
+
+            <div class="pf-opciones-tipo">
+              <div class="pf-tipo-opcion" [class.pf-tipo-opcion--activa]="f['tipoReparacion'].value">
+                <div class="pf-tipo-opcion__head">
+                  <span class="pf-tipo-opcion__icon material-symbols-outlined">build</span>
+                  <label class="pf-check pf-check--tipo">
+                    <input type="checkbox" formControlName="tipoReparacion"
+                      (change)="onTipoCheckChange('Reparación')" />
+                    <span class="pf-check__box"></span>
+                    Una reparación
+                  </label>
+                </div>
+                <p class="pf-tipo-opcion__desc">Service, reparación o mantenimiento de equipos.</p>
+                <ng-container *ngIf="!fechaEntregaEnGeneral && f['tipoReparacion'].value; else fechaReparacionPreview">
+                  <ng-container [ngTemplateOutlet]="fechaEntregaControl"></ng-container>
+                </ng-container>
+                <ng-template #fechaReparacionPreview>
+                  <ng-container [ngTemplateOutlet]="fechaEntregaPreview"></ng-container>
+                </ng-template>
+                <ng-container [ngTemplateOutlet]="presupuestoResumen"></ng-container>
+              </div>
+              <div class="pf-tipo-opcion" [class.pf-tipo-opcion--activa]="f['tipoVentaEquipo'].value">
+                <div class="pf-tipo-opcion__head">
+                  <span class="pf-tipo-opcion__icon material-symbols-outlined">computer</span>
+                  <label class="pf-check pf-check--tipo">
+                    <input type="checkbox" formControlName="tipoVentaEquipo"
+                      (change)="onTipoCheckChange('Venta de equipo nuevo')" />
+                    <span class="pf-check__box"></span>
+                    Una venta de equipo nuevo
+                  </label>
+                </div>
+                <p class="pf-tipo-opcion__desc">Armado de PC nueva con sus componentes.</p>
+                <ng-container *ngIf="!fechaEntregaEnGeneral && f['tipoVentaEquipo'].value; else fechaVentaPreview">
+                  <ng-container [ngTemplateOutlet]="fechaEntregaControl"></ng-container>
+                </ng-container>
+                <ng-template #fechaVentaPreview>
+                  <ng-container [ngTemplateOutlet]="fechaEntregaPreview"></ng-container>
+                </ng-template>
+                <ng-container [ngTemplateOutlet]="presupuestoResumen"></ng-container>
+              </div>
+              <div class="pf-tipo-opcion" [class.pf-tipo-opcion--activa]="f['tipoOtro'].value">
+                <div class="pf-tipo-opcion__head">
+                  <span class="pf-tipo-opcion__icon material-symbols-outlined">description</span>
+                  <label class="pf-check pf-check--tipo">
+                    <input type="checkbox" formControlName="tipoOtro"
+                      (change)="onOtroGeneralChange($event)" />
+                    <span class="pf-check__box"></span>
+                    Otro / Presupuesto general
+                  </label>
+                </div>
+                <p class="pf-tipo-opcion__desc">Un solo concepto para cualquier otro trabajo: se identifica como Presupuesto general en el comprobante y el listado.</p>
+                <ng-container *ngIf="f['tipoOtro'].value; else fechaOtroPreview">
+                  <ng-container [ngTemplateOutlet]="fechaEntregaControl"></ng-container>
+                </ng-container>
+                <ng-template #fechaOtroPreview>
+                  <ng-container [ngTemplateOutlet]="fechaEntregaPreview"></ng-container>
+                </ng-template>
+                <ng-container [ngTemplateOutlet]="presupuestoResumen"></ng-container>
+              </div>
+            </div>
+
+            <ng-container *ngIf="esVentaEquipo">
+              <label class="pf-check">
+                <input type="checkbox" formControlName="consumidorFinal" />
+                <span class="pf-check__box"></span>
+                El cliente es consumidor final
+              </label>
+              <small class="pf-hint">Se indica en el presupuesto impreso para la venta del equipo nuevo.</small>
+            </ng-container>
+
+            <div class="pf-componentes-pc" formArrayName="componentesEquipo"
+              *ngIf="esVentaEquipo">
+              <div class="pf-componentes-pc__head">
+                <span class="material-symbols-outlined">computer</span>
+                <div>
+                  <h3>Detalles generales del equipo a presupuestar (Presupuesto general)</h3>
+                  <small>Se despliegan al tildar <strong>Una venta de equipo nuevo</strong>. Completá lo que corresponda; se identifica como <strong>Presupuesto general</strong> en el comprobante y el listado.</small>
+                </div>
+              </div>
+
+              <div class="pf-componentes-pc__fila" *ngFor="let c of componentesEquipo.controls; let i = index"
+                [formGroupName]="i">
+                <div class="pf-field">
+                  <label>Componente</label>
+                  <input type="text" formControlName="nombre" placeholder="Nombre del componente" />
+                </div>
+                <div class="pf-field">
+                  <label>Detalle / especificación</label>
+                  <input type="text" formControlName="detalle"
+                    [placeholder]="componentesPc[i]?.placeholder || 'Ej: modelo, capacidad, medidas...'" />
+                </div>
+                <div class="pf-field pf-componentes-pc__precio">
+                  <label>Precio</label>
+                  <div class="pf-prefix">
+                    <span>$</span>
+                    <input type="text" inputmode="decimal" [value]="preciosComponentesPc[i] || ''"
+                      (input)="onComponentePcPrecioInput(i, $event)"
+                      (blur)="onComponentePcPrecioBlur(i, $event)" placeholder="0" />
+                  </div>
+                </div>
+                <button type="button" class="pf-componentes-pc__quitar" (click)="eliminarFilaComponentePc(i)"
+                  aria-label="Quitar componente">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div class="pf-componentes-pc__accion">
+                <button type="button" class="pf-btn-agregar-componente" (click)="agregarFilaComponentePc()">
+                  <span class="material-symbols-outlined">add</span>
+                  Agregar componente
+                </button>
+              </div>
+
+              <small class="pf-hint">
+                Si cargás precios, el total del equipo se calcula con la suma del desglose. También podés agregar más líneas con los botones de este mismo módulo.
+              </small>
+            </div>
+
+            <!-- Agregar descripción + equipo + producto/servicio en una sola línea prolija -->
+            <div class="pf-acciones-detalle">
+              <ng-container *ngIf="permiteDetalleGeneral">
+                <button type="button" class="pf-btn-detalle-general" (click)="toggleDetalleGeneral()">
+                  <span class="material-symbols-outlined">
+                    {{ detalleGeneralAbierto ? 'expand_less' : 'notes' }}
+                  </span>
+                  {{ detalleGeneralAbierto ? 'Cerrar descripción' : 'Agregar descripción' }}
+                </button>
+              </ng-container>
+
+              <div class="pf-items__botones">
+                <button type="button" class="pf-btn-crear" [disabled]="!permiteEquiposYServicios"
+                  (click)="abrirItemForm('Equipo')">
+                  <span class="material-symbols-outlined">computer</span>
+                  Agregar equipo
+                </button>
+                <button type="button" class="pf-btn-crear" [disabled]="!permiteEquiposYServicios"
+                  (click)="abrirItemForm('Producto / servicio')">
+                  <span class="material-symbols-outlined">add</span>
+                  Agregar producto o servicio
+                </button>
+              </div>
+            </div>
+
+            <div class="pf-field pf-field--full pf-detalle-general-expand"
+              *ngIf="permiteDetalleGeneral && detalleGeneralAbierto">
+              <label for="pf-detalle-general">{{ etiquetaDetalleGeneral }}</label>
+              <textarea id="pf-detalle-general" formControlName="detalleGeneral" rows="3"
+                [placeholder]="esVentaEquipo
+                  ? 'Detallá a grandes rasgos el equipo y el trabajo incluido...'
+                  : 'Detallá a grandes rasgos la reparación: qué se revisó, qué se reemplazó y qué se entregó...'"></textarea>
+              <small class="pf-hint">Se asienta en el presupuesto y se imprime en el comprobante.</small>
+            </div>
+
+            <div class="pf-field pf-field--full" *ngIf="permiteOtro">
+              <label for="pf-detalle-otro">Detalle / concepto *</label>
+              <textarea id="pf-detalle-otro" formControlName="detalleOtro" rows="3"
+                placeholder="Describí qué se presupuesta y sus detalles..."></textarea>
+              <small class="pf-hint">Se asienta en el presupuesto y en el comprobante impreso.</small>
+            </div>
+          </div>
+
+          <div class="pf-item-form" *ngIf="itemAbierto" [formGroup]="itemForm">
+            <div class="pf-item-form__titulo">
+              <span class="material-symbols-outlined">
+                {{ itemTipo === 'Equipo' ? 'computer' : itemTipo === 'Otro' ? 'more_horiz' : 'inventory_2' }}
+              </span>
+              {{ itemTipo === 'Equipo' ? 'Nuevo equipo a presupuestar' : itemTipo === 'Otro' ? 'Otro concepto a presupuestar' : 'Nuevo producto o servicio' }}
+            </div>
+
+            <ng-container *ngIf="itemTipo === 'Equipo'">
+              <div class="pf-grid">
+                <div class="pf-field pf-field--full">
+                  <label for="pf-item-equipo">Equipo *</label>
+                  <input id="pf-item-equipo" type="text" formControlName="equipo"
+                    list="pf-equipos-disponibles" placeholder="Ej: Notebook" />
+                  <datalist id="pf-equipos-disponibles">
+                    <option *ngFor="let t of tiposEquipo" [value]="t"></option>
+                  </datalist>
+                  <small class="pf-hint">Elegí un equipo registrado o escribí uno nuevo.</small>
+                </div>
+                <div class="pf-field">
+                  <label for="pf-item-marca">Marca</label>
+                  <input id="pf-item-marca" type="text" formControlName="marca" placeholder="Ej: Lenovo" />
+                </div>
+                <div class="pf-field">
+                  <label for="pf-item-modelo">Modelo</label>
+                  <input id="pf-item-modelo" type="text" formControlName="modelo" placeholder="Ej: ThinkPad E14" />
+                </div>
+                <div class="pf-field pf-field--full" *ngIf="esVentaEquipo">
+                  <label for="pf-item-detalle-equipo">Descripción del equipo nuevo</label>
+                  <textarea id="pf-item-detalle-equipo" formControlName="descripcion" rows="2"
+                    placeholder="Ej: Notebook Lenovo ThinkPad E14, 16 GB RAM, 512 GB SSD"></textarea>
+                  <small class="pf-hint">Detallá las características del equipo; sus componentes se cargan en el desglose de abajo.</small>
+                </div>
+                <div class="pf-field pf-field--full" *ngIf="!esVentaEquipo">
+                  <label for="pf-item-problema">Problema / diagnóstico</label>
+                  <input id="pf-item-problema" type="text" formControlName="diagnostico"
+                    placeholder="Ej: Problema de placa" />
+                </div>
+                <div class="pf-field">
+                  <label for="pf-item-precio-equipo">{{ esVentaEquipo ? 'Precio del equipo nuevo' : 'Precio del equipo o reparación' }}</label>
+                  <div class="pf-prefix">
+                    <span>$</span>
+                    <input id="pf-item-precio-equipo" type="text" inputmode="decimal"
+                      [value]="itemPrecioTexto"
+                      (input)="onItemPrecioInput($event)"
+                      (blur)="onItemPrecioBlur($event)" placeholder="0" />
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="itemTipo === 'Producto / servicio'">
+              <div class="pf-grid">
+                <div class="pf-field pf-field--full">
+                  <label for="pf-item-nombre">Producto o servicio *</label>
+                  <input id="pf-item-nombre" type="text" formControlName="nombre"
+                    placeholder="Ej: Ensamble de PC de escritorio" />
+                </div>
+                <div class="pf-field pf-field--full">
+                  <label for="pf-item-descripcion">Descripción</label>
+                  <textarea id="pf-item-descripcion" formControlName="descripcion" rows="2"
+                    placeholder="Ej: CPU, motherboard, RAM, mano de obra"></textarea>
+                </div>
+                <div class="pf-field">
+                  <label for="pf-item-precio">Precio</label>
+                  <div class="pf-prefix">
+                    <span>$</span>
+                    <input id="pf-item-precio" type="text" inputmode="decimal"
+                      [value]="itemPrecioTexto"
+                      (input)="onItemPrecioInput($event)"
+                      (blur)="onItemPrecioBlur($event)" placeholder="0" />
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="itemTipo === 'Otro'">
+              <div class="pf-grid">
+                <div class="pf-field pf-field--full">
+                  <label for="pf-item-otro-nombre">Concepto *</label>
+                  <input id="pf-item-otro-nombre" type="text" formControlName="nombre"
+                    placeholder="Ej: Instalación de software, traslado, capacitación" />
+                </div>
+                <div class="pf-field pf-field--full">
+                  <label for="pf-item-otro-detalle">Detalle del concepto</label>
+                  <textarea id="pf-item-otro-detalle" formControlName="descripcion" rows="3"
+                    placeholder="Asentá todos los detalles de lo que se presupuesta..."></textarea>
+                </div>
+                <div class="pf-field">
+                  <label for="pf-item-precio-otro">Precio</label>
+                  <div class="pf-prefix">
+                    <span>$</span>
+                    <input id="pf-item-precio-otro" type="text" inputmode="decimal"
+                      [value]="itemPrecioTexto"
+                      (input)="onItemPrecioInput($event)"
+                      (blur)="onItemPrecioBlur($event)" placeholder="0" />
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
+            <div class="pf-componentes">
+              <div class="pf-componentes__head">
+                <span>{{ esVentaEquipo && itemTipo === 'Equipo' ? 'Componentes del equipo nuevo' : 'Desglose / componentes (opcional)' }}</span>
+                <button type="button" class="pf-btn-crear pf-btn-crear--small" (click)="abrirComponenteForm('nuevo')">
+                  <span class="material-symbols-outlined">add</span>
+                  Agregar componentes
+                </button>
+              </div>
+              <small class="pf-hint" *ngIf="esVentaEquipo && itemTipo === 'Equipo'">
+                Detallá todos los componentes del equipo (procesador, memoria, disco, placa, fuente, gabinete, etc.).
+                Si cargás precios, el precio del equipo se calcula con la suma del desglose.
+              </small>
+              <small class="pf-hint" *ngIf="!esVentaEquipo || itemTipo !== 'Equipo'">
+                Detallá piezas o servicios incluidos (por ejemplo: CPU, motherboard, RAM). Si cargás precios,
+                el precio de la línea se calcula con la suma del desglose.
+              </small>
+
+              <div class="pf-componente-row" *ngFor="let c of componentesNuevos.controls; let ci = index">
+                <span class="pf-componente-row__nombre">
+                  <strong>{{ c.get('nombre')?.value }}</strong>
+                  <small *ngIf="c.get('detalle')?.value">{{ c.get('detalle')?.value }}</small>
+                </span>
+                <span class="pf-componente-row__precio" *ngIf="c.get('precio')?.value">
+                  $ {{ formatearImporte(c.get('precio')?.value) }}
+                </span>
+                <button type="button" class="pf-componente-row__quitar" (click)="eliminarComponente('nuevo', ci)"
+                  aria-label="Quitar componente">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              <div class="pf-componente-form" *ngIf="componenteAbierto && componenteDestino === 'nuevo'"
+                [formGroup]="componenteForm">
+                <div class="pf-grid">
+                  <div class="pf-field pf-field--full">
+                    <label>Componente *</label>
+                    <input type="text" formControlName="nombre" placeholder="Ej: Procesador Intel Core i5" />
+                  </div>
+                  <div class="pf-field pf-field--full">
+                    <label>Detalle / especificación</label>
+                    <input type="text" formControlName="detalle" placeholder="Ej: 12.ª generación, 16 GB RAM" />
+                  </div>
+                  <div class="pf-field">
+                    <label>Precio</label>
+                    <div class="pf-prefix">
+                      <span>$</span>
+                      <input type="text" inputmode="decimal" [value]="componentePrecioTexto"
+                        (input)="onComponentePrecioInput($event)" (blur)="onComponentePrecioBlur($event)" placeholder="0" />
+                    </div>
+                  </div>
+                </div>
+                <div class="pf-item-form__actions">
+                  <button type="button" class="pf-btn pf-btn--primary" (click)="agregarComponente()">
+                    <span class="material-symbols-outlined">add</span>
+                    Agregar componentes
+                  </button>
+                  <button type="button" class="pf-btn btn-solid btn-solid--red" (click)="cerrarComponenteForm()">Cerrar</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pf-item-form__actions">
+              <button type="button" class="pf-btn pf-btn--primary" (click)="agregarItem()">
+                <span class="material-symbols-outlined">add</span>
+                Agregar línea
+              </button>
+              <button type="button" class="pf-btn btn-solid btn-solid--red" (click)="cerrarItemForm()">Cerrar</button>
+            </div>
+          </div>
+
+          <div class="pf-items__lista" *ngIf="items.length > 0">
+            <div class="pf-item-row" *ngFor="let item of items.controls; let i = index">
+              <span class="pf-item-row__icon material-symbols-outlined">
+                {{ item.get('tipo')?.value === 'Equipo' ? 'computer' : item.get('tipo')?.value === 'Otro' ? 'more_horiz' : 'inventory_2' }}
+              </span>
+              <div class="pf-item-row__info">
+                <p>{{ item.get('nombre')?.value }}</p>
+                <small *ngIf="item.get('descripcion')?.value">{{ item.get('descripcion')?.value }}</small>
+                <div class="pf-item-row__componentes" *ngIf="componentesDeItem(i).length">
+                  <div class="pf-componente-row" *ngFor="let c of componentesDeItem(i).controls; let ci = index">
+                    <span class="pf-componente-row__nombre">
+                      <strong>{{ c.get('nombre')?.value }}</strong>
+                      <small *ngIf="c.get('detalle')?.value">{{ c.get('detalle')?.value }}</small>
+                    </span>
+                    <span class="pf-componente-row__precio" *ngIf="c.get('precio')?.value">
+                      $ {{ formatearImporte(c.get('precio')?.value) }}
+                    </span>
+                    <button type="button" class="pf-componente-row__quitar" (click)="eliminarComponente(i, ci)"
+                      aria-label="Quitar componente">
+                      <span class="material-symbols-outlined">close</span>
+                    </button>
+                  </div>
+                </div>
+                <button type="button" class="pf-item-row__add-componente" (click)="abrirComponenteForm(i)">
+                  <span class="material-symbols-outlined">add</span>
+                  Agregar componentes
+                </button>
+                <div class="pf-componente-form" *ngIf="componenteAbierto && componenteDestino === i"
+                  [formGroup]="componenteForm">
+                  <div class="pf-grid">
+                    <div class="pf-field pf-field--full">
+                      <label>Componente *</label>
+                      <input type="text" formControlName="nombre" placeholder="Ej: Procesador Intel Core i5" />
+                    </div>
+                    <div class="pf-field pf-field--full">
+                      <label>Detalle / especificación</label>
+                      <input type="text" formControlName="detalle" placeholder="Ej: 16 GB RAM" />
+                    </div>
+                    <div class="pf-field">
+                      <label>Precio</label>
+                      <div class="pf-prefix">
+                        <span>$</span>
+                        <input type="text" inputmode="decimal" [value]="componentePrecioTexto"
+                          (input)="onComponentePrecioInput($event)" (blur)="onComponentePrecioBlur($event)" placeholder="0" />
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pf-item-form__actions">
+                    <button type="button" class="pf-btn pf-btn--primary" (click)="agregarComponente()">
+                      <span class="material-symbols-outlined">add</span>
+                      Agregar componentes
+                    </button>
+                    <button type="button" class="pf-btn btn-solid btn-solid--red" (click)="cerrarComponenteForm()">Cerrar</button>
+                  </div>
+                </div>
+              </div>
+              <span class="pf-item-row__precio">$ {{ formatearImporte(item.get('precio')?.value) }}</span>
+              <button type="button" class="pf-item-row__quitar" (click)="eliminarItem(i)" aria-label="Quitar línea">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </div>
+            <div class="pf-item-subtotal">
+              <span>Subtotal de equipos, productos y servicios</span>
+              <strong>$ {{ formatearImporte(subtotalItems) }}</strong>
+            </div>
+            <small class="pf-hint" *ngIf="!f['sinCosto'].value">
+              El precio se toma de Configuración y no se modifica al agregar o quitar líneas.
+            </small>
+          </div>
+        </div>
+
+        <div class="pf-radios pf-radios--costo" role="radiogroup" aria-label="Precio del presupuesto">
+          <span class="pf-radios__label">Precio:</span>
+          <label class="pf-radio">
+            <input type="radio" name="pf-costo"
+              [checked]="!f['sinCosto'].value"
+              (change)="onSinCostoChange(false)" />
+            <span class="pf-radio__box"></span>
+            Con precio
+          </label>
+          <label class="pf-radio">
+            <input type="radio" name="pf-costo"
+              [checked]="!!f['sinCosto'].value"
+              (change)="onSinCostoChange(true)" />
+            <span class="pf-radio__box"></span>
+            Sin costo
+          </label>
+        </div>
+
+        <div class="pf-grid">
+          <div class="pf-field" *ngIf="!f['sinCosto'].value">
+            <label for="pf-costo">(VALOR DEL PRESUPUESTO):</label>
+            <div class="pf-prefix">
+              <span>$</span>
+              <input id="pf-costo" type="text" inputmode="decimal"
+                [value]="valorImporte('costo')"
+                (focus)="importeFocus = 'costo'"
+                (input)="onImporteInput($event, 'costo')"
+                (blur)="onImporteBlur($event, 'costo'); importeFocus = null"
+                placeholder="0" />
+            </div>
+            <small class="pf-hint">Valor inicial configurado en Configuración → Presupuestos. Podés editarlo.</small>
+            <small class="pf-hint pf-hint--fijo">EN CASO DE ACEPTAR EL DIAGNÓSTICO DE SU EQUIPO A REPARAR NO ABONARÁ EL VALOR DE DICHO PRESUPUESTO - SOLO EL COSTO DE SU REPARACIÓN</small>
+          </div>
+          <div class="pf-field" *ngIf="f['sinCosto'].value">
+            <label>(VALOR DEL PRESUPUESTO):</label>
+            <div class="pf-prefix pf-prefix--disabled">
+              <span>$</span>
+              <input type="text" value="Sin costo" disabled />
+            </div>
+            <small class="pf-hint">Se imprime “Sin costo”.</small>
+            <small class="pf-hint pf-hint--fijo">EN CASO DE ACEPTAR EL DIAGNÓSTICO DE SU EQUIPO A REPARAR NO ABONARÁ EL VALOR DE DICHO PRESUPUESTO - SOLO EL COSTO DE SU REPARACIÓN</small>
+          </div>
+          <div class="pf-field">
+            <label for="pf-dias">Presupuesto válido por:</label>
+            <select class="select-moderno" id="pf-dias" formControlName="dias" [attr.disabled]="true">
+              <option *ngFor="let d of diasOpciones" [ngValue]="d">{{ d }} días</option>
+            </select>
+            <small class="pf-hint">Configurado en Configuración → Presupuestos.</small>
+          </div>
+          <div class="pf-field pf-field--full">
+            <label for="pf-politica">VALOR DEL PRESUPUESTO:</label>
+            <select class="select-moderno" id="pf-politica" formControlName="politica">
+              <option value="cobrar">Se cobra presupuesto (el mismo se descuenta en caso de aceptar la reparación)</option>
+              <option value="noCobrar">No se cobra presupuesto</option>
+            </select>
+            <small class="pf-hint">Lo que elijas queda asentado en la parte del cliente del comprobante.</small>
+          </div>
+          <div class="pf-field pf-field--full">
+            <div class="pf-estado-field">
+              <span class="pf-estado-label">Estado del presupuesto</span>
+
+              <button type="button" class="pf-estado-trigger"
+                [ngClass]="estadoClass(f['estado'].value)"
+                [attr.aria-expanded]="estadoDropdownOpen"
+                aria-haspopup="listbox"
+                aria-label="Estado del presupuesto"
+                (click)="toggleEstadoDropdown()">
+                <span class="pf-estado-dot" aria-hidden="true"></span>
+                <span class="pf-estado-value">{{ f['estado'].value || 'Pendiente' }}</span>
+                <span class="pf-estado-chevron" [class.pf-estado-chevron--open]="estadoDropdownOpen" aria-hidden="true"></span>
+              </button>
+
+              <div class="pf-estado-panel" *ngIf="estadoDropdownOpen" role="listbox" aria-label="Estado del presupuesto">
+                <div class="pf-estado-panel__header">Seleccionar estado</div>
+                <button type="button" class="pf-estado-option"
+                  *ngFor="let estado of estadosPresupuesto"
+                  [ngClass]="estadoClass(estado)"
+                  [class.pf-estado-option--activo]="f['estado'].value === estado"
+                  role="option"
+                  [attr.aria-selected]="f['estado'].value === estado"
+                  (click)="seleccionarEstado(estado)">
+                  <span class="pf-estado-option__dot" aria-hidden="true"></span>
+                  <span class="pf-estado-option__text">
+                    <span class="pf-estado-option__name">{{ estado }}</span>
+                    <span class="pf-estado-option__desc">{{ estadoDescripcion(estado) }}</span>
+                  </span>
+                  <span class="material-symbols-outlined pf-estado-option__check"
+                    *ngIf="f['estado'].value === estado">check</span>
+                </button>
+              </div>
+
+              <div class="pf-estado-backdrop" *ngIf="estadoDropdownOpen" (click)="estadoDropdownOpen = false"></div>
+            </div>
+            <select class="select-moderno" id="pf-estado" formControlName="estado" hidden>
+              <option *ngFor="let estado of estadosPresupuesto" [value]="estado">{{ estado }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="pf-actions">
+      <div class="pf-actions__hint">
+        <span class="material-symbols-outlined">fact_check</span>
+        <div>
+          <strong>Revisá el presupuesto antes de guardar</strong>
+          <small>El comprobante se genera con los datos cargados.</small>
+        </div>
+      </div>
+      <div class="pf-actions__botones">
+        <button type="button" class="pf-btn btn-solid btn-solid--green" (click)="guardar(true)">
+          <span class="material-symbols-outlined">print</span>
+          Guardar e imprimir
+        </button>
+        <button type="button" class="pf-btn btn-solid btn-solid--whatsapp" (click)="guardar(false, true)">
+          <i class="fa fa-whatsapp"></i>
+          Compartir vía WhatsApp
+        </button>
+        <button type="button" class="pf-btn btn-solid btn-solid--red" (click)="cancelar()">Cerrar</button>
+      </div>
+      <span class="pf-mensaje" [class.pf-mensaje--error]="mensajeError">{{ mensaje }}</span>
+    </div>
+  </form>
+</div>

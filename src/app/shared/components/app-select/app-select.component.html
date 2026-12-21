@@ -1,0 +1,57 @@
+<div class="as" [class.is-open]="open" [class.is-disabled]="disabled" [class.is-error]="error" [class.has-value]="hasValue" [class.is-multiple]="multiple">
+  <button type="button" class="as-trigger" (click)="toggle()" [disabled]="disabled"
+    [attr.aria-expanded]="open" aria-haspopup="listbox">
+    <span class="as-value" *ngIf="!multiple">
+      <span class="as-dot" *ngIf="selectedOptions[0]?.dot" [style.background]="selectedOptions[0]?.dot"></span>
+      <span class="as-text" [class.is-placeholder]="!hasValue">{{ displayLabel || placeholder }}</span>
+    </span>
+    <span class="as-chips" *ngIf="multiple">
+      <span class="as-placeholder" *ngIf="!hasValue">{{ placeholder }}</span>
+      <span class="as-chip" *ngFor="let opt of selectedOptions">
+        <span class="as-dot" *ngIf="opt.dot" [style.background]="opt.dot"></span>
+        {{ opt.label }}
+        <span class="as-chip-x" (click)="removeValue(opt.value, $event)" aria-label="Quitar">&times;</span>
+      </span>
+    </span>
+    <span class="as-actions">
+      <span class="as-clear" *ngIf="clearable && hasValue && !disabled" (click)="clear($event)" aria-label="Limpiar">&times;</span>
+      <span class="as-arrow" [class.is-open]="open">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </span>
+  </button>
+
+  <div class="as-panel" *ngIf="open" role="listbox" [style.max-height.px]="maxPanelHeight + 60">
+    <div class="as-search" *ngIf="searchable">
+      <svg class="as-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input class="as-search-input" type="text" [value]="search" (input)="onSearchInput($event)" placeholder="Buscar..." (click)="$event.stopPropagation()">
+    </div>
+
+    <div class="as-multi-actions" *ngIf="multiple && filtered.length">
+      <button type="button" (click)="selectAll($event)">Seleccionar todo</button>
+      <button type="button" (click)="clearAll($event)">Limpiar</button>
+    </div>
+
+    <div class="as-loading" *ngIf="loading">Cargando...</div>
+
+    <div class="as-options" *ngIf="!loading" [style.max-height.px]="maxPanelHeight">
+      <ng-container *ngFor="let g of grouped">
+        <div class="as-group" *ngIf="g.group">{{ g.group }}</div>
+        <div class="as-option" *ngFor="let opt of g.items; let i = index; trackBy: trackByValue"
+          [class.is-selected]="isSelected(opt)"
+          [class.is-disabled]="opt.disabled"
+          [class.is-active]="filtered.indexOf(opt) === activeIndex"
+          (click)="selectOption(opt, $event)" role="option" [attr.aria-selected]="isSelected(opt)">
+          <span class="as-check" *ngIf="multiple">
+            <svg *ngIf="isSelected(opt)" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <span class="as-dot" *ngIf="opt.dot" [style.background]="opt.dot"></span>
+          <span class="as-option-label">{{ opt.label }}</span>
+          <span class="as-option-desc" *ngIf="opt.description">{{ opt.description }}</span>
+          <svg class="as-selected-icon" *ngIf="!multiple && isSelected(opt)" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+      </ng-container>
+      <div class="as-empty" *ngIf="filtered.length === 0">{{ emptyMessage }}</div>
+    </div>
+  </div>
+</div>

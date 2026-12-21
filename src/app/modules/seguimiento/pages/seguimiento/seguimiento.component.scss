@@ -1,0 +1,439 @@
+$primary: #00685f;
+$font: 'Inter', sans-serif;
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f8fafc;
+  font-family: $font;
+}
+
+// ── Error ───────────────────────────────────────────────────
+.sg-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 12px;
+  padding: 32px;
+  text-align: center;
+  color: #64748b;
+
+  &__icon { font-size: 56px; color: #cbd5e1; }
+  h2 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 0; }
+  p  { font-size: 14px; margin: 0; max-width: 320px; }
+
+  &__btn {
+    margin-top: 8px;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 10px;
+    background: $primary;
+    color: #fff;
+    font: 700 13px $font;
+    cursor: pointer;
+  }
+}
+
+// ── Page ────────────────────────────────────────────────────
+.sg-page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── Header ──────────────────────────────────────────────────
+.sg-header {
+  text-align: center;
+  padding: 24px 0 8px;
+
+  &__logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    background: $primary;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(0,104,95,.22);
+
+    .material-symbols-outlined { font-size: 26px; }
+  }
+
+  &__brand {
+    font-size: 24px;
+    font-weight: 800;
+    color: $primary;
+    letter-spacing: -.02em;
+    margin: 0 0 4px;
+  }
+
+  &__sub {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #64748b;
+    margin: 0;
+  }
+}
+
+// ── Validación ──────────────────────────────────────────────
+.sg-validate {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  &__icon {
+    font-size: 40px;
+    color: $primary;
+    text-align: center;
+    display: block;
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1e293b;
+    text-align: center;
+    margin: 0;
+  }
+
+  &__desc {
+    font-size: 13px;
+    color: #64748b;
+    text-align: center;
+    margin: -8px 0 0;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    input {
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      font-family: $font;
+      color: #1e293b;
+      text-align: center;
+      letter-spacing: .08em;
+      outline: none;
+      transition: border-color .15s;
+
+      &:focus { border-color: $primary; }
+      &.is-error { border-color: #00685f; }
+    }
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #00685f;
+    font-weight: 500;
+
+    .material-symbols-outlined { font-size: 16px; }
+  }
+
+  &__btn {
+    background: $primary;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: $font;
+    cursor: pointer;
+    transition: opacity .15s;
+
+    &:hover { opacity: .88; }
+    &:disabled { opacity: .5; cursor: default; }
+  }
+}
+
+// ── Cards ───────────────────────────────────────────────────
+.sg-card {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 16px 20px;
+
+  &__title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #64748b;
+    margin: 0 0 12px;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f5f9;
+
+    &:last-child { border-bottom: none; }
+    &--mt { margin-top: 8px; }
+  }
+
+  &__checkicon {
+    font-size: 32px;
+    color: #10b981;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  &__text {
+    font-size: 14px;
+    color: #475569;
+    margin: 4px 0;
+  }
+
+  &--main { box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+
+  &--ready {
+    border-color: #6ee7b7;
+    background: #f0fdf9;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &--closed {
+    border-color: #fca5a5;
+    background: #fff5f5;
+  }
+}
+
+// ── Labels / Values ─────────────────────────────────────────
+.sg-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+
+.sg-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  text-align: right;
+
+  &--big {
+    font-size: 20px;
+    font-weight: 700;
+    color: $primary;
+  }
+}
+
+// ── Estado ──────────────────────────────────────────────────
+.sg-estado {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 12px;
+  border: 2px solid;
+  padding: 16px 20px;
+
+  &__icon { font-size: 36px; flex-shrink: 0; }
+  &__label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #64748b;
+    margin: 0 0 2px;
+  }
+  &__value {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+  }
+}
+
+// ── Acceso por QR ───────────────────────────────────────────
+.sg-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font: 700 12px $font;
+
+  .material-symbols-outlined { font-size: 16px; }
+
+  &--ok {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+}
+
+.sg-bienvenida {
+  text-align: center;
+  margin-top: -4px;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #1e293b;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+  }
+}
+
+// ── Recorrido del estado ────────────────────────────────────
+.sg-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 14px 10px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.sg-step {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+
+  &:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    right: -50%;
+    width: 100%;
+    height: 2px;
+    background: #e2e8f0;
+    z-index: 0;
+  }
+
+  &--hecho:not(:last-child)::after { background: #10b981; }
+
+  &__punto {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    color: #cbd5e1;
+
+    .material-symbols-outlined { font-size: 18px; }
+  }
+
+  &__texto {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #94a3b8;
+  }
+
+  &--hecho &__punto {
+    background: #d1fae5;
+    color: #059669;
+  }
+
+  &--hecho &__texto { color: #059669; }
+
+  &--actual &__punto {
+    background: $primary;
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(0,104,95,.12);
+  }
+
+  &--actual &__texto {
+    color: $primary;
+    font-weight: 800;
+  }
+}
+
+// ── Contacto ────────────────────────────────────────────────
+.sg-contacto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 12px;
+  background: #25d366;
+  color: #fff;
+  font: 700 14px $font;
+  cursor: pointer;
+
+  .material-symbols-outlined { font-size: 18px; }
+}
+
+.sg-cambiar {
+  align-self: center;
+  border: none;
+  background: none;
+  color: #64748b;
+  font: 600 12px $font;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// ── Footer ──────────────────────────────────────────────────
+.sg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 14px;
+  background: $primary;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+
+  .material-symbols-outlined { font-size: 18px; }
+}

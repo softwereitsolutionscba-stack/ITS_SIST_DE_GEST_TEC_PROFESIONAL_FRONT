@@ -1,0 +1,321 @@
+<div class="usuarios-page">
+
+  <!-- Toast -->
+  <div class="toast-wrap" *ngIf="toast">
+    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
+      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
+      {{ toast.message }}
+    </div>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">
+        <span class="material-symbols-outlined">manage_accounts</span>
+        Usuarios
+      </h2>
+      <p class="page-subtitle">Gestión de accesos al sistema</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn-nuevo-orange" (click)="openNew()">
+        <span class="material-symbols-outlined">add</span>
+        <span class="btn-label">Nuevo usuario</span>
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Vista escritorio: tabla ── -->
+  <div class="table-card desktop-only">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar usuario..." />
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table class="usuarios-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Usuario</th>
+            <th>Email</th>
+            <th>Rol</th>
+            <th>Técnico vinculado</th>
+            <th>Estado</th>
+            <th style="width:120px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of usuariosFiltrados">
+            <td class="cell-nombre">{{ u.nombre }}</td>
+            <td>{{ u.nombreUsuario }}</td>
+            <td>{{ u.email || '—' }}</td>
+            <td><span class="badge" [ngClass]="getRolBadge(u.rol)">{{ u.rol }}</span></td>
+            <td>{{ u.rol === 'Técnico Externo' ? nombreTecnico(u.tecnicoId) : '—' }}</td>
+            <td><span class="badge" [ngClass]="u.activo ? 'badge--green' : 'badge--gray'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span></td>
+            <td>
+              <div class="action-btns">
+                <button class="btn-icon btn-icon--view" (click)="verDetalle(u)" title="Ver detalle del usuario">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <button class="btn-icon btn-icon--edit" (click)="editUsuario(u)" title="Editar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button class="btn-icon btn-icon--delete" (click)="confirmDelete(u)" title="Eliminar"
+                  [disabled]="u.id === currentUserId">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+                <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="toggleBloqueo(u)" title="Bloquear/Desbloquear">
+                  <span class="material-symbols-outlined">{{ estaBloqueado(u) ? 'lock_open' : 'lock' }}</span>
+                </button>
+                <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="cambiarPassword(u)" title="Cambiar contraseña">
+                  <span class="material-symbols-outlined">lock_reset</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="usuariosFiltrados.length === 0">
+            <td colspan="7">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">manage_accounts</span>
+                <p>No se encontraron usuarios.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Vista mobile: cards ── -->
+  <div class="mobile-only">
+    <div class="search-box search-box--mb">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar usuario..." />
+    </div>
+
+    <div class="usuario-card" *ngFor="let u of usuariosFiltrados">
+      <div class="card-top">
+        <div class="card-avatar" [ngClass]="getRolBadge(u.rol)">
+          {{ u.nombre.charAt(0).toUpperCase() }}
+        </div>
+        <span class="card-nombre">{{ u.nombre }}</span>
+        <span class="badge" [ngClass]="u.activo ? 'badge--green' : 'badge--gray'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span>
+      </div>
+
+      <div class="card-datos">
+        <div class="dato">
+          <span class="dato-label"><span class="material-symbols-outlined">person</span> Usuario</span>
+          <span class="dato-value">{{ u.nombreUsuario }}</span>
+        </div>
+        <div class="dato">
+          <span class="dato-label"><span class="material-symbols-outlined">shield</span> Rol</span>
+          <span class="badge" [ngClass]="getRolBadge(u.rol)">{{ u.rol }}</span>
+        </div>
+        <div class="dato" *ngIf="u.rol === 'Técnico Externo'">
+          <span class="dato-label"><span class="material-symbols-outlined">engineering</span> Técnico</span>
+          <span class="dato-value">{{ nombreTecnico(u.tecnicoId) }}</span>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button class="btn-icon btn-icon--view" (click)="verDetalle(u)" title="Ver detalle del usuario">
+          <span class="material-symbols-outlined">visibility</span>
+        </button>
+        <button class="btn-icon btn-icon--edit" (click)="editUsuario(u)" title="Editar">
+          <span class="material-symbols-outlined">edit</span>
+        </button>
+        <button class="btn-icon btn-icon--delete" (click)="confirmDelete(u)" title="Eliminar"
+          [disabled]="u.id === currentUserId">
+          <span class="material-symbols-outlined">delete</span>
+        </button>
+        <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="toggleBloqueo(u)" title="Bloquear/Desbloquear">
+          <span class="material-symbols-outlined">{{ estaBloqueado(u) ? 'lock_open' : 'lock' }}</span>
+        </button>
+        <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="cambiarPassword(u)" title="Cambiar contraseña">
+          <span class="material-symbols-outlined">lock_reset</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="empty-state" *ngIf="usuariosFiltrados.length === 0">
+      <span class="material-symbols-outlined">manage_accounts</span>
+      <p>No se encontraron usuarios.</p>
+    </div>
+  </div>
+
+  <!-- ── Detalle del usuario ── -->
+  <div class="dialog-overlay" *ngIf="detalleVisible && usuarioDetalle" (click)="cerrarDetalle()"></div>
+  <div class="dialog" *ngIf="detalleVisible && usuarioDetalle">
+    <div class="dialog-header">
+      <h3>{{ usuarioDetalle.nombre }}</h3>
+      <button type="button" class="dialog-close" (click)="cerrarDetalle()" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="dialog-body usuario-detalle">
+      <div><span>Usuario</span><strong>{{ usuarioDetalle.nombreUsuario }}</strong></div>
+      <div><span>Email</span><strong>{{ usuarioDetalle.email || '—' }}</strong></div>
+      <div><span>Rol</span><strong>{{ usuarioDetalle.rol }}</strong></div>
+      <div *ngIf="usuarioDetalle.rol === 'Técnico Externo'"><span>Técnico</span><strong>{{ nombreTecnico(usuarioDetalle.tecnicoId) }}</strong></div>
+      <div><span>Estado</span><strong>{{ usuarioDetalle.activo ? 'Activo' : 'Inactivo' }}</strong></div>
+      <div><span>Bloqueo</span><strong>{{ estaBloqueado(usuarioDetalle) ? 'Bloqueado' : 'Sin bloqueo' }}</strong></div>
+      <div><span>Alta</span><strong>{{ usuarioDetalle.fechaCreacion || '—' }}</strong></div>
+    </div>
+  </div>
+
+  <!-- ── Dialog crear / editar ── -->
+  <div class="dialog-overlay" *ngIf="dialogVisible" (click)="closeDialog()"></div>
+
+  <div class="dialog" *ngIf="dialogVisible">
+    <div class="dialog-header">
+      <h3>{{ editingId ? 'Editar usuario' : 'Nuevo usuario' }}</h3>
+      <button class="dialog-close" (click)="closeDialog()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="usuarioForm" class="dialog-body" (ngSubmit)="saveUsuario()">
+
+      <div class="form-row">
+        <div class="field">
+          <label>Nombre *</label>
+          <input type="text" formControlName="nombre"
+            [class.input-error]="f['nombre'].invalid && f['nombre'].touched" />
+          <small class="error-msg" *ngIf="f['nombre'].invalid && f['nombre'].touched">El nombre es requerido.</small>
+        </div>
+        <div class="field">
+          <label>Apellido *</label>
+          <input type="text" formControlName="apellido"
+            [class.input-error]="f['apellido'].invalid && f['apellido'].touched" />
+          <small class="error-msg" *ngIf="f['apellido'].invalid && f['apellido'].touched">El apellido es requerido.</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Usuario login *</label>
+        <input type="text" formControlName="nombreUsuario"
+          [class.input-error]="f['nombreUsuario'].invalid && f['nombreUsuario'].touched" />
+        <small class="error-msg" *ngIf="f['nombreUsuario'].invalid && f['nombreUsuario'].touched">El usuario de login es requerido.</small>
+      </div>
+
+      <div class="field">
+        <label>Email</label>
+        <input type="email" formControlName="email" />
+      </div>
+
+      <div class="field">
+        <label>Contraseña <span *ngIf="!editingId">*</span></label>
+        <input type="password" formControlName="password"
+          [placeholder]="editingId ? 'Dejar vacío para no cambiar' : 'Mínimo 4 caracteres'"
+          [class.input-error]="f['password'].invalid && f['password'].touched" />
+        <small class="error-msg" *ngIf="f['password'].invalid && f['password'].touched">
+          <span *ngIf="f['password'].errors?.['required']">La contraseña es requerida.</span>
+          <span *ngIf="f['password'].errors?.['minlength']">Mínimo 4 caracteres.</span>
+        </small>
+      </div>
+
+      <div class="form-row">
+        <div class="field rol-field">
+          <label>Rol *</label>
+          <button type="button" class="tipo-equipo-trigger"
+            [class.input-error]="f['rol'].invalid && f['rol'].touched"
+            (click)="toggleRolesDropdown()">
+            <span class="material-symbols-outlined tipo-equipo-trigger__icon">shield</span>
+            <span class="tipo-equipo-trigger__text" [class.placeholder]="!rolSeleccionado">{{ rolLabel }}</span>
+            <span class="tipo-equipo-chevron" [class.tipo-equipo-chevron--open]="rolesDropdownOpen"></span>
+          </button>
+          <div class="tipo-equipo-panel" *ngIf="rolesDropdownOpen">
+            <div class="tipo-equipo-dropdown">
+              <div class="tipo-equipo-dropdown__header">Roles registrados</div>
+              <input type="text" class="tipo-equipo-search" placeholder="Filtrar rol..."
+                [(ngModel)]="rolBusqueda" name="rolBusqueda" autocomplete="off" />
+              <button type="button" class="marca-option" *ngFor="let r of rolesFiltrados"
+                [class.tipo-equipo-option--activo]="rolSeleccionado === r.value"
+                (click)="seleccionarRol(r.value, $event)">
+                <span class="material-symbols-outlined marca-option__icon">shield</span>
+                <span>{{ r.label }}</span>
+              </button>
+              <div class="marca-dropdown__empty" *ngIf="!rolesFiltrados.length">No hay roles registrados.</div>
+            </div>
+          </div>
+          <small class="field-hint">{{ descripcionRol }}</small>
+          <small class="error-msg" *ngIf="f['rol'].invalid && f['rol'].touched">El rol es requerido.</small>
+        </div>
+
+        <div class="field">
+          <label>Estado</label>
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="checkbox" formControlName="activo" />
+              <span class="toggle-slider"></span>
+            </label>
+            <span class="toggle-label">{{ f['activo'].value ? 'Activo' : 'Inactivo' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Técnico vinculado (solo Técnico Externo) -->
+      <div class="field" *ngIf="esTecnicoExterno">
+        <label>Técnico vinculado</label>
+        <select class="select-moderno" formControlName="tecnicoId">
+          <option [ngValue]="null">— Sin vincular —</option>
+          <option *ngFor="let t of tecnicos" [ngValue]="t.id">{{ t.nombre }}</option>
+        </select>
+        <small class="field-hint">Vinculá el técnico para filtrar las órdenes que verá.</small>
+      </div>
+
+      <!-- Permisos por módulo (se despliega hacia abajo) -->
+      <div class="permisos-section">
+        <button type="button" class="permisos-header" (click)="togglePermisos()"
+                [attr.aria-expanded]="permisosExpandidos">
+          <span class="permisos-header__icon material-symbols-outlined">key</span>
+          <span class="permisos-header__texto">
+            <strong>Permisos y accesos</strong>
+            <small>{{ resumenPermisos }}</small>
+          </span>
+          <span class="material-symbols-outlined permisos-chevron"
+                [class.permisos-chevron--open]="permisosExpandidos">expand_more</span>
+        </button>
+
+        <div class="permisos-panel" *ngIf="permisosExpandidos">
+          <div class="permisos-grid">
+            <label class="permiso-item" *ngFor="let p of permisos">
+              <input type="checkbox" [checked]="tienePermisoSeleccionado(p.key)"
+                     [disabled]="rolEsAdmin"
+                     (change)="togglePermiso(p.key, $any($event.target).checked)" />
+              <span class="material-symbols-outlined permiso-item__icon">{{ p.icon }}</span>
+              <span class="permiso-item__texto">
+                <strong>{{ p.label }}</strong>
+                <small>{{ p.descripcion }}</small>
+              </span>
+            </label>
+          </div>
+          <div class="permisos-actions">
+            <button type="button" class="btn-aplicar" (click)="aplicarPermisosRol()" [disabled]="rolEsAdmin">
+              <span class="material-symbols-outlined">restart_alt</span>
+              Aplicar permisos del rol
+            </button>
+            <small *ngIf="rolEsAdmin">El administrador siempre tiene acceso a todos los módulos.</small>
+          </div>
+        </div>
+      </div>
+
+    </form>
+
+    <div class="dialog-footer">
+      <button class="btn-solid btn-solid--green" type="button" (click)="saveUsuario()">
+        <span class="material-symbols-outlined">save</span>
+        Guardar
+      </button>
+      <button class="btn-solid btn-solid--red" type="button" (click)="closeDialog()">Cerrar</button>
+    </div>
+  </div>
+
+</div>

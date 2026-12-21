@@ -1,0 +1,42 @@
+<div class="fecha-picker">
+  <button type="button" class="fecha-picker__toggle" (click)="toggle()"
+    [attr.aria-expanded]="abierto" [attr.title]="abierto ? 'Cerrar almanaque' : 'Abrir almanaque'"
+    [attr.aria-label]="abierto ? 'Cerrar almanaque' : 'Abrir almanaque'">
+    <span class="material-symbols-outlined fecha-picker__icono">calendar_month</span>
+    <span class="fecha-picker__texto" [class.fecha-picker__texto--vacio]="!valorTexto">{{ valorTexto || placeholder }}</span>
+    <span class="material-symbols-outlined fecha-picker__flecha">expand_more</span>
+  </button>
+
+  <div class="fecha-picker__panel" *ngIf="abierto">
+    <div class="fecha-picker__calendario">
+      <div class="fecha-picker__cabecera">
+        <button type="button" class="fecha-picker__nav" (click)="mesAnterior()" aria-label="Mes anterior">
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+        <strong>{{ tituloMes }}</strong>
+        <button type="button" class="fecha-picker__nav" (click)="mesSiguiente()" aria-label="Mes siguiente">
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+
+      <div class="fecha-picker__semana">
+        <span *ngFor="let dia of diasSemana">{{ dia }}</span>
+      </div>
+      <div class="fecha-picker__grid">
+        <button type="button" class="fecha-picker__dia" *ngFor="let dia of dias"
+          [class.fecha-picker__dia--vacio]="dia.numero === 0"
+          [class.fecha-picker__dia--hoy]="dia.iso && dia.iso === fechaHoy"
+          [class.fecha-picker__dia--seleccionado]="dia.iso && dia.iso === fechaSeleccionada"
+          [disabled]="dia.numero === 0 || dia.pasado"
+          (click)="elegirDia(dia)">
+          {{ dia.numero || '' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="fecha-picker__pie">
+      <button type="button" class="fecha-picker__accion" (click)="elegirHoy()">Hoy</button>
+      <button type="button" class="fecha-picker__accion fecha-picker__accion--limpiar" (click)="limpiar()">Limpiar</button>
+    </div>
+  </div>
+</div>

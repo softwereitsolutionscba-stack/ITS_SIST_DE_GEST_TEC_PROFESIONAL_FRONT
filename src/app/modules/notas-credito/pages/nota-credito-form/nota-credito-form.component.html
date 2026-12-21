@@ -1,0 +1,168 @@
+<div class="nc-page">
+  <div class="nc-header">
+    <div>
+      <h1><span class="material-symbols-outlined">receipt_long</span> {{ titulo }}</h1>
+      <p>Datos personales del cliente y detalle de la nota de crédito.</p>
+    </div>
+    <button type="button" class="btn-solid btn-solid--orange" (click)="cancelar()">
+      <span class="material-symbols-outlined">arrow_back</span>
+      Volver al inicio
+    </button>
+  </div>
+
+  <p class="nc-mensaje" *ngIf="mensaje" [class.nc-mensaje--error]="mensajeError">{{ mensaje }}</p>
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" class="nc-form">
+    <section class="nc-card nc-vincular">
+      <h2 class="nc-card__title"><span class="material-symbols-outlined">person_add</span> Nuevo cliente o empresa</h2>
+      <div class="nc-vincular__acciones">
+        <button type="button" class="btn-solid btn-solid--green" (click)="crearEntidad('cliente')">
+          <span class="material-symbols-outlined">person_add</span>
+          Nuevo cliente
+        </button>
+        <button type="button" class="btn-solid btn-solid--green" (click)="crearEntidad('empresa')">
+          <span class="material-symbols-outlined">business</span>
+          Nueva empresa
+        </button>
+      </div>
+      <app-cliente-form *ngIf="creandoEntidad"
+        [tipoInicial]="tipoNuevaEntidad"
+        (saved)="onEntidadCreada($event)"
+        (cancelled)="creandoEntidad = false"></app-cliente-form>
+
+      <h3 class="nc-vincular__subtitulo"><span class="material-symbols-outlined">link</span> Vincular con cliente registrado u orden de trabajo</h3>
+      <div class="nc-vincular__acciones">
+        <button type="button" class="btn-solid btn-solid--green" (click)="abrirVinculo('cliente')">
+          <span class="material-symbols-outlined">person</span>
+          Cliente / Empresa registrada
+        </button>
+        <button type="button" class="btn-solid btn-solid--green" (click)="abrirVinculo('orden')">
+          <span class="material-symbols-outlined">receipt_long</span>
+          Cliente de una orden de trabajo
+        </button>
+        <button type="button" class="btn-solid btn-solid--red" *ngIf="vinculoActivo" (click)="desvincularCliente()">
+          <span class="material-symbols-outlined">link_off</span>
+          Desvincular
+        </button>
+      </div>
+
+      <div class="nc-vincular__card" *ngIf="vinculoActivo">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span><strong>{{ vinculoEtiqueta }}</strong>
+          <small>Los datos se cargaron automáticamente en la nota.</small>
+        </span>
+      </div>
+
+      <div class="nc-vincular__panel" *ngIf="vinculoModo">
+        <input type="text" [(ngModel)]="vinculoBusqueda" name="vinculoBusquedaNc"
+          [ngModelOptions]="{standalone: true}"
+          [placeholder]="vinculoModo === 'cliente' ? 'Buscar por nombre, empresa, DNI, CUIT, teléfono o ID...' : 'Buscar por cliente, teléfono, DNI o N° de orden...'" />
+        <ng-container *ngIf="vinculoModo === 'cliente'">
+          <button type="button" class="nc-vincular__opcion" *ngFor="let c of clientesFiltrados" (click)="seleccionarClienteVinculado(c)">
+            <span class="material-symbols-outlined">{{ c.tipo === 'empresa' ? 'business' : 'person' }}</span>
+            <span><strong>{{ c.tipo === 'empresa' ? (c.razonSocial || c.nombre) : c.nombre }}</strong>
+              <small>{{ c.tipo === 'empresa' ? ('CUIT ' + (c.cuit || '-')) : ('DNI ' + ($any(c).dni || '-')) }} · {{ c.telefono || 'Sin teléfono' }} · {{ c.tipo === 'empresa' ? 'Empresa' : 'Cliente' }} #{{ c.id }}</small>
+            </span>
+          </button>
+          <p class="nc-vincular__vacio" *ngIf="!clientesFiltrados.length">No se encontraron clientes.</p>
+        </ng-container>
+        <ng-container *ngIf="vinculoModo === 'orden'">
+          <button type="button" class="nc-vincular__opcion" *ngFor="let o of ordenesFiltradas" (click)="seleccionarOrdenVinculada(o)">
+            <span class="material-symbols-outlined">receipt_long</span>
+            <span><strong>{{ o.nombre }}{{ o.apellido ? ' ' + o.apellido : '' }}</strong>
+              <small>Orden #{{ o.nro }} · {{ o.telefono || 'Sin teléfono' }}{{ o.clienteId ? ' · Cliente #' + o.clienteId : '' }}</small>
+            </span>
+          </button>
+          <p class="nc-vincular__vacio" *ngIf="!ordenesFiltradas.length">No se encontraron órdenes.</p>
+        </ng-container>
+        <button type="button" class="nc-vincular__cerrar" (click)="cerrarVinculo()">Cerrar</button>
+      </div>
+    </section>
+
+    <section class="nc-card">
+      <h2 class="nc-card__title">
+        <span class="material-symbols-outlined">person</span>
+        Datos personales del cliente
+      </h2>
+
+      <div class="nc-grid">
+        <div class="nc-field nc-field--full">
+          <label for="nc-empresa">Cliente o empresa de la nota</label>
+          <app-select-moderno id="nc-empresa" [options]="empresasOptions" [(ngModel)]="empresaId"
+            header="Clientes y empresas registradas" icon="business"
+            placeholder="— Elegir cliente o empresa —" [searchPlaceholder]="'Buscar cliente o empresa...'"
+            (ngModelChange)="onEmpresaChange()"></app-select-moderno>
+          <small class="nc-mensaje" *ngIf="mensaje && !mensajeError">{{ mensaje }}</small>
+        </div>
+        <div class="nc-field">
+          <label for="nc-fecha">Fecha</label>
+          <input id="nc-fecha" type="date" formControlName="fecha" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+          <app-fecha-entrega-picker [value]="f['fecha'].value"
+            (valueChange)="f['fecha'].setValue($event); f['fecha'].markAsTouched()"></app-fecha-entrega-picker>
+        </div>
+        <div class="nc-field">
+          <label for="nc-nombre">Nombre *</label>
+          <input id="nc-nombre" type="text" formControlName="nombre" placeholder="Nombre del cliente" />
+          <small class="nc-error" *ngIf="f['nombre'].touched && f['nombre'].invalid">Ingresá el nombre.</small>
+        </div>
+        <div class="nc-field">
+          <label for="nc-apellido">Apellido</label>
+          <input id="nc-apellido" type="text" formControlName="apellido" placeholder="Apellido" />
+        </div>
+        <div class="nc-field">
+          <label for="nc-dni">DNI</label>
+          <input id="nc-dni" type="text" formControlName="dni" placeholder="Documento" />
+        </div>
+        <div class="nc-field">
+          <label for="nc-telefono">Teléfono</label>
+          <input id="nc-telefono" type="text" formControlName="telefono" placeholder="Teléfono de contacto" />
+        </div>
+        <div class="nc-field">
+          <label for="nc-email">Email</label>
+          <input id="nc-email" type="email" formControlName="email" placeholder="correo@ejemplo.com" />
+        </div>
+        <div class="nc-field nc-field--full">
+          <label for="nc-domicilio">Domicilio</label>
+          <input id="nc-domicilio" type="text" formControlName="domicilio" placeholder="Domicilio del cliente" />
+        </div>
+      </div>
+    </section>
+
+    <section class="nc-card">
+      <h2 class="nc-card__title">
+        <span class="material-symbols-outlined">receipt_long</span>
+        Detalle de la nota de crédito
+      </h2>
+
+      <div class="nc-grid">
+        <div class="nc-field">
+          <label for="nc-monto">Monto (opcional)</label>
+          <div class="nc-prefix">
+            <span>$</span>
+            <input id="nc-monto" type="text" formControlName="montoTexto"
+              inputmode="numeric" placeholder="0" (input)="formatearMonto()" />
+          </div>
+        </div>
+        <div class="nc-field nc-field--full">
+          <label for="nc-detalle">Detalle básico *</label>
+          <textarea id="nc-detalle" rows="5" formControlName="detalle"
+            placeholder="Motivo o detalle de la nota de crédito..."></textarea>
+          <small class="nc-error" *ngIf="f['detalle'].touched && f['detalle'].invalid">Ingresá el detalle.</small>
+        </div>
+        <div class="nc-field">
+          <label for="nc-emitido-por">Nota de crédito emitida por:</label>
+          <input id="nc-emitido-por" type="text" formControlName="emitidoPor"
+            placeholder="Quién emite la nota de crédito" />
+        </div>
+      </div>
+    </section>
+
+    <div class="nc-actions">
+      <button type="submit" class="btn-solid btn-solid--green">
+        <span class="material-symbols-outlined">save</span>
+        Guardar nota de crédito
+      </button>
+      <button type="button" class="btn-solid btn-solid--red" (click)="cancelar()">Cerrar</button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,117 @@
+<div class="login-page">
+  <!-- Ondas decorativas de fondo (recortadas para no generar scroll) -->
+  <div class="login-bg" aria-hidden="true">
+    <div class="login-wave login-wave--tl"></div>
+    <div class="login-wave login-wave--tr"></div>
+    <div class="login-wave login-wave--bl"></div>
+    <div class="login-wave login-wave--br"></div>
+  </div>
+
+  <main class="login-shell">
+    <!-- ── Marca ─────────────────────────────────────────── -->
+    <section class="login-brand">
+      <div class="brand-devices" aria-hidden="true">
+        <span class="material-symbols-outlined">laptop</span>
+        <span class="material-symbols-outlined">smartphone</span>
+        <span class="material-symbols-outlined">tablet</span>
+        <span class="material-symbols-outlined">desktop_windows</span>
+        <span class="material-symbols-outlined">computer</span>
+      </div>
+
+      <div class="brand-logo">
+        <span class="brand-logo__mark">it</span>
+        <span class="brand-logo__text">Solutions <em>Software</em></span>
+      </div>
+
+      <div class="brand-pill">Productos de software a medida y desarrollos para Pymes</div>
+
+      <p class="brand-tagline">
+        Sistema de gestión técnica para tu servicio técnico y reparaciones
+      </p>
+    </section>
+
+    <!-- ── Acceso ────────────────────────────────────────── -->
+    <section class="login-card">
+      <header class="login-card__header">
+        <div class="login-avatar">
+          <span class="material-symbols-outlined">person</span>
+        </div>
+        <h1>Bienvenido</h1>
+        <p>Ingresá a tu cuenta para continuar</p>
+      </header>
+
+      <form class="login-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-field">
+          <label for="usuario">
+            <span class="material-symbols-outlined">person</span>
+            Usuario
+          </label>
+          <div class="input-wrapper">
+            <input
+              id="usuario"
+              type="text"
+              formControlName="usuario"
+              placeholder="Ingresá tu usuario"
+              autocomplete="username"
+              [class.input-error]="f['usuario'].invalid && f['usuario'].touched">
+          </div>
+          <span class="field-error" *ngIf="f['usuario'].invalid && f['usuario'].touched">Ingresá tu usuario.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="password">
+            <span class="material-symbols-outlined">lock</span>
+            Contraseña
+          </label>
+          <div class="input-wrapper">
+            <input
+              id="password"
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Ingresá tu contraseña"
+              autocomplete="current-password"
+              [class.input-error]="f['password'].invalid && f['password'].touched">
+            <button type="button" class="eye-btn" (click)="showPassword = !showPassword" tabindex="-1"
+              [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+          <span class="field-error" *ngIf="f['password'].invalid && f['password'].touched">Ingresá tu contraseña.</span>
+        </div>
+
+        <div class="form-options">
+          <label class="remember-label">
+            <input type="checkbox" formControlName="recordar">
+            <span>Recordarme</span>
+          </label>
+          <a class="forgot-link" [href]="recuperarPasswordUrl" target="_blank" rel="noopener">
+            Si olvidaste tu contraseña contactanos
+          </a>
+        </div>
+
+        <div class="login-error" *ngIf="loginError">
+          <span class="material-symbols-outlined">error</span>
+          {{ loginError }}
+        </div>
+
+        <button type="submit" class="btn-login" [disabled]="loading">
+          <span class="btn-login__icon">
+            <span class="material-symbols-outlined spin" *ngIf="loading">refresh</span>
+            <span class="material-symbols-outlined" *ngIf="!loading">login</span>
+          </span>
+          <span>{{ loading ? 'Ingresando...' : 'Iniciar sesión' }}</span>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="login-footer">
+    <span class="login-footer__line"></span>
+    <span>Paez Orellana Jorge Leonardo - Productos de software a medida</span>
+    <a class="login-footer__whatsapp" href="https://wa.me/3517889788" target="_blank" rel="noopener">
+      <i class="fa fa-whatsapp"></i>
+    </a>
+    <strong>351-7889788</strong>
+    <span class="login-footer__line"></span>
+  </footer>
+</div>

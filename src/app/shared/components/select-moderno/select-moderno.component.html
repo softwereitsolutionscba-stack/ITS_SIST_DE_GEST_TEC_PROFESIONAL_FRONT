@@ -1,0 +1,20 @@
+<div class="sm-select" [class.sm-select--error]="error">
+  <button type="button" class="sm-trigger" (click)="toggle()" [disabled]="disabled"
+    [attr.aria-expanded]="abierto">
+    <span class="material-symbols-outlined sm-trigger__icon">{{ iconoSeleccionado }}</span>
+    <span class="sm-trigger__text" [class.placeholder]="esPlaceholder">{{ etiqueta }}</span>
+    <span class="sm-chevron" [class.sm-chevron--open]="abierto"></span>
+  </button>
+
+  <div class="sm-panel" *ngIf="abierto">
+    <div class="sm-panel__header">{{ header }}</div>
+    <input type="text" class="sm-search" [(ngModel)]="busqueda" [placeholder]="searchPlaceholder"
+      [ngModelOptions]="{standalone: true}" autocomplete="off" />
+    <button type="button" class="sm-option" *ngFor="let opcion of opcionesFiltradas"
+      [class.sm-option--activo]="opcion.value === value" (click)="elegir(opcion)">
+      <span class="material-symbols-outlined sm-option__icon">{{ opcion.icon || 'check' }}</span>
+      <span>{{ opcion.label }}</span>
+    </button>
+    <div class="sm-empty" *ngIf="!opcionesFiltradas.length">No hay opciones registradas.</div>
+  </div>
+</div>

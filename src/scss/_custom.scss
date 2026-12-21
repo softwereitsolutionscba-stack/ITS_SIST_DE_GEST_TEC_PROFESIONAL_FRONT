@@ -1,0 +1,239 @@
+// Here you can add other styles
+
+// ── Acciones de encabezado: agrupa botones sin romper el layout ──
+.page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+// ── Campos de fecha: se oculta el input nativo y queda solo el botón del almanaque ──
+input.fecha-native-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+// ── Barras desplegables modernas y profesionales ─────────────
+// Se aplica a todos los <select> de la aplicación para que tengan
+// el mismo aspecto: flecha propia, bordes suaves y foco resaltado.
+body select.select-moderno {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  min-height: 40px !important;
+  padding: 10px 38px 10px 13px !important;
+  border: 1px solid #dbe4e8 !important;
+  border-radius: 10px !important;
+  background-color: #fff !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04) !important;
+  color: #1e293b !important;
+  font: 600 13px 'Inter', sans-serif !important;
+  line-height: 1.3 !important;
+  cursor: pointer !important;
+  transition: border-color .18s, box-shadow .18s, background-color .18s !important;
+
+  &:hover {
+    border-color: #9fc9c3 !important;
+    background-color: #fbfefd !important;
+  }
+
+  &:focus {
+    outline: none !important;
+    border-color: #00685f !important;
+    box-shadow: 0 0 0 3px rgba(0, 104, 95, .13) !important;
+  }
+
+  &:disabled {
+    background-color: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed !important;
+  }
+
+  option {
+    color: #1e293b;
+    font: 500 13px 'Inter', sans-serif;
+  }
+}
+
+// ── Botones de acción de tablas (modelo único) ─────────────
+// Mismo patrón visual en todos los módulos: ícono dentro de un
+// cuadrado suave, con un color por tipo de acción.
+.action-btns {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+
+  .material-symbols-outlined { font-size: 18px; }
+  .fa { font-size: 16px; line-height: 1; }
+
+  &:disabled { opacity: .45; cursor: not-allowed; }
+
+  &--link,
+  &--view      { background: #f0fdf4; color: #16a34a; &:hover { background: #dcfce7; } }
+  &--whatsapp  { background: #e7f9ef; color: #25d366; &:hover { background: #d1f5e0; } }
+  &--print     { background: #eff6ff; color: #2563eb; &:hover { background: #dbeafe; } }
+  &--permiso   { background: #eff6ff; color: #2563eb; &:hover { background: #dbeafe; } }
+  &--historial { background: #eef2ff; color: #4f46e5; &:hover { background: #e0e7ff; } }
+  &--edit      { background: #fef9ec; color: #d97706; &:hover { background: #fef3c7; } }
+  &--tool      { background: #f5f3ff; color: #7c3aed; &:hover { background: #ede9fe; } }
+  &--convert   { background: #eefaf7; color: #00685f; &:hover { background: #d8f1ec; } }
+  &--delete,
+  &--danger,
+  &--close     { background: #fef2f2; color: #dc2626; &:hover { background: #fee2e2; } }
+}
+
+// ── Botones sólidos del sistema (mismo peso visual) ───────
+.btn-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 9px 16px;
+  border: none !important;
+  border-radius: 8px;
+  color: #fff !important;
+  font: 700 13.5px 'Inter', sans-serif;
+  cursor: pointer;
+  transition: background .18s, box-shadow .18s, transform .18s, opacity .18s;
+
+  .material-symbols-outlined { font-size: 18px; color: #fff; }
+  .fa { font-size: 16px; line-height: 1; color: #fff; }
+
+  &:hover:not(:disabled) { transform: translateY(-1px); }
+  &:disabled { opacity: .5; cursor: not-allowed; }
+}
+
+.btn-solid--blue {
+  background: #2563eb !important;
+  box-shadow: 0 6px 16px rgba(37,99,235,.24);
+  &:hover:not(:disabled) { background: #1d4ed8; box-shadow: 0 9px 22px rgba(37,99,235,.3); }
+}
+
+.btn-solid--violet {
+  background: #b45309 !important;
+  box-shadow: 0 6px 16px rgba(180,83,9,.24);
+  &:hover:not(:disabled) { background: #92400e; box-shadow: 0 9px 22px rgba(146,64,14,.3); }
+}
+
+.btn-solid--green {
+  background: #00685f !important;
+  box-shadow: 0 6px 16px rgba(0,104,95,.24);
+  &:hover:not(:disabled) { background: #00564e; box-shadow: 0 9px 22px rgba(0,104,95,.3); }
+}
+
+.btn-solid--red {
+  background: #dc2626 !important;
+  box-shadow: 0 6px 16px rgba(220,38,38,.24);
+  &:hover:not(:disabled) { background: #b91c1c; box-shadow: 0 9px 22px rgba(220,38,38,.3); }
+}
+
+.btn-solid--teal {
+  background: #0e7490 !important;
+  box-shadow: 0 6px 16px rgba(14,116,144,.26);
+  &:hover:not(:disabled) { background: #155e75; box-shadow: 0 9px 22px rgba(14,116,144,.32); }
+}
+
+.btn-solid--indigo {
+  background: #4f46e5 !important;
+  box-shadow: 0 6px 16px rgba(79,70,229,.26);
+  &:hover:not(:disabled) { background: #4338ca; box-shadow: 0 9px 22px rgba(79,70,229,.32); }
+}
+
+.btn-solid--orange {
+  background: #ea580c !important;
+  box-shadow: 0 6px 16px rgba(234,88,12,.26);
+  &:hover:not(:disabled) { background: #c2410c; box-shadow: 0 9px 22px rgba(234,88,12,.32); }
+}
+
+.btn-solid--pink {
+  background: #db2777 !important;
+  box-shadow: 0 6px 16px rgba(219,39,119,.26);
+  &:hover:not(:disabled) { background: #be185d; box-shadow: 0 9px 22px rgba(219,39,119,.32); }
+}
+
+.btn-solid--whatsapp {
+  background: #25d366 !important;
+  color: #0b2e18 !important;
+  box-shadow: 0 6px 16px rgba(37,211,102,.28);
+  .material-symbols-outlined,
+  .fa { color: #0b2e18 !important; }
+  &:hover:not(:disabled) { background: #1ebe5d; box-shadow: 0 9px 22px rgba(37,211,102,.34); }
+}
+
+@media print {
+  .app-nav,
+  .app-header,
+  .app-footer,
+  .nav-overlay,
+  .print-controls { display: none !important; }
+
+  .main-wrapper {
+    margin-left: 0 !important;
+  }
+
+  .app-main {
+    margin-top: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* Todo lo imprimido en blanco y negro */
+  html,
+  body,
+  .app-main {
+    background: #fff !important;
+    background-color: #fff !important;
+    color: #000 !important;
+  }
+
+  body *,
+  body *::before,
+  body *::after {
+    color: #000 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: grayscale(1) !important;
+    -webkit-filter: grayscale(1) !important;
+    print-color-adjust: economy;
+    -webkit-print-color-adjust: economy;
+  }
+
+  img,
+  svg {
+    filter: grayscale(1) !important;
+    -webkit-filter: grayscale(1) !important;
+  }
+}

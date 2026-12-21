@@ -1,0 +1,803 @@
+<div class="ayuda-page">
+
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Ayuda</h2>
+      <p class="page-subtitle">{{ manualSubtitulo }}</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <div class="ayuda-layout">
+
+    <!-- ── TOC ─────────────────────────── -->
+    <aside class="ayuda-toc">
+      <div class="toc-card">
+        <div class="toc-header">
+          <span class="material-symbols-outlined">menu_book</span>
+          Contenido
+        </div>
+        <nav class="toc-nav">
+          <ng-container *ngFor="let item of toc">
+            <a class="toc-link" [class.active]="activeSection === item.id" (click)="scrollTo(item.id)">
+              {{ item.label }}
+            </a>
+            <ng-container *ngIf="item.sub">
+              <a *ngFor="let sub of item.sub"
+                 class="toc-link toc-link--sub"
+                 [class.active]="activeSection === sub.id"
+                 (click)="scrollTo(sub.id)">
+                {{ sub.label }}
+              </a>
+            </ng-container>
+          </ng-container>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- ── Contenido ──────────────────── -->
+    <div class="ayuda-content">
+
+      <!-- Novedades -->
+      <section id="sec-novedades" class="manual-section">
+        <h2><span class="material-symbols-outlined section-num-icon">new_releases</span>Novedades y actualizaciones</h2>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>29/11/2026 — Versión {{ appVersion }}</strong>
+            <ul>
+              <li>La versión del sistema se muestra junto a <strong>Ayuda</strong> y en el pie de la aplicación; se actualiza en cada cambio.</li>
+              <li>El pie del menú quedó en este orden: <strong>mesa de ayuda soporte</strong>, <strong>Ayuda</strong> y <strong>Cerrar sesión</strong>.</li>
+              <li>El encabezado de la barra lateral resalta las siglas <strong>IT</strong> con el verde del sistema y agranda el nombre y el subtítulo para una presentación más profesional.</li>
+              <li>El pie de la aplicación identifica al sistema como <strong>{{ pieSistema }}</strong>.</li>
+              <li>Ambos botones <strong>Cerrar sesión</strong> (barra lateral y menú del usuario) son ahora botones rojos sólidos con texto e icono blancos, bordes redondeados y sombra suave.</li>
+              <li>El alta de avisos y reportes usa un solo botón <strong>Guardar y enviar</strong> con el logo de WhatsApp: guarda la comunicación en el historial y abre WhatsApp con el mensaje listo para <strong>Soporte Técnico IT Solutions - Softwere</strong>. El envío se confirma siempre en WhatsApp; el sistema no envía de forma automática.</li>
+              <li>El origen y el destino son fijos: <strong>Área de soporte: IT Solutions - Softwere</strong>. Se quitaron los selectores de origen, destinatario y área de destino.</li>
+              <li>El campo <strong>Descripción</strong> pasó a llamarse <strong>Detalle del aviso/reporte</strong>, y el módulo del reporte pasó a <strong>Modalidad en la que ocurre el problema que describe</strong>. Se quitaron la carga de archivos y el botón <strong>Limpiar</strong>.</li>
+              <li>La prioridad usa el mismo desplegable visual de las órdenes de trabajo (punto de color, descripción y opción activa).</li>
+              <li><strong>Fecha límite</strong> pasó a <strong>Fecha y hora</strong>: es fija, se asienta automáticamente al guardar y es exactamente la misma que queda en el historial y en el mensaje de WhatsApp.</li>
+              <li>Después de <strong>Guardar y enviar</strong> el sistema abre directamente <strong>Historial de avisos y reportes</strong>, donde el registro queda visible con número, fecha y hora, prioridad, estado y seguimiento. No se borra al enviarlo por WhatsApp.</li>
+              <li>El mensaje incluye la empresa que usa el sistema, el usuario, el tipo y número de comunicación, el día, la fecha y la hora del registro, la <strong>prioridad</strong> marcada y los campos del formulario.</li>
+              <li>Se quitó el <strong>Modo oscuro</strong>: ya no hay botón en la barra superior ni cambia el aspecto del módulo.</li>
+              <li>El <strong>Cerrar sesión</strong> del pie del menú lateral volvió al estilo de solo texto e icono rojos sobre fondo claro; el del menú del usuario conserva el botón rojo sólido.</li>
+              <li>El saludo del Inicio (<strong>Buen día / Buenas tardes / Buenas noches</strong>) se muestra justo debajo de <strong>Inicio</strong> y, en un segundo renglón, <strong>IT Solutions - Softwere</strong>. Saludo y empresa se muestran en 20 px; la fecha pasó a 16 px y la hora a 24 px para una lectura más cómoda.</li>
+              <li>Cuando hay notificaciones pendientes, la campanita del encabezado se pone en verde del sistema; el número del badge se mantiene igual.</li>
+              <li>El panel de notificaciones se cierra automáticamente al hacer clic fuera de la campana, por ejemplo en la barra lateral, y al cambiar de página.</li>
+              <li>Las tarjetas del Inicio conservan sus colores y bordes; se acomodó el espacio entre icono, número y etiqueta para que no se vean amontonadas.</li>
+              <li>Si todavía no se configuró el <strong>valor del presupuesto</strong>, los presupuestos se emiten <strong>Sin costo</strong>. Al configurar el costo en <strong>Configuración → Presupuestos</strong> (obligatorio), se habilitan <strong>Con precio / Sin costo</strong> en el formulario de presupuesto y en el de órdenes: el importe y los días siguen fijos, pero la modalidad se puede elegir. En los presupuestos y órdenes ya guardados se conservan los valores originales.</li>
+              <li>En el formulario y en el comprobante A4 de la orden, primero va <strong>OBSERVACIONES AL INGRESAR</strong>, después <strong>FALLA A REPARAR/PRESUPUESTAR</strong> con su cuadro de campo y luego <strong>PRESUPUESTO</strong>. El importe se rotula <strong>(VALOR DEL PRESUPUESTO):</strong> y lleva el aviso fijo de que, al aceptar el diagnóstico, no se abona ese valor sino solo el costo de la reparación.</li>
+              <li>En pantallas angostas, el botón <strong>Nueva orden</strong> del Inicio baja a la grilla de tarjetas y queda a la misma altura de <strong>Equipos tercerizados</strong>.</li>
+              <li>El rótulo <strong>(VALOR DEL PRESUPUESTO):</strong> y el aviso fijo sobre la aceptación del diagnóstico también aparecen en el formulario de <strong>Presupuestos</strong>, además del de órdenes y del comprobante.</li>
+              <li>Los importes de carga (monto total, seña y saldo) arrancan vacíos, sin el cero a la izquierda, aceptan solo números enteros y requieren un mínimo de <strong>100</strong> cuando se cargan.</li>
+              <li>En <strong>Configuración → Presupuestos</strong>, *Días disponibles para “Presupuesto por”* y *Días por defecto* se unificaron en un solo desplegable profesional enmarcado: el día elegido es el único disponible y el que se aplica por defecto.</li>
+              <li>Los formularios de <strong>Usuarios</strong> y <strong>Técnicos</strong> reemplazaron *Nombre completo* por dos campos, <strong>Nombre</strong> y <strong>Apellido</strong>; al guardar se unen en el nombre y al editar se separan automáticamente.</li>
+              <li>Todas las listas desplegables de <strong>Configuración</strong> tienen ahora un diseño más moderno y profesional: flecha verde, bordes suaves, sombra, realce al pasar el mouse y foco resaltado. Al desplegarlas, el campo se resalta en verde, la flecha se invierte y las opciones se muestran con fondos y selección verde institucional.</li>
+              <li>En los diálogos y formularios con acciones, <strong>Guardar</strong> o <strong>Guardar cliente</strong> va a la izquierda y <strong>Cancelar</strong> o <strong>Salir</strong> a la derecha.</li>
+              <li>La palabra <strong>Buscar</strong> se reemplazó por <strong>Filtrar</strong> en los campos y textos de búsqueda de todo el sistema.</li>
+              <li>Todos los almanaques de fecha estimada se rediseñaron: panel más amplio, selector de días profesional, cabecera clara, casillas más grandes, día actual resaltado y botones *Hoy* y *Limpiar* mejor diferenciados.</li>
+              <li>Un presupuesto aceptado se convierte automáticamente en <strong>orden directa</strong>: se completa el monto total, la seña en 0 y la fecha estimada (si faltaba, se usa la de hoy). En el comprobante, la opción <strong>Otro</strong> se rotula <strong>Presupuesto general</strong>.</li>
+              <li>Volvió el botón <strong>Crear nuevo cliente</strong> en el formulario de Presupuestos, ubicado debajo del buscador con un diseño profesional.</li>
+              <li>Las tres opciones de <strong>Si quiero presupuestar</strong> muestran el calendario de fecha estimada y el mismo bloque <strong>Presupuesto</strong>; solo la tarjeta activa es editable y las demás quedan como vista previa.</li>
+              <li>La orden directa generada desde un presupuesto aceptado se identifica como <strong>ORDEN DIRECTA — PRESUPUESTO CONFIRMADO</strong>, incluye monto total, seña, saldo, cliente, estado y detalle, conserva las <strong>Políticas de garantía</strong> y deja el aviso en notificaciones.</li>
+              <li>En el listado de Presupuestos, <strong>Mover a…</strong> también es un desplegable profesional con iconos y colores: permite confirmar, aceptar, rechazar, ensamblar o pasar a reparación (por ejemplo, de Aceptado a Reparación interna).</li>
+              <li>Los almanaques en las tarjetas de presupuesto mantienen su diseño profesional sin aspecto desvaído: las vistas previas son de solo lectura pero conservan colores y contraste. El mes no se parte en dos líneas, los días pasados son legibles y el botón *Hoy* queda en verde sólido.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>26/11/2026 — Versión base del sistema</strong>
+            <ul>
+              <li>La aplicación unificó su identidad institucional en el acceso, el panel, los comprobantes, el seguimiento y el pie; la versión exacta se toma siempre de la fuente única del sistema.</li>
+              <li>El manual de usuario se actualizó para reflejar las funciones reales del sistema.</li>
+              <li>La contraseña del equipo ahora se registra con el selector <strong>Con contraseña / Sin contraseña</strong>. Elegir "Sin contraseña" guarda ese estado de forma explícita y borra cualquier valor anterior.</li>
+              <li>La edición de órdenes existentes conserva el número, la fecha de creación y el historial; el comprobante PDF se genera siempre con los datos vigentes.</li>
+              <li><strong>Todos los campos de la orden son editables</strong>, incluso el tipo de equipo y en estados avanzados o entregados. Solo cambian los datos; el número y la fecha de ingreso se mantienen.</li>
+              <li>Los importes en pesos se muestran con separador de miles (por ejemplo <strong>$ 4.999</strong>) y el saldo se calcula sin diferencias de centavos. El punto se interpreta como miles y la coma como decimal.</li>
+              <li>El selector de prioridad tiene un diseño más limpio y profesional, con el valor real del formulario siempre sincronizado.</li>
+              <li>El comprobante muestra únicamente el tipo de bloqueo elegido para el equipo (sin bloqueo, PIN, patrón, contraseña o huella digital).</li>
+              <li>Se corrigió la recarga directa de pantallas internas (como la edición de una orden), que antes quedaba en blanco.</li>
+              <li>Nuevo menú <strong>Presupuestos</strong>: documentos independientes o vinculados a una orden, para reparación o venta de equipo nuevo, con condición de <strong>consumidor final</strong>, detalle a presupuestar, vigencia configurable y comprobante en PDF.</li>
+              <li>El presupuesto volvió a tener <strong>Presupuesto</strong> (con <strong>Valor del presupuesto / Sin costo</strong>) y <strong>Carga directa</strong> (monto total, seña y saldo a abonar) como en el sistema original.</li>
+              <li>Después de guardar una orden se abre la <strong>vista previa del comprobante</strong>, desde donde podés compartirla por WhatsApp, descargar el PDF o imprimirla.</li>
+              <li>El módulo <strong>Presupuestos</strong> guarda un historial de generación, envíos e impresiones, y cada fila tiene iconos para <strong>imprimir</strong> y <strong>compartir por WhatsApp</strong>.</li>
+              <li>El módulo <strong>Presupuestos</strong> quedó acomodado en un solo bloque: cliente, tipo y fecha estimada, equipos/productos/servicios, detalle o concepto, precio y estado. Se retiraron <strong>Detalle del trabajo a realizar</strong> y <strong>Especificaciones técnicas</strong> del formulario y del comprobante.</li>
+              <li>Nuevo check <strong>Presupuesto general</strong> en la orden y en el módulo Presupuestos; se identifica en el comprobante, el listado y el seguimiento.</li>
+              <li><strong>Configuración → Notificaciones del taller</strong> permite activar avisos al cliente, envío de presupuestos, equipos listos, recordatorio de retiro, presupuestos vencidos y órdenes urgentes, con canal configurable y mensaje profesional fijo para cada uno.</li>
+              <li>Los botones <strong>Agregar producto / servicio</strong>, <strong>Guardar e imprimir</strong> y el nuevo <strong>Guardar y compartir por WhatsApp</strong> son verdes. El último guarda el presupuesto y abre el chat del cliente con el enlace del comprobante.</li>
+              <li>El <strong>seguimiento por QR</strong> ahora es más simple para el cliente: pide confirmar el número de orden en un campo grande y valida automáticamente al completarlo, con un recorrido visual del estado y un botón para consultar por WhatsApp. El comprobante impreso no cambió.</li>
+              <li>Al <strong>aceptar un presupuesto</strong> se crea automáticamente una <strong>orden de reparación</strong>; también podés convertir manualmente los presupuestos aceptados desde el listado.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>15/09/2026 (2)</strong>
+            <ul>
+              <li>Se incorporó la <strong>Seña</strong> y el <strong>Saldo a abonar</strong> en el presupuesto de la orden; posteriormente ese registro se trasladó al cierre de la reparación al simplificar el presupuesto a <strong>Valor del presupuesto / Sin costo</strong>.</li>
+              <li>Al filtrar un técnico para asignar en la orden, ahora se ve su <strong>carga de trabajo</strong> (igual que en la lista de Técnicos), para elegir a quien tiene menos equipos activos.</li>
+              <li>La <strong>prioridad</strong> de la orden ahora se imprime en el comprobante, no solo se ve en el sistema.</li>
+              <li>El desplegable <strong>Recibido por</strong> ya no muestra cuentas con rol Administrador, solo el personal que efectivamente recibe equipos.</li>
+              <li>Se corrigió la tarjeta <strong>Equipos tercerizados</strong> del panel principal: ahora cuenta las órdenes según el técnico asignado (externo), no según el estado de la orden, así coincide con la pestaña Tercerizados.</li>
+              <li>Nueva columna <strong>Fecha de entrega</strong> en el listado de órdenes, editable con un clic sin necesidad de abrir la orden completa.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>15/09/2026</strong>
+            <ul>
+              <li>El estado <strong>Confirmada</strong> pasó a llamarse <strong>Aceptada</strong> (mismo lugar del flujo, nuevo nombre). El botón de esa transición ahora dice <strong>Aceptar</strong>.</li>
+              <li>Ahora se puede cargar el costo del presupuesto desde el momento en que se crea la orden (mientras sigue <strong>Ingresada</strong>), sin tener que pasarla primero a Presupuestada. Si el valor ya está cargado, se imprime igual.</li>
+              <li>El seguimiento público (el que ve el cliente) también muestra el presupuesto en ese caso.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>07/09/2026</strong>
+            <ul>
+              <li>Nuevo combo de <strong>Prioridad</strong> (Baja, Normal, Alta, Urgente) en la orden, visible también como etiqueta de color en el listado.</li>
+              <li>El buscador de técnicos ahora funciona como un combo: al hacer clic muestra la lista completa, y se puede filtrar escribiendo.</li>
+              <li>Nueva pestaña <strong>Tercerizados</strong> en el menú, con las órdenes que están en manos de técnicos externos (uso interno, no aparece en la orden impresa).</li>
+              <li>En la lista de Técnicos se agregó la <strong>carga de trabajo</strong> de cada uno: equipos activos, comparación visual y total histórico.</li>
+              <li>Nuevo sistema de alertas en la campanita del encabezado: avisa cuando un equipo lleva 30 o 60 días esperando que lo retiren, y a los 90 días permite marcarlo como <strong>Abandonado</strong>.</li>
+              <li>Se corrigió el botón de compartir por WhatsApp, que no armaba bien el link con los números cargados en formato argentino.</li>
+              <li><strong>Recibido por</strong> ahora es un desplegable con los usuarios activos del sistema.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>27/08/2026</strong>
+            <ul>
+              <li>Las tarjetas del panel principal ahora usan nombres más descriptivos: <em>Equipos ingresados, Equipos presupuestados, Equipos aceptados, Equipos reparados localmente, Equipos tercerizados, Equipos listos</em>.</li>
+              <li>Las especialidades de técnicos cargadas como <strong>"Otro"</strong> quedan guardadas en la lista para volver a usarlas, sin tener que cargarlas de nuevo.</li>
+              <li>Nuevo botón <strong>Compartir por WhatsApp</strong> en el listado de órdenes y en la ficha de cada cliente.</li>
+              <li>Nueva opción <strong>Guardar como PDF</strong> en la orden, para descargar el comprobante directamente sin usar el diálogo de impresión del navegador.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. Introducción -->
+      <section id="sec-intro" class="manual-section">
+        <h2><span class="section-num">1</span>Introducción</h2>
+        <p><strong>{{ nombreVersionado }}</strong> es una aplicación web diseñada para talleres de reparación y servicios de soporte técnico. Permite registrar equipos que ingresan para reparación, hacer el seguimiento del trabajo en cada etapa, gestionar clientes y técnicos, y brindar a los clientes un canal de consulta del estado de su equipo.</p>
+        <h3>Qué se puede hacer con el sistema</h3>
+        <ul>
+          <li>Registrar órdenes de trabajo para equipos: celulares, notebooks, PCs, tablets, impresoras y otros.</li>
+          <li>Administrar el flujo de trabajo desde la recepción hasta la entrega.</li>
+          <li>Consultar el estado de una orden desde cualquier dispositivo, sin necesidad de iniciar sesión.</li>
+          <li>Gestionar la cartera de clientes y el equipo de técnicos.</li>
+          <li>Visualizar estadísticas del taller en el panel principal.</li>
+        </ul>
+      </section>
+
+      <!-- 2. Acceso -->
+      <section id="sec-acceso" class="manual-section">
+        <h2><span class="section-num">2</span>Acceso al sistema</h2>
+
+        <h3>Inicio de sesión</h3>
+        <p>Al ingresar al sistema se muestra la pantalla de login. Ingresá tu <strong>nombre de usuario</strong> y <strong>contraseña</strong> y hacé clic en <strong>Ingresar</strong>.</p>
+
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
+          <div class="callout__body">
+            <strong>Usuario por defecto (primer uso)</strong>
+            <p>Usuario: <code>admin</code> · Contraseña: <code>admin123</code></p>
+            <p>Si este usuario queda inactivo, con otro rol o con una contraseña diferente, el sistema lo repara automáticamente al abrir la aplicación para que siempre puedas ingresar.</p>
+          </div>
+        </div>
+
+        <p>El usuario se acepta con o sin espacios y sin importar mayúsculas. Si marcás <strong>Recordar credenciales</strong>, el navegador puede completar el campo automáticamente; si los datos guardados no funcionan, borrá los datos del sitio o abrí la aplicación de nuevo para restaurar el administrador.</p>
+
+        <h3>Cierre de sesión</h3>
+        <p>Para cerrar la sesión, hacé clic en el menú superior derecho y seleccioná <strong>Cerrar sesión</strong>, o usá el botón del pie del menú lateral.</p>
+      </section>
+
+      <!-- 3. Roles -->
+      <section id="sec-roles" class="manual-section">
+        <h2><span class="section-num">3</span>Roles y permisos</h2>
+        <p>El sistema tiene cuatro roles. Cada uno tiene acceso a distintas funcionalidades:</p>
+
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead>
+              <tr>
+                <th>Rol</th>
+                <th>Dashboard</th>
+                <th>Órdenes</th>
+                <th>Clientes</th>
+                <th>Técnicos</th>
+                <th>Usuarios</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Administrador</strong></td>
+                <td><span class="check">✓</span></td>
+                <td>Completo (incluye eliminar)</td>
+                <td><span class="check">✓</span></td>
+                <td><span class="check">✓</span></td>
+                <td><span class="check">✓</span></td>
+              </tr>
+              <tr>
+                <td><strong>Recepcionista</strong></td>
+                <td><span class="check">✓</span></td>
+                <td>Crear y editar</td>
+                <td><span class="check">✓</span></td>
+                <td><span class="check">✓</span></td>
+                <td><span class="dash">—</span></td>
+              </tr>
+              <tr>
+                <td><strong>Técnico Interno</strong></td>
+                <td><span class="check">✓</span></td>
+                <td>Ver todas, editar las asignadas</td>
+                <td><span class="dash">—</span></td>
+                <td><span class="dash">—</span></td>
+                <td><span class="dash">—</span></td>
+              </tr>
+              <tr>
+                <td><strong>Técnico Externo</strong></td>
+                <td><span class="dash">—</span></td>
+                <td>Ver solo las propias</td>
+                <td><span class="dash">—</span></td>
+                <td><span class="dash">—</span></td>
+                <td><span class="dash">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Descripción de cada rol</h3>
+        <div class="role-cards">
+          <div class="role-card">
+            <div class="role-card__icon"><span class="material-symbols-outlined">admin_panel_settings</span></div>
+            <div>
+              <strong>Administrador</strong>
+              <p>Acceso total al sistema. Puede crear, editar y eliminar órdenes, clientes, técnicos y usuarios. Es el único rol que puede gestionar cuentas de usuario.</p>
+            </div>
+          </div>
+          <div class="role-card">
+            <div class="role-card__icon"><span class="material-symbols-outlined">support_agent</span></div>
+            <div>
+              <strong>Recepcionista</strong>
+              <p>Gestiona el día a día del taller: recibe equipos, actualiza estados, registra clientes y consulta técnicos. No puede eliminar órdenes ni acceder a la gestión de usuarios.</p>
+            </div>
+          </div>
+          <div class="role-card">
+            <div class="role-card__icon"><span class="material-symbols-outlined">handyman</span></div>
+            <div>
+              <strong>Técnico Interno</strong>
+              <p>Ve el listado completo de órdenes pero solo puede editar las que le fueron asignadas. No accede a clientes, técnicos ni usuarios.</p>
+            </div>
+          </div>
+          <div class="role-card">
+            <div class="role-card__icon"><span class="material-symbols-outlined">build</span></div>
+            <div>
+              <strong>Técnico Externo</strong>
+              <p>Solo ve las órdenes asignadas a su perfil. Es el acceso más restringido del sistema.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Dashboard -->
+      <section id="sec-dashboard" class="manual-section">
+        <h2><span class="section-num">4</span>Panel principal (Dashboard)</h2>
+        <p>El panel principal se muestra al ingresar al sistema (para Administradores y Recepcionistas). Brinda una vista rápida del estado del taller.</p>
+
+        <h3>Tarjetas de estado</h3>
+        <p>En la parte superior se muestran tarjetas con la cantidad de órdenes en cada estado activo:</p>
+        <ul>
+          <li><strong>Ingresadas</strong> — Órdenes recién recibidas, pendientes de presupuesto.</li>
+          <li><strong>Presupuestadas</strong> — Órdenes con presupuesto enviado al cliente.</li>
+          <li><strong>Aceptadas</strong> — Cliente aprobó el presupuesto; listas para asignar técnico.</li>
+          <li><strong>En reparación interna</strong> — En proceso con técnico propio.</li>
+          <li><strong>En reparación externa</strong> — Derivadas a servicio técnico externo.</li>
+          <li><strong>Listas para entregar</strong> — Reparación finalizada, esperando retiro.</li>
+        </ul>
+        <p>Haciendo clic en cualquier tarjeta, el sistema navega al listado de órdenes filtrado por ese estado.</p>
+
+        <h3>Gráfico de distribución</h3>
+        <p>El gráfico de dona muestra la proporción de órdenes activas por estado. Podés hacer clic en los ítems de la leyenda para mostrar u ocultar estados.</p>
+
+        <h3>Órdenes recientes</h3>
+        <p>La tabla inferior muestra las 10 órdenes activas más recientes con acceso directo para editarlas.</p>
+      </section>
+
+      <!-- 5. Órdenes -->
+      <section id="sec-ordenes" class="manual-section">
+        <h2><span class="section-num">5</span>Órdenes de trabajo</h2>
+
+        <h3 id="sec-ordenes-lista">5.1 Listado de órdenes</h3>
+        <p>El listado muestra todas las órdenes del sistema (o solo las propias, según el rol). Desde aquí podés:</p>
+        <ul>
+          <li><strong>Filtrar</strong> por número de orden, nombre de cliente o equipo usando el campo de búsqueda.</li>
+          <li><strong>Filtrar por estado</strong> usando el selector múltiple de estados.</li>
+          <li><strong>Editar</strong> una orden haciendo clic en el ícono de edición.</li>
+          <li><strong>Imprimir</strong> una orden haciendo clic en el ícono de impresora.</li>
+          <li><strong>Copiar el link de seguimiento</strong> para enviárselo al cliente.</li>
+          <li><strong>Eliminar</strong> una orden (solo Administradores).</li>
+          <li><strong>Crear una nueva orden</strong> con el botón <strong>Nueva orden</strong> (Administrador y Recepcionista).</li>
+        </ul>
+        <p>El ícono de cada fila indica el tipo de equipo (celular, notebook, PC, tablet, impresora, etc.).</p>
+
+        <h3 id="sec-ordenes-crear">5.2 Crear una orden</h3>
+        <p>Para registrar un equipo nuevo, hacé clic en <strong>Nueva orden</strong>. El formulario se divide en secciones:</p>
+
+        <h4>Sección Cliente</h4>
+        <p>Filtrá al cliente escribiendo su nombre o teléfono. El sistema muestra sugerencias a medida que escribís.</p>
+        <ul>
+          <li>Si el cliente ya existe, seleccionalo de la lista o usá el botón verde <strong>Seleccionar cliente registrado</strong>, que abre el listado completo de clientes del sistema. Los datos se completan automáticamente.</li>
+          <li>Si es un cliente nuevo, hacé clic en <strong>Crear cliente</strong> para registrarlo sin salir del formulario.</li>
+          <li>Cuando editás una orden sin cliente vinculado, cargá <strong>Nombre</strong> y <strong>Apellido</strong> en campos separados (uno al lado del otro).</li>
+          <li>En <strong>Crear nuevo cliente</strong> se mantiene el cartel <strong>Nombre completo</strong> y se completan dos casillas: <strong>Nombre</strong> y <strong>Apellido</strong>. Si escribiste el nombre en el buscador y no aparece en la lista, al apretar <strong>Crear nuevo cliente</strong> ese texto se separa automáticamente en Nombre y Apellido.</li>
+        </ul>
+
+        <h4>Sección Equipo</h4>
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Tipo</strong></td><td>Celular, PC, Notebook, Tablet, Impresora o <strong>Cargar nuevo equipo</strong> para escribir un tipo que no está en la lista</td></tr>
+              <tr><td><strong>Marca</strong></td><td>Desplegable con las marcas registradas; si escribís una nueva aparece <strong>Cargar nueva marca</strong>, con el mismo botón verde y el mismo sistema que <strong>Cargar nuevo equipo</strong>.</td></tr>
+              <tr><td><strong>Modelo</strong></td><td>Desplegable con los modelos registrados; si escribís uno nuevo aparece <strong>Cargar nuevo modelo</strong> y queda guardado para próximas órdenes.</td></tr>
+              <tr><td><strong>Se recibe con/accesorios</strong></td><td>Marcá el check si el equipo ingresa con elementos (funda, cargador, etc.); recién ahí se habilita el campo. Sin el check no aparece en la orden ni en el presupuesto.</td></tr>
+              <tr><td><strong>SIM / SD</strong></td><td>Solo aparece si elegiste <strong>Celular</strong> o <strong>Tablet</strong>. Podés marcar <strong>Deja SIM</strong>, <strong>Deja SD</strong> o ambos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Sección Falla y seguridad</h4>
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Descripción de la falla</strong></td><td>Obligatorio. Qué problema reporta el cliente.</td></tr>
+              <tr><td><strong>Observaciones</strong></td><td>Notas internas adicionales.</td></tr>
+              <tr><td><strong>Tipo de bloqueo</strong></td><td>Sin bloqueo, PIN, Patrón, Contraseña (varía según tipo de equipo).</td></tr>
+              <tr><td><strong>PIN / Patrón</strong></td><td>Para celulares con patrón, se muestra una grilla de 9 puntos para dibujarlo.</td></tr>
+              <tr><td><strong>Contraseña del equipo</strong></td><td>Al elegir "Contraseña" como tipo de bloqueo, seleccioná <strong>Con contraseña</strong> para cargar el valor o <strong>Sin contraseña</strong> para dejar constancia de que no lo tiene. Al elegir "Sin contraseña" se borra cualquier valor anterior y no se exige ningún dato.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <strong>Sobre la grilla de patrón</strong>
+            <p>Hacé clic en los puntos en el orden del patrón. El sistema registra la secuencia. Podés hacer clic en <strong>Limpiar</strong> para reingresar el patrón.</p>
+          </div>
+        </div>
+
+        <h4>Sección Técnico</h4>
+        <p>Filtrá y asigná un técnico escribiendo su nombre o especialidad. Solo aparecen técnicos activos. Este campo es obligatorio antes de avanzar a ciertos estados.</p>
+
+        <h4>Guardar la orden</h4>
+        <p>Hacé clic en <strong>Guardar</strong> para registrar la orden. El sistema asigna un número correlativo automáticamente. El estado inicial es siempre <strong>Ingresada</strong>. Al guardar se abre la <strong>vista previa del comprobante</strong> con las opciones <strong>Compartir por WhatsApp</strong>, <strong>Descargar PDF</strong> e <strong>Imprimir</strong>.</p>
+        <p>Cuando la orden se guardó como <strong>Presupuesto</strong>, la vista previa muestra además el check <strong>Impresión compacta</strong>. Al marcarlo, el comprobante se reduce a una sola hoja con los datos del cliente, el equipo, la falla y el presupuesto; se omiten la copia cliente, las políticas extensas y las firmas. En <strong>Carga directa</strong> esta opción no aparece.</p>
+
+        <h3 id="sec-ordenes-editar">5.3 Editar una orden</h3>
+        <p>Al abrir una orden existente para editar, se muestran las mismas secciones del formulario de creación más la sección de <strong>Estado y costos</strong>.</p>
+
+        <h4>Campos editables</h4>
+        <p>En <strong>cualquier estado</strong> (incluso <strong>Entregada</strong>) se pueden modificar todos los datos: cliente, tipo de equipo, marca, modelo, falla, seguridad, presupuesto, costos, técnico y estado. El <strong>número de orden</strong>, la <strong>fecha de ingreso</strong> y el <strong>historial</strong> se conservan automáticamente.</p>
+        <p>Las secciones disponibles son las mismas que en una orden nueva, más <strong>Estado y costos</strong>, <strong>Historial</strong> y las acciones de impresión/compartir.</p>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <p>Si necesitás corregir el tipo de equipo u otros datos de una orden ya entregada, abrila desde el listado, editá lo necesario y guardá. El comprobante PDF se actualiza con los datos vigentes.</p>
+          </div>
+        </div>
+
+        <h3 id="sec-ordenes-estados">5.4 Flujo de estados</h3>
+        <p>Las órdenes siguen un flujo definido. Los botones de transición aparecen según el estado actual:</p>
+
+        <pre class="flow-diagram">Ingresada
+   │
+   ├─► Presupuestada  (cuando se envía presupuesto al cliente)
+   │       │
+   │       ├─► Aceptada  (cliente aprueba el presupuesto)
+   │       │       │
+   │       │       ├─► En Reparación Interna  (se asigna a técnico propio)
+   │       │       │          │
+   │       │       │          └─► Lista para entregar
+   │       │       │                    │
+   │       │       │                    ├─► Entregada ✓ (FINAL)
+   │       │       │                    └─► Abandonado ✓ (FINAL, a los 90 días sin retirar)
+   │       │       │
+   │       │       └─► En Reparación Externa  (se deriva a servicio externo)
+   │       │                  │
+   │       │                  └─► Lista para entregar
+   │       │                            │
+   │       │                            ├─► Entregada ✓ (FINAL)
+   │       │                            └─► Abandonado ✓ (FINAL, a los 90 días sin retirar)
+   │       │
+   │       └─► Sin Reparación ✓ (FINAL)  (cliente no aprueba el presupuesto)
+   │
+   └─► Cancelada ✓ (FINAL)  (disponible en cualquier estado no terminal)</pre>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
+          <div class="callout__body">
+            <p>Si ya sabés el costo al momento de cargar la orden, podés escribirlo en la sección Presupuesto aunque la orden siga en <strong>Ingresada</strong>: se va a imprimir igual. No hace falta esperar a pasarla a Presupuestada solo para que el precio salga en el papel.</p>
+            <p>En la sección Presupuesto elegí <strong>Presupuesto</strong> o <strong>Carga directa</strong>. Con <strong>Presupuesto</strong> el <strong>Precio del presupuesto</strong> o <strong>Sin costo</strong> y los días de vigencia se toman de <strong>Configuración → Presupuestos</strong> y se muestran bloqueados (se imprime “Sin costo” cuando corresponde); la política de aceptación sí se elige en cada orden. Con <strong>Carga directa</strong> cargás <strong>Monto total</strong> y <strong>Seña recibida</strong>; el sistema calcula el <strong>Saldo a abonar</strong> y el comprobante muestra TOTAL, SEÑA y SALDO A PAGAR. Completá el <strong>detalle a presupuestar</strong> con equipo, diagnóstico, trabajo a realizar, repuestos, mano de obra y plazo estimado. Marca <strong>Presupuesto general</strong> si corresponde. En <strong>Configuración</strong> (solo administradores) se ajustan los días, el costo por defecto y si las nuevas órdenes se cargan sin costo.</p>
+          </div>
+        </div>
+
+        <h4>Descripción de cada transición</h4>
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead><tr><th>Botón</th><th>Estado destino</th><th>Requisitos</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Presupuestar</strong></td><td>Presupuestada</td><td>Descripción, valor, fecha estimada y días (solo si elegiste Presupuesto)</td></tr>
+              <tr><td><strong>Aceptar</strong></td><td>Aceptada</td><td>—</td></tr>
+              <tr><td><strong>Enviar a reparación interna</strong></td><td>En Reparación Interna</td><td>Técnico asignado</td></tr>
+              <tr><td><strong>Enviar a reparación externa</strong></td><td>En Reparación Externa</td><td>Técnico asignado</td></tr>
+              <tr><td><strong>Marcar lista para entregar</strong></td><td>Lista para entregar</td><td>—</td></tr>
+              <tr><td><strong>Registrar entrega</strong></td><td>Entregada</td><td>Nombre de quien retira, costo final</td></tr>
+              <tr><td><strong>Marcar abandonado</strong></td><td>Abandonado</td><td>Motivo (se completa solo a los 90 días sin retirar)</td></tr>
+              <tr><td><strong>Sin reparación</strong></td><td>Sin Reparación</td><td>Motivo de cierre</td></tr>
+              <tr><td><strong>Cancelar</strong></td><td>Cancelada</td><td>Motivo de cancelación</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout--warning">
+          <div class="callout__icon"><span class="material-symbols-outlined">block</span></div>
+          <div class="callout__body">
+            <p>Los estados <strong>Entregada</strong>, <strong>Sin Reparación</strong> y <strong>Cancelada</strong> son <strong>terminales</strong>: no se puede realizar ninguna acción adicional sobre la orden.</p>
+          </div>
+        </div>
+
+        <h3 id="sec-ordenes-imprimir">5.5 Imprimir y compartir una orden</h3>
+        <p>Desde el listado o desde la pantalla de edición, hacé clic en el ícono de impresora. Se abre una vista de impresión con:</p>
+        <ul>
+          <li>Datos del cliente y el equipo.</li>
+          <li>Descripción de la falla.</li>
+          <li>Información de costos.</li>
+          <li><strong>Código QR</strong> que el cliente puede escanear para hacer el seguimiento de su orden.</li>
+        </ul>
+        <p>Desde esa misma pantalla podés <strong>Descargar PDF</strong> (genera y descarga el comprobante directamente, sin pasar por el diálogo de impresión) o usar <code>Ctrl + P</code> para imprimirlo en papel.</p>
+
+        <h4>Compartir por WhatsApp</h4>
+        <p>Tanto en el listado de órdenes como en el formulario de edición (una vez guardada), el botón <strong>Compartir</strong> abre WhatsApp con un mensaje precargado que incluye el link de seguimiento de la orden. Si el cliente tiene teléfono cargado, WhatsApp abre directamente su chat; si no, te deja elegir el contacto.</p>
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
+          <div class="callout__body">
+            <p>El envío del mensaje siempre lo confirma una persona desde WhatsApp — el sistema no manda mensajes de forma automática.</p>
+          </div>
+        </div>
+
+        <h3 id="sec-ordenes-remito">5.6 Remito de retiro</h3>
+        <p>Cuando la orden pasa a <strong>Lista para entregar</strong>, el listado muestra el botón <strong>Retirar</strong>. Desde ahí se abre el remito: se elige si retira el cliente u otra persona y, en ese caso, se completan nombre, apellido, D.N.I., teléfono y relación. La fecha de retiro se carga automáticamente al registrar la entrega y el remito se puede imprimir o descargar en PDF.</p>
+        <p>El comprobante muestra el nombre y apellido del cliente, los datos de quien retira cuando es un tercero, la fecha de retiro, la garantía y las políticas de garantía del sistema, con los datos de la empresa y una marca de agua *REMITO DE RETIRO / COMPROBANTE DE RETIRO*.</p>
+        <p>Si el equipo se retira después de los 30 días de la fecha estimada, el remito habilita <strong>Actualizar cotización</strong>: podés cambiar el importe, guardar una observación y el cambio queda en el historial de la orden.</p>
+
+        <h3 id="sec-ordenes-historial">5.7 Historial de cambios</h3>
+        <p>En el formulario de edición de una orden, la pestaña <strong>Historial</strong> muestra el registro completo de todos los cambios de estado:</p>
+        <ul>
+          <li>Fecha y hora del cambio.</li>
+          <li>Usuario que realizó el cambio.</li>
+          <li>Estado anterior y estado nuevo.</li>
+        </ul>
+        <p>El historial no puede ser editado ni eliminado.</p>
+      </section>
+
+      <!-- 6. Seguimiento -->
+      <section id="sec-seguimiento" class="manual-section">
+        <h2><span class="section-num">6</span>Seguimiento público</h2>
+        <p>El sistema incluye una página pública de seguimiento que <strong>no requiere iniciar sesión</strong>. Los clientes pueden consultarla desde cualquier dispositivo.</p>
+
+        <h3>Cómo acceder</h3>
+        <ul>
+          <li>Escaneando el <strong>código QR</strong> del comprobante impreso de la orden: la página indica que el QR fue leído y pide confirmar el número de orden; al escribirlo, el estado aparece solo.</li>
+          <li>A través del <strong>link de seguimiento</strong> que podés copiar desde el listado de órdenes (ícono de link). Funciona igual que el QR.</li>
+          <li>Si el QR no se puede leer, el cliente puede elegir <strong>Ingresar número de orden</strong> y escribir el número que figura en el comprobante.</li>
+        </ul>
+
+        <h3>Qué ve el cliente</h3>
+        <p>La pantalla está pensada para usarse desde el celular: saludo, datos en lenguaje claro, un recorrido visual del estado y un botón para consultar por WhatsApp. El cliente puede ver:</p>
+        <ul>
+          <li>Sus datos, los del equipo y el problema que reportó.</li>
+          <li>El estado actual con un color identificatorio y las etapas ya cumplidas.</li>
+          <li>Si está presupuestada: la descripción y el monto del presupuesto.</li>
+          <li>Si está lista para entregar o entregada: los datos de entrega y el costo final.</li>
+        </ul>
+        <p>El cliente <strong>no puede ver</strong> datos internos como notas técnicas, contraseñas del equipo ni historial de cambios.</p>
+      </section>
+
+      <!-- 7. Clientes -->
+      <section id="sec-clientes" class="manual-section">
+        <h2><span class="section-num">7</span>Clientes</h2>
+        <p>La sección <strong>Clientes</strong> permite gestionar la cartera de clientes del taller.</p>
+
+        <h3>Listado de clientes</h3>
+        <p>Muestra todos los clientes registrados. Podés filtrar por nombre o teléfono usando el campo de búsqueda.</p>
+
+        <h3>Crear un cliente</h3>
+        <p>Hacé clic en <strong>Nuevo cliente</strong> y completá los campos:</p>
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead><tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Nombre</strong></td><td>Sí</td><td>Nombre completo del cliente</td></tr>
+              <tr><td><strong>Teléfono</strong></td><td>Sí</td><td>Número de contacto</td></tr>
+              <tr><td><strong>Email</strong></td><td>No</td><td>Correo electrónico</td></tr>
+              <tr><td><strong>Dirección</strong></td><td>No</td><td>Domicilio</td></tr>
+              <tr><td><strong>Activo</strong></td><td>—</td><td>Por defecto activado. Desactivalo si el cliente ya no opera</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Editar un cliente</h3>
+        <p>Hacé clic en el ícono de edición en la fila del cliente. Los cambios se reflejan automáticamente en todas las órdenes asociadas.</p>
+
+        <h3>Crear un cliente desde una orden</h3>
+        <p>Al crear o editar una orden, si el cliente no existe, podés crearlo sin salir del formulario usando el botón <strong>Crear cliente</strong> en la sección de datos del cliente.</p>
+
+        <h3>Contactar a un cliente por WhatsApp</h3>
+        <p>Desde el listado de clientes, el botón <strong>Compartir</strong> abre WhatsApp con el chat de ese cliente ya abierto (usando el teléfono cargado en su ficha).</p>
+      </section>
+
+      <!-- 8. Técnicos -->
+      <section id="sec-tecnicos" class="manual-section">
+        <h2><span class="section-num">8</span>Técnicos</h2>
+        <p>La sección <strong>Técnicos</strong> permite gestionar el equipo que trabaja en el taller.</p>
+
+        <h3>Listado de técnicos</h3>
+        <p>Muestra todos los técnicos registrados con sus datos principales.</p>
+
+        <h3>Crear un técnico</h3>
+        <p>Hacé clic en <strong>Nuevo técnico</strong> y completá los campos:</p>
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead><tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Nombre</strong></td><td>Sí</td><td>Nombre completo</td></tr>
+              <tr><td><strong>Teléfono</strong></td><td>Sí</td><td>Número de contacto</td></tr>
+              <tr><td><strong>Email</strong></td><td>No</td><td>Correo electrónico</td></tr>
+              <tr><td><strong>Dirección</strong></td><td>No</td><td>Domicilio</td></tr>
+              <tr><td><strong>Especialidades</strong></td><td>No</td><td>Podés agregar múltiples (ej: "celulares", "notebooks")</td></tr>
+              <tr><td><strong>Tipo</strong></td><td>Sí</td><td><strong>Interno</strong>: empleado del taller · <strong>Externo</strong>: servicio tercerizado</td></tr>
+              <tr><td><strong>Fecha de ingreso</strong></td><td>No</td><td>Fecha en que empezó a trabajar</td></tr>
+              <tr><td><strong>Activo</strong></td><td>—</td><td>Solo los técnicos activos pueden ser asignados a órdenes</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
+          <div class="callout__body">
+            <strong>Técnicos Externos</strong>
+            <p>Si el técnico tiene cuenta de usuario en el sistema con rol "Técnico Externo", es necesario vincular ambos perfiles (ver sección <a (click)="scrollTo('sec-usuarios')" class="link-interno">Usuarios</a>).</p>
+          </div>
+        </div>
+
+        <h3>Editar un técnico</h3>
+        <p>Hacé clic en el ícono de edición. Podés modificar todos los campos, incluyendo el estado activo/inactivo.</p>
+
+        <div class="callout callout--warning">
+          <div class="callout__icon"><span class="material-symbols-outlined">warning</span></div>
+          <div class="callout__body">
+            <p>Si desactivás un técnico, no podrá ser asignado a nuevas órdenes, pero sus órdenes actuales no se ven afectadas.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Usuarios -->
+      <section id="sec-usuarios" class="manual-section">
+        <h2><span class="section-num">9</span>Usuarios</h2>
+        <p>La sección <strong>Usuarios</strong> está disponible para el <strong>Administrador</strong> y para cualquier persona a la que se le habilite el permiso <strong>Usuarios</strong>. Si el menú no aparece, no tenés acceso a ese módulo.</p>
+
+        <h3>Listado de usuarios</h3>
+        <p>Muestra todos los usuarios del sistema con su rol, estado y fecha de creación.</p>
+
+        <h3>Crear un usuario</h3>
+        <p>Hacé clic en <strong>Nuevo usuario</strong> y completá los campos:</p>
+        <div class="table-wrap">
+          <table class="manual-table">
+            <thead><tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Nombre de usuario</strong></td><td>Sí</td><td>Se usa para iniciar sesión. Sin espacios.</td></tr>
+              <tr><td><strong>Nombre completo</strong></td><td>Sí</td><td>Nombre que se muestra en el sistema</td></tr>
+              <tr><td><strong>Email</strong></td><td>No</td><td>Correo electrónico</td></tr>
+              <tr><td><strong>Contraseña</strong></td><td>Sí</td><td>Contraseña de acceso</td></tr>
+              <tr><td><strong>Rol</strong></td><td>Sí</td><td>Administrador, Recepcionista, Técnico Interno o Técnico Externo. Al elegirlo se muestra una descripción del perfil y se sugieren los permisos correspondientes.</td></tr>
+              <tr><td><strong>Técnico asociado</strong></td><td>Si rol = Técnico Externo</td><td>Seleccioná el perfil de técnico correspondiente</td></tr>
+              <tr><td><strong>Activo</strong></td><td>—</td><td>Solo los usuarios activos pueden iniciar sesión</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Permisos y accesos</h3>
+        <p>Dentro del formulario, la sección <strong>Permisos y accesos</strong> se despliega hacia abajo al tocar su cabecera. Cada módulo del sistema (Inicio, Órdenes de Trabajo, Presupuestos, Clientes, Técnicos, Tercerizados, Usuarios y Configuración) tiene su casilla. Al cambiar el <strong>Rol</strong> se cargan automáticamente los permisos sugeridos, pero podés marcar o desmarcar cada módulo según la persona. El botón <strong>Aplicar permisos del rol</strong> vuelve a los sugeridos. El <strong>Administrador</strong> siempre tiene todos los módulos habilitados.</p>
+        <p>Los permisos se guardan con el usuario: definen qué ítems aparecen en el menú lateral y qué pantallas puede abrir aunque escriba la dirección directamente. Si editás tu propio usuario, los cambios se aplican en el momento; en los demás usuarios, al iniciar sesión.</p>
+
+        <h3>Editar un usuario</h3>
+        <p>Podés modificar todos los datos, incluyendo la contraseña, el rol y los permisos. Dejá la contraseña vacía para conservar la actual.</p>
+
+        <h3>Eliminar un usuario</h3>
+        <p>Hacé clic en el ícono de eliminación. Esta acción es permanente. No se puede eliminar el propio usuario con el que estás logueado.</p>
+
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
+          <div class="callout__body">
+            <strong>Para dar acceso a un Técnico Externo</strong>
+            <ol>
+              <li>Crear primero el perfil de <strong>Técnico</strong> en la sección Técnicos con tipo "Externo".</li>
+              <li>Crear el <strong>Usuario</strong> con rol "Técnico Externo".</li>
+              <li>En el formulario de usuario, seleccionar el técnico creado en el campo <strong>Técnico asociado</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. Presupuestos -->
+      <section id="sec-presupuestos" class="manual-section">
+        <h2><span class="section-num">10</span>Presupuestos</h2>
+        <p>Desde el menú <strong>Presupuestos</strong> podés generar documentos para una <strong>reparación</strong> o para la <strong>venta de un equipo nuevo</strong>. Se guardan en su propio listado, se pueden editar, marcar como <strong>Pendiente</strong>, <strong>Presupuesto a confirmar</strong>, <strong>Aceptado</strong> o <strong>Rechazado</strong> desde un desplegable con el mismo estilo que la prioridad de las órdenes de trabajo, imprimir o descargar en PDF.</p>
+
+        <h3>10.1 Listado y buscador</h3>
+        <p>Al entrar a <strong>Presupuestos</strong> ves todos los documentos creados, ordenados por número (el más reciente primero), con cliente, tipo, orden vinculada, valor, vigencia, estado y acciones. El listado muestra el nombre del cliente y, debajo, su <strong>número de cliente</strong> y teléfono para que sepas qué datos podés filtrar.</p>
+        <p>El buscador de la barra superior encuentra presupuestos por <strong>número de presupuesto</strong> (por ejemplo <em>12</em> o <em>#12</em>), <strong>nombre o apellido del cliente</strong> (sin importar mayúsculas ni acentos), <strong>número de cliente</strong> (<em>Cliente #5</em> o <em>cliente 5</em>), <strong>teléfono</strong> (con o sin guiones), <strong>DNI</strong>, <strong>email</strong> o <strong>número de orden</strong> vinculada (<em>orden 12</em>). El contador indica cuántos resultados coinciden.</p>
+
+        <h3 id="sec-presupuestos-nuevo">10.2 Crear un presupuesto</h3>
+        <ul>
+          <li>El presupuesto puede ser <strong>independiente</strong>: se completa todo en un <strong>solo bloque continuo</strong>, sin dividir en pasos. Usá el <strong>buscador único</strong> escribiendo el nombre, el número de cliente (<em>5</em>, <em>#5</em> o <em>Cliente #5</em>), el teléfono, el DNI o el email, y elegí la sugerencia. Dentro del mismo marco del buscador, a la derecha, tenés el único botón verde <strong>Seleccionar de clientes registrados</strong>, que abre el listado completo del sistema; al elegir uno se cargan <strong>solo sus datos personales</strong> y no se modifican los equipos, productos, servicios, el valor, los días ni la política. En ese listado, o desde el aviso <em>Sin resultados</em>, podés <strong>Generar un nuevo cliente</strong>: se abren los campos <strong>Nombre, Apellido, Email, Teléfono, D.N.I. y Domicilio</strong>, que se guardan al guardar el presupuesto. Junto al cartel <strong>ALTA RÁPIDA</strong> tenés <strong>Vincular cliente registrado</strong> para volver al buscador y <strong>Vincular con orden de trabajo</strong> para tomar el cliente desde una orden.</li>
+          <li>El mismo buscador reconoce el <strong>número de cliente</strong> en cualquiera de sus formas (<em>5</em>, <em>#5</em> o <em>Cliente #5</em>) y muestra las sugerencias con <strong>Cliente #número</strong>; no hace falta elegir una pestaña.</li>
+          <li>También puede estar <strong>vinculado a una orden</strong>: en <strong>Vincular a una orden</strong> escribí el <strong>N° de orden</strong> (o el nombre del cliente) y elegí la sugerencia; se trasladan <strong>únicamente los datos personales del cliente</strong>, sin diagnóstico, equipo, valor, días, fecha, política ni accesorios. Solo se listan las órdenes pertenecientes al cliente elegido. Podés quitar la vinculación con <strong>Quitar</strong>. Desde el card Presupuesto de una orden guardada también podés usar el botón <strong>Generar presupuesto</strong>.</li>
+          <li>Dentro de <strong>Equipos, productos y servicios</strong>, el bloque titulado <strong>Si quiero presupuestar</strong> reúne tres tarjetas con icono y descripción: <strong>Una reparación</strong>, <strong>Una venta de equipo nuevo</strong> y <strong>Otro / Presupuesto general</strong> (solo una a la vez; al tildar una se destilan las demás). La última une ambos conceptos: se identifica como <strong>Presupuesto general</strong> en el comprobante y el listado, y habilita el campo <strong>Detalle / concepto</strong>. Con reparación o venta podés usar <strong>Agregar equipo</strong> y <strong>Agregar producto / servicio</strong>. Para la venta podés marcar <strong>El cliente es consumidor final</strong>; la condición se indica en el comprobante. Lo que escribas en <strong>Detalle / concepto</strong> también se imprime.</li>
+          <li>Al tildar <strong>Una venta de equipo nuevo</strong> se despliega dentro de este mismo módulo <strong>Detalles generales del equipo a presupuestar (Presupuesto general)</strong>: completá procesador, motherboard, memoria RAM, almacenamiento, placa de video, fuente, gabinete, enfriamiento, sistema operativo, monitor, teclado/mouse y otros; al final de la lista tenés el botón verde compacto <strong>Agregar componente</strong> para sumar filas. Ese desglose se guarda como línea <strong>Equipo</strong> y se imprime en el comprobante.</li>
+          <li>Tanto en <strong>Reparación</strong> como en <strong>Venta de equipo nuevo</strong> tenés el botón verde compacto <strong>Agregar detalle o descripción</strong>. Al apretarlo se abre el campo <strong>Detalle/Concepto:</strong>, donde podés contar a grandes rasgos qué se revisó, qué se reemplazó o qué incluye el equipo. Ese texto se guarda y se imprime en el comprobante.</li>
+          <li>Más abajo, en el bloque de valores, el <strong>Precio</strong> del presupuesto se toma de <strong>Configuración → Presupuestos</strong> y aparece en un único campo, bloqueado. Sin un valor configurado se usa <strong>Sin costo</strong>; una vez configurado, podés alternar entre <strong>Con precio</strong> y <strong>Sin costo</strong>. El mismo valor se asienta una sola vez en el comprobante.</li>
+          <li>En <strong>Equipos, productos y servicios</strong> podés agregar <strong>equipos en general</strong> con el botón verde <strong>Agregar equipo</strong>: elegí el equipo (por ejemplo, <em>Notebook</em>), marca, modelo y el problema o diagnóstico (por ejemplo, <em>Problema de placa</em>) y cargá su precio. Con el botón verde <strong>Agregar producto / servicio</strong> podés cargar otras líneas, por ejemplo un ensamble de PC con CPU, motherboard, RAM y mano de obra. Para cualquier otro concepto, tildá <strong>Otro / Presupuesto general</strong> y completá <strong>Detalle / concepto</strong>. En una <strong>Venta de equipo nuevo</strong>, al agregar un equipo podés describirlo y detallar <strong>todos sus componentes</strong> (procesador, memoria, disco, placa, fuente, gabinete, etc.) desde <strong>Agregar componentes</strong>; si cargás precios, el precio del equipo se calcula con la suma. Las líneas se listan con su subtotal, se pueden quitar y se imprimen en el comprobante; al agregar o quitar líneas el <strong>Precio</strong> configurado no se modifica.</li>
+          <li>La <strong>validez</strong> se muestra en <strong>Presupuesto válido por:</strong> con el día por defecto configurado en <strong>Configuración → Presupuestos</strong>, bloqueado en el formulario. La <strong>Fecha estimada</strong> es opcional y aparece rotulada en las tres tarjetas, incluida <strong>Otro / Presupuesto general</strong>. Cada tarjeta muestra su almanaque cuando queda activa. Como hay una sola fecha, el control aparece en la tarjeta correspondiente; usás el check de fecha (sin texto) y elegís la fecha con el campo o con el botón del calendario, donde podés navegar meses, tocar un día o usar el <strong>selector de días</strong> para calcularla desde hoy. Si no tildás el check, la fecha no se guarda ni se imprime.</li>
+          <li>El presupuesto muestra la opción de precio configurada: <strong>Con precio</strong> (con el importe fijado en Configuración) o <strong>Sin costo</strong> (se imprime “Sin costo”). También podés marcar <strong>Presupuesto general</strong> y elegir la política de aceptación. En la orden podés usar además <strong>Carga directa</strong> con monto total, seña y saldo.</li>
+        </ul>
+
+        <h3 id="sec-presupuestos-orden">10.3 Convertir en orden de reparación</h3>
+        <p>Cuando guardás un presupuesto como <strong>Aceptado</strong>, el sistema crea automáticamente una <strong>orden de trabajo</strong> en estado <strong>En reparación interna</strong> con el cliente, el equipo, el problema, el valor y la vigencia del presupuesto. Desde el listado de Presupuestos podés ver el número de orden generado y abrirla para asignar el técnico o seguir trabajando.</p>
+        <p>Si el presupuesto ya estaba aceptado antes de esta opción, usá el botón verde con ícono de herramientas <strong>Convertir en orden de reparación</strong> en la columna Acciones. No se generan dos órdenes para el mismo presupuesto y el evento queda registrado en el historial.</p>
+
+        <h3 id="sec-presupuestos-imprimir">10.4 Imprimir o descargar</h3>
+        <p>Desde el listado, el ícono de impresión abre el comprobante A4 con la identificación de IT Solutions, los datos del cliente, el detalle, el valor, la vigencia, la política y las firmas. Desde ahí podés <strong>Compartir por WhatsApp</strong>, <strong>Imprimir</strong> o <strong>Descargar PDF</strong>. El ícono de WhatsApp abre el chat con el mensaje y el link del presupuesto precargados. En el formulario, el botón verde <strong>Guardar e imprimir</strong> guarda y abre el comprobante en un solo paso; el botón verde <strong>Guardar y compartir por WhatsApp</strong> guarda, abre el chat del cliente con el enlace del presupuesto y deja el comprobante listo para revisar.</p>
+        <p>La columna <strong>Historial</strong> resume el último evento de cada presupuesto; al hacer clic se despliega el detalle con la fecha de generación, las actualizaciones, los envíos por WhatsApp, las vistas previas/impresiones y las descargas de PDF.</p>
+
+        <h3 id="sec-presupuestos-componentes">10.5 Componentes de cada línea</h3>
+        <p>En <strong>Equipos, productos y servicios</strong>, cada línea permite <strong>Agregar componentes</strong> con nombre, detalle y precio (por ejemplo CPU, motherboard, RAM y mano de obra dentro de un ensamble). Los importes se suman automáticamente al precio de la línea y se imprimen como subdetalle en el comprobante. Si cargás el precio de la línea a mano, ese valor se conserva. Los componentes se guardan dentro del presupuesto y también se trasladan a la orden cuando se acepta.</p>
+
+        <h3 id="sec-presupuestos-ensamblaje">10.6 Equipos presupuestados para ensamblar</h3>
+        <p>Un presupuesto aceptado puede pasar por el flujo <strong>Pendiente → En ensamblaje → Ensamblado</strong>. Desde el listado usá el botón violeta de acción (<strong>Mover a ensamblar</strong>, <strong>Iniciar ensamblaje</strong> o <strong>Marcar ensamblado</strong>) o el filtro <strong>Equipos a ensamblar</strong>. En el <strong>Inicio</strong> tenés la tarjeta de estado <strong>Equipos para ensamblar</strong>, igual a las de órdenes y ubicada junto a ellas: muestra la cantidad y, al hacer clic, abre el listado filtrado donde podés ver el detalle y finalizar cada equipo. Cada cambio queda registrado en el historial del presupuesto.</p>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">palette</span></div>
+          <div class="callout__body">
+            <strong>Colores de los botones</strong>
+            <p>En todo el sistema, <strong>Guardar</strong> y <strong>Aceptar</strong> son verdes; <strong>Volver al inicio</strong> es naranja; <strong>Cerrar</strong>, <strong>Cancelar</strong> y <strong>Salir</strong> son rojos; los botones de imprimir o guardar PDF son azules y los de WhatsApp usan el verde del sistema, todos con fondo sólido.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. Configuración -->
+      <section id="sec-configuracion" class="manual-section">
+        <h2><span class="section-num">11</span>Configuración</h2>
+        <p>Disponible para el <strong>Administrador</strong> y para usuarios con el permiso <strong>Configuración</strong> habilitado. Permite ajustar los días de vigencia, el costo por defecto de los presupuestos y las notificaciones del taller.</p>
+
+        <h3>11.1 Días disponibles y barras desplegables</h3>
+        <p><strong>Días disponibles para "Presupuesto por"</strong> es una barra desplegable: tocá la barra y marcá los días que querés ofrecer (7, 15, 30, 45, 60 y 90). Para agregar otro, elegí un valor de la <strong>lista desplegable</strong> o seleccioná <strong>Otro valor (manual)</strong> y escribí los días; después apretá <strong>Guardar cambios</strong>. El valor queda disponible para futuros presupuestos. <strong>Días por defecto</strong> es un desplegable con esos mismos valores y es el que se aplica siempre en los presupuestos nuevos. El <strong>Costo del presupuesto por defecto</strong> funciona igual: se aplica en cada presupuesto nuevo y en el formulario aparece bloqueado.</p>
+        <p>Todas las barras desplegables del sistema (presupuestos, órdenes, usuarios, tercerizados y configuración) tienen el mismo diseño moderno: flecha, bordes suaves y resaltado al seleccionar. Los desplegables compuestos se abren <strong>hacia abajo</strong> y empujan el contenido hacia abajo en lugar de tapar otros campos: la lista de días se muestra en columna con desplazamiento interno y la sección <strong>Permisos y accesos</strong> de Usuarios despliega sus módulos debajo de la cabecera.</p>
+
+        <h3 id="sec-config-notif">11.2 Notificaciones del taller</h3>
+        <p>En la tarjeta <strong>Notificaciones del taller</strong> se configura cada aviso con un check de habilitación, el canal y los días cuando corresponde. El <strong>mensaje es profesional y no se puede editar</strong>: los datos importantes (nombre del cliente, equipo, número de orden y días) aparecen resaltados con un candado y se completan automáticamente, por lo que no pueden borrarse ni modificarse. Los cambios se aplican al guardar y también podés <strong>Restablecer</strong> los valores originales.</p>
+        <ul>
+          <li><strong>Avisos al cliente:</strong> mensaje general para contactar al cliente sobre su equipo.</li>
+          <li><strong>Envío de presupuesto:</strong> avisa sobre órdenes en estado <strong>Presupuestada</strong> y presupuestos pendientes de respuesta.</li>
+          <li><strong>Equipo listo para entregar:</strong> avisa cuando la orden pasa a <strong>Lista para entregar</strong>.</li>
+          <li><strong>Recordatorio de retiro:</strong> muestra los equipos listos que siguen sin retirarse; los <strong>días mínimos</strong> se eligen en un desplegable.</li>
+          <li><strong>Presupuesto vencido:</strong> controla los presupuestos pendientes cuya validez superó los <strong>días de validez</strong> elegidos en un desplegable.</li>
+          <li><strong>Orden urgente:</strong> destaca las órdenes activas marcadas como urgentes.</li>
+        </ul>
+        <p>Canales disponibles: <strong>Interno, WhatsApp, Email y Llamada</strong>. En los mensajes podés usar las variables <code>{{ '{cliente}' }}</code>, <code>{{ '{equipo}' }}</code>, <code>{{ '{nro}' }}</code> y <code>{{ '{dias}' }}</code> según corresponda. Las notificaciones activas se muestran en el icono de campana de la barra superior.</p>
+      </section>
+
+      <!-- 12. Registro de horas de desarrollo -->
+      <section id="sec-horas" class="manual-section">
+        <h2><span class="section-num">12</span>Registro de horas de desarrollo</h2>
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
+          <div class="callout__body">
+            <strong>Información sobre actualizaciones y mejoras</strong>
+            <p>Cuando se realice una actualización o una mejora del sistema, las horas trabajadas deben registrarse en <strong>mesa de ayuda soporte → Registro de horas y licencia → Registro de horas de desarrollo</strong>.</p>
+            <p>Este registro permite documentar el tiempo invertido por proyecto, fecha, módulo y actividad, consultar el historial con filtros y exportar un <strong>informe PDF interno</strong> con el valor de referencia por hora. Es una herramienta de uso interno: no se muestra a los clientes.</p>
+          </div>
+        </div>
+        <p>El registro de horas quedó integrado en el módulo único <strong>mesa de ayuda soporte</strong>, en la pestaña <strong>Registro de horas y licencia</strong>. Esa pestaña está disponible para usuarios con el permiso <strong>Control interno</strong> habilitado. La subpestaña <strong>Licencia</strong> permite activar la modalidad final cuando corresponda.</p>
+      </section>
+
+      <!-- 13. mesa de ayuda soporte -->
+      <section id="sec-avisos-reportes" class="manual-section">
+        <h2><span class="section-num">13</span>mesa de ayuda soporte</h2>
+        <p>Este módulo único reúne avisos, reportes, notificaciones, seguimiento, panel administrativo y registro de horas de desarrollo. Se abre desde el menú <strong>mesa de ayuda soporte</strong> y está disponible según los permisos del usuario. El acceso general permite crear y consultar avisos y reportes; el registro de horas y la licencia quedan en la pestaña <strong>Registro de horas y licencia</strong>, restringida al administrador.</p>
+
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
+          <div class="callout__body">
+            <strong>Cómo crear un aviso o un reporte</strong>
+            <p>En <strong>Nuevo aviso / reporte</strong> elegí <strong>AVISO</strong> o <strong>REPORTE</strong> y completá título, descripción, área de origen, destinatario, área de destino, prioridad, fecha límite opcional y archivos adjuntos (hasta 1 MB por archivo). Los reportes piden además el módulo y el tipo de inconveniente. El autor, la fecha y la hora se registran automáticamente. Para confirmar usá el botón verde <strong>Guardar aviso</strong> o <strong>Guardar reporte</strong>; el botón rojo <strong>Limpiar</strong> descarta el formulario.</p>
+            <p>Los avisos comunican necesidades o novedades (compra de un módulo o cartucho, falta de insumos, mantenimiento, tareas pendientes). Los reportes informan problemas técnicos y reciben un número único, por ejemplo <strong>REP-000001</strong>.</p>
+          </div>
+        </div>
+
+        <h3>13.1 Área de soporte fija</h3>
+        <p>Todos los avisos y reportes se registran con el mismo origen y destino: <strong>Área de soporte: IT Solutions - Softwere</strong>. En el alta ya no se eligen usuario, técnico, departamento ni área de destino; el mensaje preparado para WhatsApp también identifica esa área como origen y destino.</p>
+        <p>El administrador conserva la gestión de áreas (Administración, Servicio técnico, Reparación de impresoras, Reparación de computadoras, Desarrollo de software, Soporte técnico, Compras, Depósito y otras configurables) y responsables desde <strong>Áreas y responsables</strong> para la organización interna y los filtros del panel. El autor queda registrado automáticamente junto al área de soporte para evitar confusiones.</p>
+
+        <h3>13.2 Notificaciones persistentes</h3>
+        <p>La campana del encabezado y la pestaña <strong>Notificaciones</strong> muestran los avisos, reportes y actualizaciones pendientes. Las notificaciones se guardan en el sistema y siguen disponibles al cerrar sesión y volver a ingresar al día siguiente. Al abrir una comunicación se registra la fecha y hora de lectura; se puede <strong>marcar como leída</strong>, <strong>marcar como pendiente</strong> y consultar el historial sin que la notificación desaparezca. No se generan notificaciones duplicadas para el mismo destinatario.</p>
+
+        <h3>13.3 Seguimiento del usuario</h3>
+        <p>Desde <strong>Recibidos</strong>, <strong>Enviados</strong> e <strong>Historial</strong> se consulta cada comunicación con su tipo, prioridad, estado, autor, destinatario, área y fecha y hora exactas. Al pulsar <strong>Guardar y enviar</strong>, el sistema abre directamente el <strong>Historial de avisos y reportes</strong> para que el registro recién creado quede a la vista; sigue ahí aunque WhatsApp se cierre sin enviar. El destinatario puede <strong>confirmar recepción</strong>, <strong>responder o dejar observaciones</strong> y, cuando corresponde, <strong>marcar como resuelto</strong>. Cada intervención conserva quién la realizó, cuándo, el cambio de estado, el responsable anterior y el nuevo, las observaciones y la solución aplicada. El historial nunca se sobrescribe.</p>
+        <p>El estado de un reporte se consulta sin entrar al panel administrativo y recorre: <strong>Pendiente → Recibido → En revisión → En desarrollo → En pruebas → Solucionado → Cerrado</strong>, con posibilidad de <strong>Reabierto</strong>.</p>
+
+        <h3>13.4 panel de mesa de ayuda</h3>
+        <p>El <strong>panel de mesa de ayuda</strong> está restringido al administrador. Muestra todos los reportes y avisos, pendientes, críticos, en desarrollo, solucionados, avisos sin leer, enviados, recibidos e historial de intervenciones. Los filtros combinan fecha, usuario generador, destinatario, área, tipo, prioridad y estado. El administrador puede reasignar responsables, modificar estados, agregar <strong>observaciones internas</strong> (no visibles para usuarios comunes) y registrar soluciones.</p>
+
+        <h3>13.5 Actualizaciones del sistema</h3>
+        <p>En <strong>Actualizaciones</strong> se registran las intervenciones de IT Solutions con sistema, cliente o instalación, módulo, problema, solución, fecha, versión anterior y nueva, commit o referencia de Git, responsable y observaciones técnicas. Las intervenciones se clasifican como <strong>corrección de errores</strong>, <strong>mejora funcional</strong>, <strong>actualización general</strong>, <strong>nueva funcionalidad</strong> o <strong>mantenimiento preventivo</strong>. Cuando la actualización está implementada y verificada, el botón <strong>Publicar y notificar</strong> avisa a los usuarios afectados dentro del sistema. Publicar una notificación nunca realiza un despliegue automático: todo cambio pasa por revisión, pruebas y autorización administrativa.</p>
+
+        <h3>13.6 WhatsApp y tema visual</h3>
+        <p>El módulo guarda la configuración prevista de WhatsApp Business API o un proveedor compatible, pero el <strong>envío automático está deshabilitado</strong> porque requiere credenciales configuradas de forma segura en el servidor. Para comunicarse con quien desarrolló el sistema, el alta de avisos/reportes tiene el botón <strong>Guardar y enviar</strong>: guarda la comunicación en el historial y abre WhatsApp con un mensaje preparado para <strong>Soporte Técnico IT Solutions - Softwere</strong> (incluye empresa, usuario, tipo, número, día, fecha, hora, prioridad y área de soporte como origen y destino). La persona confirma el envío dentro de WhatsApp; el sistema no envía mensajes por sí solo ni simula una integración real. Los avisos/reportes oficiales siempre quedan almacenados en el sistema. El módulo conserva su diseño claro habitual: ya no cuenta con modo oscuro.</p>
+
+        <h3>13.7 Persistencia y preparación futura</h3>
+        <p>En esta versión los datos se guardan en el almacenamiento local del navegador, igual que el resto del sistema. Los servicios están concentrados para poder migrar a Firebase/Firestore más adelante sin cambiar los formularios ni el seguimiento. La documentación técnica detalla las colecciones y reglas previstas; no se realizó ningún despliegue ni configuración de Firebase.</p>
+      </section>
+
+      <!-- Contacto -->
+      <section id="sec-contacto" class="manual-section">
+        <h2><span class="material-symbols-outlined section-num-icon">support_agent</span>Contacto</h2>
+        <p>Ante dudas, problemas técnicos o sugerencias sobre el sistema, podés comunicarte con nosotros:</p>
+        <div class="role-cards">
+          <div class="role-card">
+            <div class="role-card__icon"><span class="material-symbols-outlined">call</span></div>
+            <div>
+              <strong>Teléfono / WhatsApp</strong>
+              <p>(0351) 15788-9788</p>
+            </div>
+          </div>
+        </div>
+        <div class="callout callout--info">
+          <div class="callout__icon"><span class="material-symbols-outlined">fact_check</span></div>
+          <div class="callout__body">
+            <strong>Autorización para pruebas y diagnóstico</strong>
+            <p>Ante cualquier incidencia o funcionamiento anómalo del sistema, el personal técnico autorizado podrá realizar pruebas de diagnóstico, validación y <em>testing</em> utilizando los permisos de acceso oportunos. Estas tareas se ejecutan exclusivamente para detectar y resolver el problema, preservando la integridad, la confidencialidad de la información y la trazabilidad de los cambios.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="ayuda-footer-actions">
+    <button type="button" class="btn-solid btn-solid--red" routerLink="/dashboard">Cerrar</button>
+  </div>
+</div>

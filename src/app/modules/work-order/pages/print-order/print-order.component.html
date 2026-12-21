@@ -1,0 +1,439 @@
+<ng-container *ngIf="orden">
+
+  <div class="preview-banner" *ngIf="esVistaPrevia">
+    <span class="material-symbols-outlined">visibility</span>
+    <div>
+      <strong>{{ guardadoRecientemente ? 'Orden guardada correctamente' : 'Vista previa de la orden' }}</strong>
+      <span>Revisá el comprobante y compartilo por WhatsApp o imprimilo.</span>
+    </div>
+  </div>
+
+  <!-- Barra inferior (se oculta al imprimir) -->
+  <div class="print-controls">
+    <label class="toggle-compacto" *ngIf="esPresupuesto">
+      <input type="checkbox" [(ngModel)]="compacto" />
+      <span class="checkbox-box" [class.checkbox-box--checked]="compacto"></span>
+      Impresión compacta
+    </label>
+    <div class="print-controls__acciones">
+      <button class="btn-solid btn-solid--whatsapp" (click)="compartirWhatsApp()">
+        <i class="fa fa-whatsapp"></i>
+        Compartir vía WhatsApp
+      </button>
+      <button class="btn-solid btn-solid--blue" (click)="imprimir()">
+        <span class="material-symbols-outlined">print</span>
+        Imprimir / Guardar PDF
+      </button>
+      <button class="btn-solid btn-solid--red" (click)="volver()">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Documento A4 -->
+  <div class="a4" [class.a4--compacto]="aplicarCompacto">
+
+    <div class="copy-label">{{ aplicarCompacto ? '▌ Presupuesto' : '▌ Copia Técnico' }}</div>
+
+    <!-- Encabezado -->
+    <header class="a4__header">
+      <div class="a4__brand">
+        <img *ngIf="logoEmpresaUrl && esPresupuesto" class="a4__logo" [src]="logoEmpresaUrl" alt="Logo de la empresa contratante" />
+        <h1>IT Solutions - Software</h1>
+        <p>{{ encabezadoDocumento }}</p>
+      </div>
+      <div class="a4__meta">
+        <span>ORD #: {{ orden.nro }}</span>
+        <span>FECHA: {{ orden.fecha }}</span>
+      </div>
+    </header>
+
+    <!-- Datos del cliente y equipo -->
+    <section class="a4__section">
+      <div class="field-grid">
+
+        <div class="field field--6">
+          <label>Nombre:</label>
+          <span class="field__value">{{ nombreCliente }}</span>
+        </div>
+        <div class="field field--6">
+          <label>Apellido:</label>
+          <span class="field__value">{{ apellidoCliente }}</span>
+        </div>
+
+        <div class="field field--6">
+          <label>Teléfono:</label>
+          <span class="field__value">{{ orden.telefono }}</span>
+        </div>
+        <div class="field field--6">
+          <label>D.N.I.:</label>
+          <span class="field__value">{{ orden.dni || '' }}</span>
+        </div>
+
+        <div class="field field--6">
+          <label>Marca / Modelo:</label>
+          <span class="field__value">{{ orden.marca }}{{ orden.modelo ? ' / ' + orden.modelo : '' }}</span>
+        </div>
+        <div class="field field--6">
+          <label>Dirección:</label>
+          <span class="field__value">{{ orden.domicilio || '' }}</span>
+        </div>
+
+        <div class="field field--12 field--accesorios" *ngIf="mostrarAccesorios">
+          <label>Se recibe con/accesorios:</label>
+          <div class="accesorios-rotulados">
+            <span class="accesorio-rotulado" *ngFor="let item of accesoriosRotulados">{{ item }}</span>
+          </div>
+        </div>
+
+        <div class="field field--8">
+          <label>Tipo de equipo:</label>
+          <span class="field__value">{{ orden.tipoEquipo }}</span>
+        </div>
+        <div class="field field--4">
+          <label>Prioridad:</label>
+          <span class="field__value">{{ orden.prioridad || 'Normal' }}</span>
+        </div>
+        <div class="field field--6" *ngIf="orden.recibioPor">
+          <label>Recibido por:</label>
+          <span class="field__value">{{ orden.recibioPor }}</span>
+        </div>
+        <div class="field field--6" *ngIf="orden.reparadoPor">
+          <label>Reparado por:</label>
+          <span class="field__value">{{ orden.reparadoPor }}</span>
+        </div>
+        <div class="field field--6" *ngIf="orden.entregadoPor">
+          <label>Entregado por:</label>
+          <span class="field__value">{{ orden.entregadoPor }}</span>
+        </div>
+        <div class="field field--4 field--checkboxes"
+          *ngIf="!orden.sinDejaSimSD && (orden.tipoEquipo === 'Celular' || orden.tipoEquipo === 'Tablet')">
+          <label class="checkbox-label">
+            Deja SIM
+            <span class="checkbox-box" [class.checkbox-box--checked]="orden.dejaSim"></span>
+          </label>
+          <label class="checkbox-label">
+            Deja SD
+            <span class="checkbox-box" [class.checkbox-box--checked]="orden.dejaMicroSD"></span>
+          </label>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Observaciones al ingresar -->
+    <section class="a4__section" *ngIf="orden.observaciones && !orden.sinObservacionesIngreso">
+      <h3 class="a4__section-title">OBSERVACIONES AL INGRESAR:</h3>
+      <div class="obs-box">
+        <p class="obs-text">{{ orden.observaciones }}</p>
+      </div>
+    </section>
+
+    <!-- Falla -->
+    <section class="a4__section">
+      <h3 class="a4__section-title">FALLA A REPARAR/PRESUPUESTAR:</h3>
+      <div class="obs-box">
+        <p class="obs-text">{{ orden.falla }}</p>
+      </div>
+    </section>
+
+    <!-- Presupuesto: se muestra si ya se cargó un valor, aunque la orden siga Ingresada -->
+    <section class="a4__section" *ngIf="(orden.estado !== 'Ingresada' || orden.costoEstimado != null) && orden.estado !== 'Cancelada' && orden.estado !== 'Sin Reparación' && orden.estado !== 'Abandonado'">
+      <h3 class="a4__section-title">{{ esPresupuesto ? 'PRESUPUESTO:' : 'ORDEN DIRECTA:' }}</h3>
+      <div class="presupuesto-box">
+        <p class="obs-text" *ngIf="orden.descripcionPresupuesto">{{ orden.descripcionPresupuesto }}</p>
+        <div class="presupuesto-totales">
+          <div class="presupuesto-item" *ngIf="costoMinimoReparacion > 0">
+            <span class="presupuesto-label">COSTO MÍNIMO DE TODA REPARACIÓN DE {{ orden.tipoEquipo }}:</span>
+            <span class="presupuesto-value">$ {{ formatearImporte(costoMinimoReparacion) }}</span>
+          </div>
+          <ng-container *ngIf="orden.costoEstimado != null || esPresupuesto">
+            <div class="presupuesto-item" *ngIf="orden.urgente">
+              <span class="presupuesto-label">VALOR:</span>
+              <span class="presupuesto-value">$ {{ formatearImporte(precioBase) }}</span>
+            </div>
+            <div class="presupuesto-item" *ngIf="orden.urgente">
+              <span class="presupuesto-label">RECARGO POR URGENCIA:</span>
+              <span class="presupuesto-value">$ {{ formatearImporte(recargoUrgencia) }}</span>
+            </div>
+            <div class="presupuesto-item presupuesto-item--valor">
+              <span class="presupuesto-label">{{ etiquetaImportePresupuesto }}</span>
+              <span class="presupuesto-value">{{ importePresupuestoTexto }}</span>
+              <span class="presupuesto-nota" *ngIf="cobraPresupuesto && valorPresupuestoMonto != null">
+                (el mismo se descuenta en caso de aceptar la reparación)
+              </span>
+            </div>
+          </ng-container>
+          <ng-container *ngIf="esPresupuesto">
+            <div class="presupuesto-item" *ngIf="orden.diasPresupuesto">
+              <span class="presupuesto-label">PRESUPUESTO POR:</span>
+              <span class="presupuesto-value">{{ orden.diasPresupuesto }} días</span>
+            </div>
+            <div class="presupuesto-item" *ngIf="orden.presupuestoGeneral">
+              <span class="presupuesto-label">TIPO:</span>
+              <span class="presupuesto-value">Presupuesto general</span>
+            </div>
+          </ng-container>
+          <div class="presupuesto-item" *ngIf="orden.fechaEntrega">
+            <span class="presupuesto-label">FECHA ESTIMADA:</span>
+            <span class="presupuesto-value">{{ orden.fechaEntrega }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Motivo de cierre -->
+    <section class="a4__section" *ngIf="(orden.estado === 'Cancelada' || orden.estado === 'Sin Reparación' || orden.estado === 'Abandonado') && orden.motivoCierre">
+      <h3 class="a4__section-title">MOTIVO — {{ orden.estado | uppercase }}:</h3>
+      <div class="obs-box">
+        <p class="obs-text">{{ orden.motivoCierre }}</p>
+      </div>
+    </section>
+
+    <!-- Costo final / Observaciones finales -->
+    <section class="a4__section" *ngIf="orden.estado === 'Lista para entregar' || orden.estado === 'Entregada'">
+      <h3 class="a4__section-title">REPARACIÓN COMPLETADA:</h3>
+      <div class="presupuesto-box">
+        <p class="obs-text" *ngIf="orden.observacionesFinales">{{ orden.observacionesFinales }}</p>
+        <div class="presupuesto-totales">
+          <div class="presupuesto-item" *ngIf="orden.costoFinal != null">
+            <span class="presupuesto-label">COSTO FINAL:</span>
+            <span class="presupuesto-value">$ {{ formatearImporte(orden.costoFinal) }}</span>
+          </div>
+          <div class="presupuesto-item" *ngIf="orden.sena != null">
+            <span class="presupuesto-label">SEÑA:</span>
+            <span class="presupuesto-value">$ {{ formatearImporte(orden.sena) }}</span>
+          </div>
+          <div class="presupuesto-item presupuesto-item--descuento" *ngIf="mostrarAvisoDescuentoPresupuesto">
+            <span class="presupuesto-label">DESCUENTO DEL PRESUPUESTO:</span>
+            <span class="presupuesto-value">− $ {{ formatearImporte(descuentoPresupuestoMonto) }}</span>
+          </div>
+          <div class="presupuesto-item" *ngIf="orden.costoFinal != null">
+            <span class="presupuesto-label">SALDO A PAGAR:</span>
+            <span class="presupuesto-value">$ {{ formatearImporte(saldoFinal) }}</span>
+          </div>
+        </div>
+        <div class="a4__aviso-descuento" *ngIf="mostrarAvisoDescuentoPresupuesto">
+          <strong>DESCUENTO DEL PRESUPUESTO:</strong>
+          <span>
+            Reparación realizada. Corresponde descontar del costo final el valor del presupuesto:
+            $ {{ formatearImporte(descuentoPresupuestoMonto) }}.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seguridad: solo se muestra el tipo de bloqueo elegido -->
+    <section class="a4__section" *ngIf="mostrarSeguridad">
+
+      <div class="security-box">
+
+        <div class="security-box__simple" *ngIf="tipoBloqueo === 'Sin bloqueo'">
+          <span class="security-box__label">BLOQUEO DEL EQUIPO</span>
+          <span class="field__value">Sin bloqueo</span>
+        </div>
+
+        <div class="security-box__simple" *ngIf="tipoBloqueo === 'Huella digital'">
+          <span class="security-box__label">BLOQUEO DEL EQUIPO</span>
+          <span class="field__value">Huella digital</span>
+        </div>
+
+        <!-- SVG patrón -->
+        <div class="security-box__pattern" *ngIf="tipoBloqueo === 'Patrón'">
+          <span class="security-box__label">PATRÓN</span>
+          <svg class="patron-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+            <line *ngFor="let seg of patronSegments"
+              [attr.x1]="seg.x1" [attr.y1]="seg.y1"
+              [attr.x2]="seg.x2" [attr.y2]="seg.y2"
+              class="patron-line" />
+            <g *ngFor="let pos of dotPositions; let i = index">
+              <circle
+                [attr.cx]="pos.x" [attr.cy]="pos.y" r="12"
+                [class.dot-active]="dotStepOf(i + 1) >= 0"
+                class="patron-dot" />
+              <text *ngIf="dotStepOf(i + 1) >= 0"
+                [attr.x]="pos.x" [attr.y]="pos.y"
+                class="patron-step">
+                {{ dotStepOf(i + 1) + 1 }}
+              </text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- PIN / Contraseña -->
+        <div class="security-box__pin" *ngIf="tipoBloqueo === 'PIN' || tipoBloqueo === 'Contraseña'">
+          <span class="security-box__label">{{ tipoBloqueo === 'PIN' ? 'PIN' : 'CONTRASEÑA' }}</span>
+          <div class="pin-field">
+            <span *ngIf="tipoBloqueo === 'Contraseña' && orden.tieneContrasena === false">Sin contraseña</span>
+            <span *ngIf="!(tipoBloqueo === 'Contraseña' && orden.tieneContrasena === false)">{{ orden.pin }}</span>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Retiro y garantía -->
+    <div class="a4__row-retiro">
+      <div class="field" *ngIf="orden.garantia && (orden.estado === 'Lista para entregar' || orden.estado === 'Entregada')">
+        <label>GARANTÍA VÁLIDA POR:</label>
+        <span class="field__value">{{ orden.garantia }}</span>
+      </div>
+      <div class="field" *ngIf="orden.estado === 'Entregada'">
+        <label>FECHA DE RETIRO:</label>
+        <span class="field__value">{{ orden.fechaEntrega || '' }}</span>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="a4__footer">
+      <p class="a4__footer-note">Documento de Validez Técnica — Conserve este comprobante para el retiro.</p>
+    </footer>
+
+    <!-- ── Línea de corte + Copia Cliente (solo en Ingresada) -->
+    <ng-container *ngIf="orden.estado === 'Ingresada'">
+
+    <div class="cut-line">
+      <span class="cut-line__scissors">✂</span>
+    </div>
+
+    <div class="copy-label">▌ Copia Cliente</div>
+
+    <div class="copy-cliente">
+
+      <div class="cc__header">
+        <div class="cc__brand-block">
+          <img *ngIf="logoEmpresaUrl" class="cc__logo" [src]="logoEmpresaUrl" alt="Logo de la empresa contratante" />
+          <span class="cc__brand">IT Solutions</span>
+          <span class="cc__tagline">{{ gestionTecnica }} · Comprobante de ingreso</span>
+        </div>
+        <div class="cc__meta">
+          <span>ORD #: {{ orden.nro }}</span>
+          <span>FECHA: {{ orden.fecha }}</span>
+        </div>
+      </div>
+
+      <div class="cc__body">
+        <div class="cc__fields">
+          <!-- Datos personales del cliente -->
+          <div class="cc__row">
+            <span class="cc__lbl">Nombre:</span>
+            <span class="cc__val">{{ nombreCliente }}</span>
+          </div>
+          <div class="cc__row">
+            <span class="cc__lbl">Apellido:</span>
+            <span class="cc__val">{{ apellidoCliente }}</span>
+          </div>
+          <div class="cc__row">
+            <span class="cc__lbl">Teléfono:</span>
+            <span class="cc__val">{{ orden.telefono }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.dni">
+            <span class="cc__lbl">D.N.I.:</span>
+            <span class="cc__val">{{ orden.dni }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.domicilio">
+            <span class="cc__lbl">Domicilio:</span>
+            <span class="cc__val">{{ orden.domicilio }}</span>
+          </div>
+          <div class="cc__row cc__row--full" *ngIf="mostrarAccesorios">
+            <span class="cc__lbl">Se recibe con:</span>
+            <span class="cc__val cc__accesorios">
+              <span class="cc__accesorio" *ngFor="let item of accesoriosRotulados">{{ item }}</span>
+            </span>
+          </div>
+
+          <!-- Datos del equipo a reparar -->
+          <div class="cc__row">
+            <span class="cc__lbl">Equipo:</span>
+            <span class="cc__val">{{ equipoTexto }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.prioridad">
+            <span class="cc__lbl">Prioridad:</span>
+            <span class="cc__val">{{ orden.prioridad }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.urgente">
+            <span class="cc__lbl">Recargo urgencia:</span>
+            <span class="cc__val">$ {{ formatearImporte(recargoUrgencia) }}</span>
+          </div>
+          <div class="cc__row" *ngIf="costoMinimoReparacion > 0">
+            <span class="cc__lbl">Costo mín. toda reparación de {{ orden.tipoEquipo }}:</span>
+            <span class="cc__val">$ {{ formatearImporte(costoMinimoReparacion) }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.fechaEntrega">
+            <span class="cc__lbl">Entrega est.:</span>
+            <span class="cc__val">{{ orden.fechaEntrega }}</span>
+          </div>
+          <div class="cc__row cc__row--full cc__valor-presupuesto">
+            <span class="cc__lbl">VALOR DEL PRESUPUESTO:</span>
+            <span class="cc__val">{{ valorPresupuestoTexto }}</span>
+          </div>
+          <div class="cc__row cc__row--full">
+            <span class="cc__lbl">Falla:</span>
+            <span class="cc__val">{{ fallaTexto }}</span>
+          </div>
+        </div>
+
+        <div class="cc__importes">
+          <div class="cc__row cc__total-row">
+            <span class="cc__lbl">Total:</span>
+            <span class="cc__val">$ {{ formatearImporte(totalFinal) }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.sena != null">
+            <span class="cc__lbl">Seña:</span>
+            <span class="cc__val">$ {{ formatearImporte(orden.sena) }}</span>
+          </div>
+          <div class="cc__row" *ngIf="orden.costoEstimado != null">
+            <span class="cc__lbl">Saldo a abonar:</span>
+            <span class="cc__val">$ {{ formatearImporte(saldoPagarDirecto) }}</span>
+          </div>
+        </div>
+
+        <div class="cc__qr" *ngIf="seguimientoUrl">
+          <qrcode
+            [qrdata]="seguimientoUrl"
+            [width]="72"
+            [margin]="1"
+            [errorCorrectionLevel]="'M'"
+            [elementType]="'canvas'">
+          </qrcode>
+          <p class="cc__qr-text">Seguí el estado<br>de tu equipo</p>
+        </div>
+      </div>
+
+      <div class="cc__separador"></div>
+
+      <div class="cc__terms">
+        <h4 class="a4__terms-title">POLÍTICAS DE GARANTÍA</h4>
+        <div class="a4__terms">
+          <app-politicas-garantia [orden]="orden"></app-politicas-garantia>
+        </div>
+      </div>
+
+      <!-- Firmas (el cliente firma aceptando las políticas) -->
+      <div class="a4__signatures cc__signatures">
+        <div class="signature-block">
+          <div class="signature-line"></div>
+          <span>Firma</span>
+        </div>
+        <div class="signature-block">
+          <div class="signature-line"></div>
+          <span>Aclaración</span>
+        </div>
+        <div class="signature-block">
+          <div class="signature-line"></div>
+          <span>D.N.I.</span>
+        </div>
+      </div>
+
+      <div class="cc__footer">
+        <span>☎ (0351) 15788-9788</span>
+        <span class="cc__footer-sep">·</span>
+        <span>Conserve este comprobante para el retiro del equipo.</span>
+      </div>
+
+    </div>
+
+    </ng-container><!-- /solo Ingresada -->
+
+  </div>
+
+</ng-container>
