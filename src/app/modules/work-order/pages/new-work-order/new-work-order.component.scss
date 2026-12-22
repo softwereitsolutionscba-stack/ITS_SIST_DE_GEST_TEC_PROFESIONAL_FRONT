@@ -456,6 +456,13 @@ $nav-width:  280px;
   gap: 16px;
 }
 
+.form-grid-4 {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
 // â”€â”€ Campos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 .field {
   display: flex;
@@ -1845,6 +1852,10 @@ $nav-width:  280px;
   }
 
   .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid-4 {
     grid-template-columns: 1fr;
   }
 

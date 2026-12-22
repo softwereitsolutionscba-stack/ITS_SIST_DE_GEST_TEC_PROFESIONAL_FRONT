@@ -931,8 +931,15 @@
                 </div>
                 <small class="field-hint">El presupuesto se emite sin valor.</small>
               </div>
-              <!-- 3) Costo total, seña y saldo en una misma fila -->
-              <div class="form-grid-3">
+              <!-- 3) Monto inicial, costo total, seña y saldo en una misma fila -->
+              <div class="form-grid-4">
+                <div class="field">
+                  <label>Monto inicial de reparación</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" [value]="formatearImporteEntero(costoMinimoReparacion) || '0'" disabled />
+                  </div>
+                </div>
                 <div class="field">
                   <label>Costo total</label>
                   <div class="input-prefix">
