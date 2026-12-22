@@ -934,35 +934,17 @@
                 <label>Monto total{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
                 <div class="input-prefix">
                   <span class="prefix">$</span>
-                  <input type="text" inputmode="decimal"
-                    [value]="valorImporte('costoEstimado')"
-                    (focus)="importeFocus = 'costoEstimado'"
-                    (input)="onImporteInput($event, 'costoEstimado')"
-                    (blur)="onImporteBlur($event, 'costoEstimado'); importeFocus = null"
-                    placeholder="0" />
+                  <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
                 </div>
+                <small class="field-hint">Monto inicial (si se cobra) + Costo total − Seña recibida, más el recargo si es urgente.</small>
               </div>
               <div class="field" *ngIf="f['soloPresupuesto'].value && !f['sinCosto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
                 <label>Monto total{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
                 <div class="input-prefix">
                   <span class="prefix">$</span>
-                  <input type="text" inputmode="decimal"
-                    [value]="valorImporte('costoEstimado')"
-                    (focus)="importeFocus = 'costoEstimado'"
-                    (input)="onImporteInput($event, 'costoEstimado')"
-                    (blur)="onImporteBlur($event, 'costoEstimado'); importeFocus = null"
-                    placeholder="0" />
+                  <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
                 </div>
-                <small class="field-hint">
-                  <ng-container *ngIf="valorPresupuestoGuardadoEquipo > 0; else sinValorPresupuestoEquipo">
-                    <span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span>
-                    Costo guardado para <strong>{{ equipoCostoMinimo }}</strong>. Podés cambiarlo; queda en el historial y se edita en Configuración.
-                  </ng-container>
-                  <ng-template #sinValorPresupuestoEquipo>
-                    Sin costo guardado para <strong>{{ equipoCostoMinimo }}</strong>. Si lo cargás, queda registrado para este equipo.
-                  </ng-template>
-                </small>
-                <small class="field-hint"><strong>No confundir</strong>: el costo del presupuesto es distinto del costo mínimo de reparación.</small>
+                <small class="field-hint">Monto inicial (si se cobra) + Costo total − Seña recibida, más el recargo si es urgente.</small>
               </div>
               <div class="field" *ngIf="f['soloPresupuesto'].value && f['sinCosto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
                 <label>Monto total</label>
