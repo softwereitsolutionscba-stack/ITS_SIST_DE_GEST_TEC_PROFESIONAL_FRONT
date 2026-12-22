@@ -961,11 +961,16 @@
               </div>
               <div class="field" *ngIf="f['soloPresupuesto'].value && f['sinCosto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
                 <label>Monto total</label>
-                <div class="input-prefix input-prefix--disabled">
+                <div class="input-prefix">
                   <span class="prefix">$</span>
-                  <input type="text" value="Sin costo" disabled />
+                  <input type="text" inputmode="decimal"
+                    [value]="formatearImporteEntero(f['costoEstimado']?.value) || '0'"
+                    (focus)="importeFocus = 'costoEstimado'"
+                    (input)="onImporteInput($event, 'costoEstimado')"
+                    (blur)="onImporteBlur($event, 'costoEstimado'); importeFocus = null"
+                    placeholder="0" />
                 </div>
-                <small class="field-hint">El presupuesto se emite sin valor.</small>
+                <small class="field-hint">Empieza en 0. Al cargarlo se suma al monto inicial de la reparación y se descuenta la seña.</small>
               </div>
               <!-- Sin contenido: la fila de importes se muestra antes de "Monto total" -->
               <!-- 4) Vigencia y fecha de entrega -->
