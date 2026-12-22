@@ -633,6 +633,46 @@ describe('NewWorkOrderComponent', () => {
     expect(component.costoTotal).toBe(0);
   });
 
+  it('el total suma monto inicial y costo total, y resta la seña', () => {
+    component.form.patchValue({
+      cobrarCostoMinimo: true,
+      costoMinimoReparacion: 20000,
+      costoTotalManual: 65000,
+      sena: 10000,
+      politicaPresupuesto: 'noCobrar'
+    });
+
+    expect(component.montoTotalCalculado).toBe(75000);
+    expect(component.saldoPagar).toBe(75000);
+  });
+
+  it('el total excluye el monto inicial si no está habilitado', () => {
+    component.form.patchValue({
+      cobrarCostoMinimo: false,
+      costoMinimoReparacion: 20000,
+      costoTotalManual: 65000,
+      sena: 10000,
+      politicaPresupuesto: 'noCobrar'
+    });
+
+    expect(component.montoTotalCalculado).toBe(55000);
+  });
+
+  it('suma el recargo por urgencia al total', () => {
+    component.recargoUrgenciaTipo = 'porcentaje';
+    component.recargoUrgenciaValor = 10;
+    component.form.patchValue({
+      cobrarCostoMinimo: true,
+      costoMinimoReparacion: 20000,
+      costoTotalManual: 65000,
+      sena: 10000,
+      urgente: true,
+      politicaPresupuesto: 'noCobrar'
+    });
+
+    expect(component.montoTotalCalculado).toBe(82500);
+  });
+
   it('descuenta el presupuesto solo si la política es cobrar', () => {
     component.form.patchValue({
       soloPresupuesto: true,

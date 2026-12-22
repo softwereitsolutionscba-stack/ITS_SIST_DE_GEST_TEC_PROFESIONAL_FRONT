@@ -18,7 +18,6 @@ import { linkWhatsApp } from '../../../../core/utils/whatsapp.utils';
 import { MOTIVO_ABANDONO_AUTOMATICO } from '../../../../core/utils/abandono.utils';
 import { hoyISO } from '../../../../core/utils/fechas.utils';
 import {
-  calcularSaldo,
   formatearImporte as formatearImportes,
   formatearImporteEnCursoEntero,
   formatearImporteEntero as formatearEntero,
@@ -962,10 +961,25 @@ export class NewWorkOrderComponent implements OnInit {
     return Number.isFinite(valor) ? valor : 0;
   }
 
-  /** Saldo = costo total - seña - presupuesto descontado (si la política lo pide). */
+  /**
+   * Total a pagar = monto inicial (si está habilitado) + costo total escrito
+   * - seña recibida. Si la reparación es urgente, se suma el recargo configurado.
+   */
+  get montoTotalCalculado(): number {
+    const inicial = this.f['cobrarCostoMinimo']?.value ? this.costoMinimoReparacion : 0;
+    const base = Math.max(0, Math.round((inicial + this.costoTotal -
+      Number(this.f['sena']?.value ?? 0) - this.presupuestoDescontable) * 100) / 100);
+    const recargo = calcularRecargoUrgencia(
+      base,
+      !!this.f['urgente']?.value,
+      this.recargoUrgenciaTipo,
+      this.recargoUrgenciaValor
+    );
+    return recargo.totalFinal;
+  }
+
   get saldoPagar(): number {
-    const sinDescuento = calcularSaldo(this.costoTotal, this.f['sena'].value);
-    return Math.max(0, Math.round((sinDescuento - this.presupuestoDescontable) * 100) / 100);
+    return this.montoTotalCalculado;
   }
 
   /** Formatea importes en pesos argentinos: 4999 -> "4.999", 4999.5 -> "4.999,50". */
@@ -1757,7 +1771,7 @@ export class NewWorkOrderComponent implements OnInit {
       presupuestoGeneral:      !!fv.soloPresupuesto && !!fv.presupuestoGeneral,
       // El monto escrito se conserva siempre, incluso si se emite "Sin costo".
       costoEstimado:           fv.costoEstimado != null ? Number(fv.costoEstimado) : undefined,
-      montoTotal:              this.costoTotal,
+      montoTotal:              this.montoTotalCalculado,
       cobrarCostoMinimo:       !!fv.cobrarCostoMinimo,
       costoMinimoReparacion:   fv.cobrarCostoMinimo && Number.isFinite(this.costoMinimoReparacion)
                                  ? this.costoMinimoReparacion

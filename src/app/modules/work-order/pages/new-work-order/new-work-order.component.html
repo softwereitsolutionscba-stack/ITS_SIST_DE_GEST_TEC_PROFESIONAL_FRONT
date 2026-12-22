@@ -968,14 +968,9 @@
                 <label>Monto total</label>
                 <div class="input-prefix">
                   <span class="prefix">$</span>
-                  <input type="text" inputmode="decimal"
-                    [value]="formatearImporteEntero(f['costoEstimado']?.value) || '0'"
-                    (focus)="importeFocus = 'costoEstimado'"
-                    (input)="onImporteInput($event, 'costoEstimado')"
-                    (blur)="onImporteBlur($event, 'costoEstimado'); importeFocus = null"
-                    placeholder="0" />
+                  <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
                 </div>
-                <small class="field-hint">Empieza en 0. Al cargarlo se suma al monto inicial de la reparación y se descuenta la seña.</small>
+                <small class="field-hint">Monto inicial (si se cobra) + Costo total − Seña recibida. Si es urgente, se suma el recargo configurado.</small>
               </div>
               <!-- Sin contenido: la fila de importes se muestra antes de "Monto total" -->
               <!-- 4) Vigencia y fecha de entrega -->
