@@ -71,6 +71,14 @@ export interface WorkOrder {
   diasPresupuesto?: number;
   sena?: number;
   costoFinal?: number;
+  /** Monto inicial de toda reparación (costo mínimo) asentado en la orden. */
+  montoInicialReparacion?: number;
+  /** Costo total calculado: monto inicial + presupuesto + valor de reparación. */
+  costoTotalCalculado?: number;
+  /** Valor del presupuesto descontado según la política elegida. */
+  presupuestoDescontado?: number;
+  /** Saldo final a abonar: costo total - seña - presupuesto descontado. */
+  saldoPagar?: number;
   observacionesFinales?: string;
   garantia?: string;
   descripcionPresupuesto?: string;

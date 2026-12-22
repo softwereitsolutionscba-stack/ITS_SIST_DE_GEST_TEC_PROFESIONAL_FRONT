@@ -956,21 +956,24 @@ export class NewWorkOrderComponent implements OnInit {
   get f() { return this.form.controls; }
 
   /**
-   * El valor del presupuesto y el costo de la reparación son dos importes
-   * independientes. En modo Presupuesto se suman para mostrar el costo total;
-   * en Carga directa el "Monto total" ya es el importe único (no se duplica).
+   * Costo total = monto inicial de la reparación + valor del presupuesto +
+   * valor de la reparación. En Carga directa el "Monto total" ya incluye el
+   * valor de la reparación, por eso no se suma dos veces.
    */
   get costoTotal(): number {
+    const minimo = Number(this.f?.['costoMinimoReparacion']?.value ?? 0);
     const presupuesto = Number(this.f?.['costoEstimado']?.value ?? 0);
     const reparacion = this.f?.['soloPresupuesto']?.value
       ? Number(this.f?.['costoFinal']?.value ?? 0)
       : 0;
-    return (Number.isFinite(presupuesto) ? presupuesto : 0) +
-      (Number.isFinite(reparacion) ? reparacion : 0);
+    return [minimo, presupuesto, reparacion]
+      .reduce((total, valor) => total + (Number.isFinite(valor) ? valor : 0), 0);
   }
 
+  /** Saldo = costo total - seña - presupuesto descontado (si la política lo pide). */
   get saldoPagar(): number {
-    return calcularSaldo(this.costoTotal, this.f['sena'].value);
+    const sinDescuento = calcularSaldo(this.costoTotal, this.f['sena'].value);
+    return Math.max(0, Math.round((sinDescuento - this.presupuestoDescontable) * 100) / 100);
   }
 
   /** Formatea importes en pesos argentinos: 4999 -> "4.999", 4999.5 -> "4.999,50". */
@@ -1768,6 +1771,10 @@ export class NewWorkOrderComponent implements OnInit {
                                   ? undefined
                                   : (fv.sena != null ? Number(fv.sena) : undefined),
       costoFinal:              fv.costoFinal != null ? Number(fv.costoFinal) : undefined,
+      montoInicialReparacion:  this.costoMinimoReparacion,
+      costoTotalCalculado:     this.costoTotal,
+      presupuestoDescontado:   this.presupuestoDescontable,
+      saldoPagar:              this.saldoPagar,
       observacionesFinales:    fv.observacionesFinales || undefined,
       garantia:                fv.garantia || undefined,
       descripcionPresupuesto:  fv.descripcionPresupuesto || undefined,
