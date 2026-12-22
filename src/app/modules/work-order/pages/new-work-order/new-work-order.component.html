@@ -889,6 +889,42 @@
                 </small>
                 <small class="field-hint field-hint--fijo">Si aceptás la reparación, este valor se descuenta del costo final.</small>
               </div>
+              <!-- 3) Monto inicial, costo total, seña y saldo en una misma fila -->
+              <div class="form-grid-4">
+                <div class="field">
+                  <label>Monto inicial de reparación</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" [value]="formatearImporteEntero(costoMinimoReparacion) || '0'" disabled />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Costo total</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" [value]="formatearImporteEntero(costoTotal) || '0'" disabled />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Seña recibida</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" inputmode="decimal"
+                      [value]="valorImporte('sena')"
+                      (focus)="importeFocus = 'sena'"
+                      (input)="onImporteInput($event, 'sena')"
+                      (blur)="onImporteBlur($event, 'sena'); importeFocus = null"
+                      placeholder="0" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Saldo a abonar</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" [value]="formatearImporteEntero(saldoPagar) || '0'" disabled />
+                  </div>
+                </div>
+              </div>
               <div class="field" *ngIf="!f['soloPresupuesto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
                 <label>Monto total{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
                 <div class="input-prefix">
@@ -931,42 +967,7 @@
                 </div>
                 <small class="field-hint">El presupuesto se emite sin valor.</small>
               </div>
-              <!-- 3) Monto inicial, costo total, seña y saldo en una misma fila -->
-              <div class="form-grid-4">
-                <div class="field">
-                  <label>Monto inicial de reparación</label>
-                  <div class="input-prefix">
-                    <span class="prefix">$</span>
-                    <input type="text" [value]="formatearImporteEntero(costoMinimoReparacion) || '0'" disabled />
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Costo total</label>
-                  <div class="input-prefix">
-                    <span class="prefix">$</span>
-                    <input type="text" [value]="formatearImporteEntero(costoTotal) || '0'" disabled />
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Seña recibida</label>
-                  <div class="input-prefix">
-                    <span class="prefix">$</span>
-                    <input type="text" inputmode="decimal"
-                      [value]="valorImporte('sena')"
-                      (focus)="importeFocus = 'sena'"
-                      (input)="onImporteInput($event, 'sena')"
-                      (blur)="onImporteBlur($event, 'sena'); importeFocus = null"
-                      placeholder="0" />
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Saldo a abonar</label>
-                  <div class="input-prefix">
-                    <span class="prefix">$</span>
-                    <input type="text" [value]="formatearImporteEntero(saldoPagar) || '0'" disabled />
-                  </div>
-                </div>
-              </div>
+              <!-- Sin contenido: la fila de importes se muestra antes de "Monto total" -->
               <!-- 4) Vigencia y fecha de entrega -->
               <ng-container *ngIf="f['soloPresupuesto'].value">
                 <div class="field">

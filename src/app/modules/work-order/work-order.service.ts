@@ -75,6 +75,8 @@ export interface WorkOrder {
   montoInicialReparacion?: number;
   /** Costo total calculado: monto inicial + presupuesto + valor de reparación. */
   costoTotalCalculado?: number;
+  /** Monto total escrito por el usuario (se conserva aunque sea "Sin costo"). */
+  montoTotal?: number;
   /** Valor del presupuesto descontado según la política elegida. */
   presupuestoDescontado?: number;
   /** Saldo final a abonar: costo total - seña - presupuesto descontado. */

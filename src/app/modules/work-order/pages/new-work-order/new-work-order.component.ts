@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+﻿import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatosTercerizado, WorkOrder, WorkOrderService, HistorialEntry } from '../../work-order.service';
@@ -1760,9 +1760,9 @@ export class NewWorkOrderComponent implements OnInit {
       sinCostoPresupuesto:     !!fv.soloPresupuesto && !!fv.sinCosto && fv.politicaPresupuesto !== 'cobrar',
       politicaPresupuesto:     fv.politicaPresupuesto === 'noCobrar' ? 'noCobrar' : 'cobrar',
       presupuestoGeneral:      !!fv.soloPresupuesto && !!fv.presupuestoGeneral,
-      costoEstimado:           (fv.soloPresupuesto && fv.sinCosto && fv.politicaPresupuesto !== 'cobrar')
-                                 ? 0
-                                 : (fv.costoEstimado != null ? Number(fv.costoEstimado) : undefined),
+      // El monto escrito se conserva siempre, incluso si se emite "Sin costo".
+      costoEstimado:           fv.costoEstimado != null ? Number(fv.costoEstimado) : undefined,
+      montoTotal:              this.costoTotal,
       cobrarCostoMinimo:       !!fv.cobrarCostoMinimo,
       costoMinimoReparacion:   fv.cobrarCostoMinimo && Number.isFinite(this.costoMinimoReparacion)
                                  ? this.costoMinimoReparacion
