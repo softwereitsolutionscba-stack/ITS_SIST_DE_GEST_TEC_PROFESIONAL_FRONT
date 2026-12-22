@@ -870,9 +870,7 @@ export class NewWorkOrderComponent implements OnInit {
     this.sincronizarCostoMinimoReparacion();
 
     if (solo) {
-      // Un presupuesto nunca incluye seña.
-      this.form.patchValue({ sena: null });
-      delete this.importeTexto.sena;
+      // La seña se conserva al cambiar de modo: siempre se descuenta del total.
       // Si el usuario ya cargó un monto, lo respetamos; si no, aplicamos el valor de Configuración.
       if (!this.importesTocados.has('costoEstimado')) {
         this.aplicarValoresPresupuestoConfigurados();
@@ -1767,9 +1765,8 @@ export class NewWorkOrderComponent implements OnInit {
       costoMinimoReparacion:   fv.cobrarCostoMinimo && Number.isFinite(this.costoMinimoReparacion)
                                  ? this.costoMinimoReparacion
                                  : 0,
-      sena:                    fv.soloPresupuesto
-                                  ? undefined
-                                  : (fv.sena != null ? Number(fv.sena) : undefined),
+      // La seña se asienta siempre (también en Presupuesto) para poder restarla.
+      sena:                    fv.sena != null ? Number(fv.sena) : undefined,
       costoFinal:              fv.costoFinal != null ? Number(fv.costoFinal) : undefined,
       montoInicialReparacion:  this.costoMinimoReparacion,
       costoTotalCalculado:     this.costoTotal,
