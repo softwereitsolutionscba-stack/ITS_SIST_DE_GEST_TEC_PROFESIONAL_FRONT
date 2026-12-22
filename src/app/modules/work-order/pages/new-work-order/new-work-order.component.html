@@ -902,7 +902,12 @@
                   <label>Costo total</label>
                   <div class="input-prefix">
                     <span class="prefix">$</span>
-                    <input type="text" [value]="formatearImporteEntero(costoTotal) || '0'" disabled />
+                    <input type="text" inputmode="decimal"
+                      [value]="formatearImporteEntero(f['costoTotalManual']?.value) || '0'"
+                      (focus)="importeFocus = 'costoTotalManual'"
+                      (input)="onImporteInput($event, 'costoTotalManual')"
+                      (blur)="onImporteBlur($event, 'costoTotalManual'); importeFocus = null"
+                      placeholder="0" />
                   </div>
                 </div>
                 <div class="field">

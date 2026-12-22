@@ -34,7 +34,7 @@ import { separarAccesorios } from '../../../../core/utils/accesorios.utils';
 
 const ESTADOS_TERMINALES: WorkOrder['estado'][] = ['Entregada', 'Sin Reparación', 'Cancelada', 'Abandonado'];
 
-type ImporteControl = 'costoEstimado' | 'costoFinal' | 'sena' | 'costoMinimoReparacion';
+type ImporteControl = 'costoEstimado' | 'costoFinal' | 'sena' | 'costoMinimoReparacion' | 'costoTotalManual';
 
 interface CargaTrabajo {
   activos: number;
@@ -954,18 +954,12 @@ export class NewWorkOrderComponent implements OnInit {
   get f() { return this.form.controls; }
 
   /**
-   * Costo total = monto inicial de la reparación + valor del presupuesto +
-   * valor de la reparación. En Carga directa el "Monto total" ya incluye el
-   * valor de la reparación, por eso no se suma dos veces.
+   * Costo total: valor cargado manualmente por el usuario (empieza en 0).
+   * El monto inicial y el monto total son solo informativos.
    */
   get costoTotal(): number {
-    const minimo = Number(this.f?.['costoMinimoReparacion']?.value ?? 0);
-    const presupuesto = Number(this.f?.['costoEstimado']?.value ?? 0);
-    const reparacion = this.f?.['soloPresupuesto']?.value
-      ? Number(this.f?.['costoFinal']?.value ?? 0)
-      : 0;
-    return [minimo, presupuesto, reparacion]
-      .reduce((total, valor) => total + (Number.isFinite(valor) ? valor : 0), 0);
+    const valor = Number(this.f?.['costoTotalManual']?.value ?? 0);
+    return Number.isFinite(valor) ? valor : 0;
   }
 
   /** Saldo = costo total - seña - presupuesto descontado (si la política lo pide). */
@@ -1029,12 +1023,13 @@ export class NewWorkOrderComponent implements OnInit {
 
   onImporteBlur(event: Event, control: ImporteControl): void {
     let valor = this.f[control].value;
-    if (control === 'costoMinimoReparacion' && (valor === null || valor === undefined || valor === '')) {
+    if ((control === 'costoMinimoReparacion' || control === 'costoTotalManual') &&
+        (valor === null || valor === undefined || valor === '')) {
       valor = 0;
-      this.form.patchValue({ costoMinimoReparacion: 0 }, { emitEvent: false });
+      this.form.patchValue({ [control]: 0 }, { emitEvent: false });
     }
     let texto = formatearEntero(valor);
-    if (control === 'costoMinimoReparacion' && !texto) texto = '0';
+    if ((control === 'costoMinimoReparacion' || control === 'costoTotalManual') && !texto) texto = '0';
     this.importeTexto[control] = texto;
     (event.target as HTMLInputElement).value = texto;
 
@@ -1217,6 +1212,7 @@ export class NewWorkOrderComponent implements OnInit {
       cobrarCostoMinimo:       [true],
       costoMinimoReparacion:   [0],
       sena:                    [null],
+      costoTotalManual:        [0],
       costoFinal:              [null],
       observacionesFinales:    [''],
       garantia:                [''],
@@ -1284,6 +1280,7 @@ export class NewWorkOrderComponent implements OnInit {
       costoMinimoReparacion:   orden.costoMinimoReparacion ?? 0,
       sena:                    orden.sena ?? null,
       costoFinal:              orden.costoFinal ?? null,
+      costoTotalManual:        orden.montoTotal ?? orden.costoTotalCalculado ?? 0,
       observacionesFinales:    orden.observacionesFinales ?? '',
       garantia:                orden.garantia ?? '',
       estado:                  orden.estado,

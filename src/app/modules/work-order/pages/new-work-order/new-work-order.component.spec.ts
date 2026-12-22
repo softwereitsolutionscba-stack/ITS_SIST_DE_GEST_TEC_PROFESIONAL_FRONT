@@ -605,12 +605,9 @@ describe('NewWorkOrderComponent', () => {
     expect(component.f['accesorios'].value.split('CTE:').length - 1).toBe(3);
   });
 
-  it('suma monto inicial, presupuesto y reparación en el modo Presupuesto', () => {
+  it('usa el costo total escrito y le descuenta la seña', () => {
     component.form.patchValue({
-      soloPresupuesto: true,
-      costoMinimoReparacion: 1000,
-      costoEstimado: 10000,
-      costoFinal: 5000,
+      costoTotalManual: 16000,
       sena: 2000,
       politicaPresupuesto: 'noCobrar'
     });
@@ -621,10 +618,8 @@ describe('NewWorkOrderComponent', () => {
 
   it('descuenta el presupuesto del saldo cuando la política es cobrar', () => {
     component.form.patchValue({
-      soloPresupuesto: true,
-      costoMinimoReparacion: 1000,
+      costoTotalManual: 16000,
       costoEstimado: 10000,
-      costoFinal: 5000,
       sena: 2000,
       politicaPresupuesto: 'cobrar'
     });
@@ -634,18 +629,8 @@ describe('NewWorkOrderComponent', () => {
     expect(component.saldoPagar).toBe(4000);
   });
 
-  it('no duplica el monto en Carga directa aunque haya costo final', () => {
-    component.form.patchValue({
-      soloPresupuesto: false,
-      costoMinimoReparacion: 1000,
-      costoEstimado: 20000,
-      costoFinal: 5000,
-      sena: 1000,
-      politicaPresupuesto: 'noCobrar'
-    });
-
-    expect(component.costoTotal).toBe(21000);
-    expect(component.saldoPagar).toBe(20000);
+  it('el costo total empieza en cero', () => {
+    expect(component.costoTotal).toBe(0);
   });
 
   it('descuenta el presupuesto solo si la política es cobrar', () => {
