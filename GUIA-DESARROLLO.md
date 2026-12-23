@@ -54,7 +54,7 @@ Cuando los cambios estén listos para la versión estable, abre un Pull Request 
 
 ### Auditoría previa
 
-- El proyecto no usa servicios externos de nube: los datos viven en `localStorage` del navegador y se provee un backend propio con base de datos SQL (SQLite) en `backend/`.
+- El proyecto no usa servicios externos de nube: los datos viven en `localStorage` del navegador y el backend con base de datos SQL (SQLite) está en su repositorio independiente `ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND`.
 - Se eliminó el documento de preparación de nube y toda referencia a tecnologías externas del manual y de esta guía.
 - La edición de órdenes ya estaba implementada: ruta `:id/editar`, `WorkOrderService.update()`, conservación de `id`/`nro`/`fecha` e historial. Ahora todos los campos quedan habilitados, incluso en estados terminales.
 - El comprobante PDF se genera en el momento con los datos vigentes; no hay un PDF almacenado que deba regenerarse.
@@ -371,9 +371,9 @@ Cuando los cambios estén listos para la versión estable, abre un Pull Request 
 - Desplegable **Mover a…** verificado en navegador: botón con color, panel con iconos por movimiento y opción *Reparación interna* para presupuestos aceptados. Sin errores de consola.
 - Almanaque restaurado a su estilo anterior y verificado en navegador. Sin errores de consola.
 - Versión 2.0.39 verificada en navegador: menú, pie, título y Ayuda toman `APP_VERSION`. Sin errores de consola.
-- La persistencia server-side se realiza mediante el backend SQL en `backend/`, sin dependencias de nube.
+- La persistencia server-side se realiza mediante el backend SQL en el repositorio `ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND`, sin dependencias de nube.
 - Los cambios se registran con commits descriptivos en el repositorio actual.
 
 ### Backend SQL
 
-El backend se encuentra en `backend/` (Node.js + Express + SQLite). Ejecutar `npm install` y `npm start` dentro de esa carpeta para levantar la API REST en `http://localhost:3001` y crear automáticamente la base de datos `backend/datos/sistema.sqlite` a partir de `schema.sql`.
+El backend está en el repositorio independiente `https://github.com/softwereitsolutionscba-stack/ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND.git` (Node.js + Express + SQLite). Ejecutar `npm install` y `npm start` en esa carpeta para levantar la API REST en `http://localhost:3001` y crear automáticamente la base de datos `datos/sistema.sqlite` a partir de `schema.sql`.

@@ -69,7 +69,7 @@
               <li><strong>Catálogo jerárquico compartido:</strong> <em>Tipo de equipo → Marcas → Modelos</em>, aplicado en <strong>Órdenes de Trabajo</strong> y <strong>Remitos de Compra-Venta</strong>. Los modelos de una marca no se mezclan con los de otro tipo de equipo (por ejemplo, Celular/Motorola y Notebook/Motorola conservan cada uno sus propios modelos). El catálogo se alimenta además de las órdenes y remitos ya guardados.</li>
               <li><strong>Remitos y Notas de Crédito:</strong> al elegir <em>IT Solutions - Softwere</em> como comprador, vendedor o destinatario, se cargan automáticamente los datos configurados en <strong>Configuración → Datos de IT Solutions - Softwere</strong>. El campo del importe se rotula <em>Valor de lo que se compra o vende</em> en remitos e <em>Valor</em> en notas de crédito.</li>
               <li><strong>Descarga del manual completo en PDF:</strong> desde esta pantalla podés descargar un PDF explicativo de todo el sistema.</li>
-              <li><strong>Backend y base de datos SQL:</strong> se incorporó un backend propio con API REST y base de datos SQLite en la carpeta <code>backend/</code>. No se utilizan servicios externos de nube.</li>
+              <li><strong>Backend y base de datos SQL:</strong> se creó un repositorio independiente <code>ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND</code> con API REST y base de datos SQLite. No se utilizan servicios externos de nube.</li>
             </ul>
           </div>
         </div>
@@ -812,9 +812,9 @@
       <!-- Backend SQL -->
       <section id="sec-backend" class="manual-section">
         <h2><span class="material-symbols-outlined section-num-icon">database</span>15. Backend y base de datos SQL</h2>
-        <p>El repositorio incluye un backend independiente en la carpeta <code>backend/</code>, construido con Node.js, Express y SQLite (SQL estándar), sin dependencias de servicios externos.</p>
+        <p>El backend es un proyecto independiente en su propio repositorio: <code>ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND</code>, construido con Node.js, Express y SQLite (SQL estándar), sin dependencias de servicios externos.</p>
         <h3>15.1 Puesta en marcha</h3>
-        <p>Ingresar a <code>backend/</code>, ejecutar <code>npm install</code> y luego <code>npm start</code>. Al iniciar se crea automáticamente la base de datos <code>backend/datos/sistema.sqlite</code> a partir de <code>schema.sql</code> y la API queda disponible en <code>http://localhost:3001</code>.</p>
+        <p>Clonar <code>https://github.com/softwereitsolutionscba-stack/ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND.git</code>, ejecutar <code>npm install</code> y luego <code>npm start</code>. Al iniciar se crea automáticamente la base de datos <code>datos/sistema.sqlite</code> a partir de <code>schema.sql</code> y la API queda disponible en <code>http://localhost:3001</code>.</p>
         <h3>15.2 Tablas y API</h3>
         <p>El esquema cubre usuarios, clientes y empresas, órdenes de trabajo e historial, presupuestos, técnicos, tercerizados, remitos, notas de crédito, avisos/reportes, notificaciones, horas de desarrollo, configuración y catálogo de tipos, marcas y modelos. La API REST expone operaciones de lectura, alta, edición y baja para cada recurso, con CORS habilitado para el frontend Angular.</p>
       </section>
