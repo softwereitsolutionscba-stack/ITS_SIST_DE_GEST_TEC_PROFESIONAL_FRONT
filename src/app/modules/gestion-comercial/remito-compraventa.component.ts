@@ -7,6 +7,7 @@ import { SelectModernoComponent, SelectModernoOption } from '../../shared/compon
 import { ClientesYEmpresasModule } from '../clientes-y-empresas/clientes-y-empresas.module';
 
 import { APP_EMPRESA, APP_ENCABEZADO_DOCUMENTO, APP_TELEFONO_CONTACTO } from '../../core/version';
+import { CatalogoEquiposService } from '../../core/services/catalogo-equipos.service';
 import { FirmaDigital, FirmaDigitalService } from '../../core/services/firma-digital.service';
 import { LogoEmpresaService } from '../../core/services/logo-empresa.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -112,6 +113,7 @@ export class RemitoCompraventaComponent implements OnInit {
     private tiposEquipoService: TiposEquipoService,
     private marcasService: MarcasService,
     private modelosService: ModelosService,
+    private catalogo: CatalogoEquiposService,
     private notasService: NotasCreditoService,
     private clientesService: ClientesYEmpresasService,
     private ordenesService: WorkOrderService,
@@ -339,8 +341,15 @@ export class RemitoCompraventaComponent implements OnInit {
 
   private cargarCatalogos(): void {
     this.tiposEquipo = this.tiposEquipoService.getAll();
-    this.marcas = this.marcasService.getAll();
-    this.modelos = this.modelosService.getAll();
+    this.sincronizarCatalogo();
+  }
+
+  /** Refresca marcas y modelos según el tipo y la marca actuales del remito. */
+  sincronizarCatalogo(): void {
+    const tipo = String(this.formulario?.tipoEquipo ?? '').trim();
+    const marca = String(this.formulario?.marca ?? '').trim();
+    this.marcas = this.catalogo.getMarcas(tipo);
+    this.modelos = this.catalogo.getModelos(tipo, marca);
   }
 
   cargar(): void {
@@ -493,6 +502,7 @@ export class RemitoCompraventaComponent implements OnInit {
     };
     this.mensaje = '';
     this.mensajeError = false;
+    this.sincronizarCatalogo();
   }
 
   editar(r: RemitoCompraventa): void {
@@ -519,6 +529,7 @@ export class RemitoCompraventaComponent implements OnInit {
     if (r.clienteId) {
       this.vinculoClienteComprador = this.clientesDisponibles.find(c => c.id === r.clienteId) ?? null;
     }
+    this.sincronizarCatalogo();
     this.imprimiendo = null;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -548,6 +559,13 @@ export class RemitoCompraventaComponent implements OnInit {
     if (f.monto != null && f.monto !== '' && (!Number.isFinite(monto) || monto < 0)) {
       this.error('Ingresá un importe válido.');
       return null;
+    }
+    const tipoEquipo = String(f.tipoEquipo ?? '').trim();
+    const marcaEquipo = String(f.marca ?? '').trim();
+    const modeloEquipo = String(f.modelo ?? '').trim();
+    if (tipoEquipo && marcaEquipo) {
+      this.catalogo.agregarMarca(tipoEquipo, marcaEquipo);
+      if (modeloEquipo) this.catalogo.agregarModelo(tipoEquipo, marcaEquipo, modeloEquipo);
     }
     const datos: Omit<RemitoCompraventa, 'id' | 'nro'> = {
       fecha: f.fecha || hoyISO(),
@@ -731,12 +749,27 @@ export class RemitoCompraventaComponent implements OnInit {
 
   seleccionarTipo(valor: string): void {
     this.formulario.tipoEquipo = valor;
+    const normalizada = this.catalogo.normalizarSeleccion(
+      valor,
+      this.formulario.marca,
+      this.formulario.modelo
+    );
+    this.formulario.marca = normalizada.marca;
+    this.formulario.modelo = normalizada.modelo;
+    this.sincronizarCatalogo();
     this.tipoBusqueda = '';
     this.tipoDropdownOpen = false;
   }
 
   seleccionarMarca(valor: string): void {
+    const normalizada = this.catalogo.normalizarSeleccion(
+      String(this.formulario?.tipoEquipo ?? ''),
+      valor,
+      this.formulario?.modelo
+    );
     this.formulario.marca = valor;
+    this.formulario.modelo = normalizada.modelo;
+    this.sincronizarCatalogo();
     this.marcaBusqueda = '';
     this.marcaDropdownOpen = false;
   }
@@ -757,15 +790,20 @@ export class RemitoCompraventaComponent implements OnInit {
   cargarNuevaMarca(): void {
     const valor = this.marcaNueva;
     if (!valor) return;
-    this.marcas = this.marcasService.agregar(valor);
+    this.catalogo.agregarMarca(String(this.formulario?.tipoEquipo ?? ''), valor);
     this.seleccionarMarca(valor);
   }
 
   cargarNuevoModelo(): void {
     const valor = this.modeloNuevo;
     if (!valor) return;
-    this.modelos = this.modelosService.agregar(valor);
+    this.catalogo.agregarModelo(
+      String(this.formulario?.tipoEquipo ?? ''),
+      String(this.formulario?.marca ?? ''),
+      valor
+    );
     this.seleccionarModelo(valor);
+    this.sincronizarCatalogo();
   }
 
   operacionLabel(r: RemitoCompraventa): string {

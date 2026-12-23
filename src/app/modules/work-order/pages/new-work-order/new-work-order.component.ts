@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DatosTercerizado, WorkOrder, WorkOrderService, HistorialEntry } from '../../work-order.service';
 import { MarcasService } from '../../marcas.service';
 import { ModelosService } from '../../modelos.service';
+import { CatalogoEquiposService } from '../../../../core/services/catalogo-equipos.service';
 import { TiposEquipoService } from '../../tipos-equipo.service';
 import { ConfiguracionPresupuestoService } from '../../configuracion-presupuesto.service';
 import { Cliente } from '../../../clientes-y-empresas/cliente.model';
@@ -336,7 +337,28 @@ export class NewWorkOrderComponent implements OnInit {
     return tipo === 'Celular' || tipo === 'Tablet';
   }
 
+  /** Refresca marcas y modelos según el tipo y la marca actualmente elegidos. */
+  sincronizarCatalogo(): void {
+    if (!this.form) { this.marcas = []; this.modelos = []; return; }
+    const tipo = String(this.f?.['tipoEquipo']?.value ?? '').trim();
+    const marca = String(this.f?.['marca']?.value ?? '').trim();
+    this.marcas = this.catalogo.getMarcas(tipo);
+    this.modelos = this.catalogo.getModelos(tipo, marca);
+  }
+
   onTipoEquipoChange(): void {
+    const tipo = String(this.form.get('tipoEquipo')?.value ?? '').trim();
+    // Al cambiar el tipo, se descartan la marca y el modelo que no correspondan.
+    const normalizada = this.catalogo.normalizarSeleccion(
+      tipo,
+      this.form.get('marca')?.value,
+      this.form.get('modelo')?.value
+    );
+    if (normalizada.marca !== (this.form.get('marca')?.value ?? '') ||
+        normalizada.modelo !== (this.form.get('modelo')?.value ?? '')) {
+      this.form.patchValue({ marca: normalizada.marca, modelo: normalizada.modelo });
+    }
+    this.sincronizarCatalogo();
     const bloqueoActual = this.form.get('tipoBloqueo')?.value;
     if (!this.tiposBloqueoDisponibles.includes(bloqueoActual)) {
       this.form.patchValue({ tipoBloqueo: 'Sin bloqueo', pin: '' });
@@ -472,26 +494,23 @@ export class NewWorkOrderComponent implements OnInit {
   }
 
   seleccionarMarca(marca: string): void {
-    this.form.patchValue({ marca });
+    const tipo = String(this.f['tipoEquipo']?.value ?? '').trim();
+    const normalizada = this.catalogo.normalizarSeleccion(tipo, marca, this.f['modelo']?.value);
+    this.form.patchValue({ marca, modelo: normalizada.modelo });
     this.marcaDropdownOpen = false;
-    const modelo = String(this.f['modelo']?.value ?? '').trim();
-    if (modelo) {
-      const asociados = this.modelosPorMarca[marca.toLocaleLowerCase('es')] ?? [];
-      if (!asociados.length || !asociados.some(m => m.toLocaleLowerCase('es') === modelo.toLocaleLowerCase('es'))) {
-        this.form.patchValue({ modelo: '' });
-      }
-    }
+    this.sincronizarCatalogo();
   }
 
   /** El texto escrito se carga al hacer clic, igual que «Cargar nuevo equipo». */
   cargarNuevaMarca(): void {
     const valor = this.marcaNueva;
     if (!valor) return;
+    const tipo = String(this.f['tipoEquipo']?.value ?? '').trim();
 
-    this.marcas = this.marcasService.agregar(valor);
-    this.form.patchValue({ marca: valor });
+    this.catalogo.agregarMarca(tipo, valor);
+    this.form.patchValue({ marca: valor, modelo: '' });
     this.marcaDropdownOpen = false;
-    this.cargarAsociacionesHistorial();
+    this.sincronizarCatalogo();
     this.showToast('success', `Marca "${valor}" cargada correctamente.`);
   }
 
@@ -502,13 +521,8 @@ export class NewWorkOrderComponent implements OnInit {
 
   get modelosFiltrados(): string[] {
     const busqueda = this.modeloBuscado.toLocaleLowerCase('es');
-    // Si hay una marca elegida con modelos históricos, esos van primero.
-    const asociados = this.modelosDeLaMarcaActual;
-    const base = asociados.length
-      ? Array.from(new Set([...asociados, ...this.modelos]))
-      : this.modelos;
-    if (!busqueda) return base;
-    return base.filter(m => m.toLocaleLowerCase('es').includes(busqueda));
+    if (!busqueda) return this.modelos;
+    return this.modelos.filter(m => m.toLocaleLowerCase('es').includes(busqueda));
   }
 
   /** Aparece siempre que el modelo escrito no esté registrado. */
@@ -527,43 +541,29 @@ export class NewWorkOrderComponent implements OnInit {
   onModeloInput(event: Event): void {
     const texto = (event.target as HTMLInputElement).value.trim();
     if (texto.length < 2) return;
-    const exacto = this.modelos.find(m => m.toLocaleLowerCase('es') === texto.toLocaleLowerCase('es'));
-    if (exacto) {
-      this.asignarMarcaPorModelo(exacto);
-      return;
-    }
     const coincidencias = this.modelos.filter(m =>
       m.toLocaleLowerCase('es').includes(texto.toLocaleLowerCase('es')));
     if (coincidencias.length === 1) {
       this.form.patchValue({ modelo: coincidencias[0] });
-      this.asignarMarcaPorModelo(coincidencias[0]);
       this.modeloDropdownOpen = true;
-    }
-  }
-
-  private asignarMarcaPorModelo(modelo: string): void {
-    const marcaHistorial = this.marcaPorModelo[modelo.toLocaleLowerCase('es')];
-    const marcaActual = String(this.f['marca']?.value ?? '').trim();
-    if (marcaHistorial && (!marcaActual || marcaActual.toLocaleLowerCase('es') !== marcaHistorial.toLocaleLowerCase('es'))) {
-      this.form.patchValue({ marca: marcaHistorial });
     }
   }
 
   seleccionarModelo(modelo: string): void {
     this.form.patchValue({ modelo });
-    this.asignarMarcaPorModelo(modelo);
     this.modeloDropdownOpen = false;
   }
 
   cargarNuevoModelo(): void {
     const valor = this.modeloNuevo;
     if (!valor) return;
+    const tipo = String(this.f['tipoEquipo']?.value ?? '').trim();
+    const marca = String(this.f['marca']?.value ?? '').trim();
 
-    this.modelos = this.modelosService.agregar(valor);
+    this.catalogo.agregarModelo(tipo, marca, valor);
     this.form.patchValue({ modelo: valor });
-    this.asignarMarcaPorModelo(valor);
     this.modeloDropdownOpen = false;
-    this.cargarAsociacionesHistorial();
+    this.sincronizarCatalogo();
     this.showToast('success', `Modelo "${valor}" cargado correctamente.`);
   }
 
@@ -1106,6 +1106,7 @@ export class NewWorkOrderComponent implements OnInit {
     private configuracionRecepcionService: ConfiguracionRecepcionService,
     private marcasService: MarcasService,
     private modelosService: ModelosService,
+    private catalogo: CatalogoEquiposService,
     private tiposEquipoService: TiposEquipoService,
     private configuracionPresupuestoService: ConfiguracionPresupuestoService,
     private router: Router,
@@ -1115,10 +1116,7 @@ export class NewWorkOrderComponent implements OnInit {
 
   ngOnInit(): void {
     this.fechaHoy = new Date().toLocaleDateString('es-AR');
-    this.marcas = this.marcasService.getAll();
-    this.modelos = this.modelosService.getAll();
     this.tiposEquipo = this.tiposEquipoService.getAll();
-    this.cargarAsociacionesHistorial();
     const configPresupuesto = this.configuracionPresupuestoService.get();
     this.diasPresupuesto = configPresupuesto.dias;
     this.diasPresupuestoPorDefecto = configPresupuesto.diasPorDefecto;
@@ -1244,6 +1242,7 @@ export class NewWorkOrderComponent implements OnInit {
 
     this.cobrarPresupuestoHabilitado = this.f['politicaPresupuesto']?.value !== 'noCobrar';
     this.sincronizarCobrarPresupuesto();
+    this.sincronizarCatalogo();
     this.costoEstimadoAnterior = this.sinCostoPresupuestoPorDefecto
       ? null
       : this.costoPresupuestoPorDefecto;
@@ -1310,6 +1309,7 @@ export class NewWorkOrderComponent implements OnInit {
     });
     this.cobrarPresupuestoHabilitado = this.f['politicaPresupuesto']?.value !== 'noCobrar';
     this.sincronizarCobrarPresupuesto();
+    this.sincronizarCatalogo();
     this.estadoActual = orden.estado;
     this.estadoGuardado = orden.estado;
     this.costoEstimadoAnterior = orden.sinCostoPresupuesto
@@ -1675,12 +1675,14 @@ export class NewWorkOrderComponent implements OnInit {
       return;
     }
 
+    const tipoActual = String(fv.tipoEquipo === 'Otro' ? fv.tipoEquipoOtro : fv.tipoEquipo ?? '').trim();
     if (this.marcaBuscada) {
-      this.marcas = this.marcasService.agregar(this.marcaBuscada);
+      this.catalogo.agregarMarca(tipoActual, this.marcaBuscada);
     }
     if (this.modeloBuscado) {
-      this.modelos = this.modelosService.agregar(this.modeloBuscado);
+      this.catalogo.agregarModelo(tipoActual, this.marcaBuscada, this.modeloBuscado);
     }
+    this.sincronizarCatalogo();
 
     const historialActualizado = this.modoEdicion
       ? [...this.ordenHistorial]
