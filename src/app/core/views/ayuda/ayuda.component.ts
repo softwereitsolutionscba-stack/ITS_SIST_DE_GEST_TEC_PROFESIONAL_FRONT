@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { descargarPdfManual } from '../../utils/manual-pdf.util';
 
 import {
   APP_MANUAL_SUBTITULO,
@@ -27,6 +28,7 @@ export class AyudaComponent {
   public readonly pieSistema = APP_PIE;
 
   activeSection = 'sec-intro';
+  generandoPdf = false;
 
   toc: TocItem[] = [
     { id: 'sec-novedades',  label: 'Novedades' },
@@ -65,6 +67,8 @@ export class AyudaComponent {
     },
     { id: 'sec-horas',      label: '12. Registro de horas de desarrollo' },
     { id: 'sec-avisos-reportes', label: '13. mesa de ayuda soporte' },
+    { id: 'sec-remitos',    label: '14. Remitos de compra-venta y notas de crédito' },
+    { id: 'sec-backend',    label: '15. Backend y base de datos SQL' },
     { id: 'sec-contacto',   label: 'Contacto' },
   ];
 
@@ -73,6 +77,23 @@ export class AyudaComponent {
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  /** Descarga un PDF con absolutamente todo el contenido del manual. */
+  async descargarManualPdf(): Promise<void> {
+    const contenedor = document.querySelector('.ayuda-content') as HTMLElement | null;
+    if (!contenedor || this.generandoPdf) return;
+    this.generandoPdf = true;
+    try {
+      await descargarPdfManual(
+        contenedor,
+        this.nombreVersionado,
+        this.manualSubtitulo,
+        `V ${this.appVersion}`
+      );
+    } finally {
+      this.generandoPdf = false;
     }
   }
 }

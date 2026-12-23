@@ -6,6 +6,10 @@
       <p class="page-subtitle">{{ manualSubtitulo }}</p>
     </div>
     <div class="page-actions">
+      <button type="button" class="btn-solid btn-solid--green" (click)="descargarManualPdf()" [disabled]="generandoPdf">
+        <span class="material-symbols-outlined">picture_as_pdf</span>
+        {{ generandoPdf ? 'Generando PDF...' : 'Descargar manual completo (PDF)' }}
+      </button>
       <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
         <span class="material-symbols-outlined">arrow_back</span>
         Volver al inicio
@@ -46,6 +50,29 @@
       <!-- Novedades -->
       <section id="sec-novedades" class="manual-section">
         <h2><span class="material-symbols-outlined section-num-icon">new_releases</span>Novedades y actualizaciones</h2>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">check_circle</span></div>
+          <div class="callout__body">
+            <strong>21–22/12/2026 — Actualización integral del sistema y backend SQL</strong>
+            <ul>
+              <li><strong>Mayúsculas automáticas en todo el sistema:</strong> todos los campos a completar dentro del sistema se escriben en mayúsculas por defecto. Quedan excluidos el <strong>login</strong>, las <strong>contraseñas</strong> y los <strong>emails</strong> (para no romper la validación ni las credenciales).</li>
+              <li><strong>Nombres y apellidos separados al crear un cliente:</strong> al escribir un nombre en el buscador y pulsar <em>Crear nuevo cliente</em>, los nombres se colocan en <strong>Nombre</strong> y los apellidos en <strong>Apellido</strong> (1 o 2 de cada uno). También podés separarlos explícitamente con coma: <code>JUAN CARLOS, PEREZ GOMEZ</code>.</li>
+              <li><strong>Botones de cliente prolijos:</strong> <em>Seleccionar cliente registrado</em>, <em>Crear nuevo cliente</em> y <em>Crear nueva empresa</em> aparecen solo cuando se necesitan.</li>
+              <li><strong>Accesorios sin rótulos punteados:</strong> se retiró la vista previa de rótulos del formulario; los accesorios cargados se acomodan automáticamente uno por línea con los datos del cliente y la orden entre paréntesis. En el comprobante impreso ya no llevan línea punteada, en ninguna de las dos copias.</li>
+              <li><strong>Domicilio completo:</strong> el campo ahora se rotula <em>Domicilio, Localidad, Provincia</em> en órdenes y en el alta de clientes.</li>
+              <li><strong>Encabezado de costos:</strong> se retiró el título fijo «Presupuesto»; ahora el encabezado ofrece directamente las opciones <strong>Presupuesto</strong> o <strong>Carga directa</strong>, válidas también para órdenes urgentes.</li>
+              <li><strong>Cálculo unificado de importes:</strong> <em>Total a pagar</em> = monto inicial de toda reparación (solo si el check está habilitado) + costo o valor del presupuesto − seña recibida, más el porcentaje de recargo si la reparación es <strong>Urgente</strong>. El valor del presupuesto se descuenta cuando se acepta/consolida la reparación y la política así lo indica. Todos los importes quedan <strong>asentados en la orden</strong> y se reflejan en el comprobante.</li>
+              <li><strong>Check de cobro del presupuesto:</strong> habilitá o no la elección de «¿SE COBRA EL PRESUPUESTO?» según corresponda.</li>
+              <li><strong>Punto de Urgente en rojo:</strong> el indicador de prioridad <em>Urgente</em> ahora es rojo en el selector y en el desplegable.</li>
+              <li><strong>Comprobante impreso:</strong> <em>presupuesto:</em> en negrita negra y minúscula, y <em>Saldo a abonar en caso de aceptar dicha reparación (se resta el valor del presupuesto)</em> mostrando el importe resultante.</li>
+              <li><strong>Catálogo jerárquico compartido:</strong> <em>Tipo de equipo → Marcas → Modelos</em>, aplicado en <strong>Órdenes de Trabajo</strong> y <strong>Remitos de Compra-Venta</strong>. Los modelos de una marca no se mezclan con los de otro tipo de equipo (por ejemplo, Celular/Motorola y Notebook/Motorola conservan cada uno sus propios modelos). El catálogo se alimenta además de las órdenes y remitos ya guardados.</li>
+              <li><strong>Remitos y Notas de Crédito:</strong> al elegir <em>IT Solutions - Softwere</em> como comprador, vendedor o destinatario, se cargan automáticamente los datos configurados en <strong>Configuración → Datos de IT Solutions - Softwere</strong>. El campo del importe se rotula <em>Valor de lo que se compra o vende</em> en remitos e <em>Valor</em> en notas de crédito.</li>
+              <li><strong>Descarga del manual completo en PDF:</strong> desde esta pantalla podés descargar un PDF explicativo de todo el sistema.</li>
+              <li><strong>Backend y base de datos SQL:</strong> se incorporó un backend propio con API REST y base de datos SQLite en la carpeta <code>backend/</code>. No se utilizan servicios externos de nube.</li>
+            </ul>
+          </div>
+        </div>
 
         <div class="callout callout--tip">
           <div class="callout__icon"><span class="material-symbols-outlined">tips_and_updates</span></div>
@@ -768,8 +795,28 @@
         <h3>13.6 WhatsApp y tema visual</h3>
         <p>El módulo guarda la configuración prevista de WhatsApp Business API o un proveedor compatible, pero el <strong>envío automático está deshabilitado</strong> porque requiere credenciales configuradas de forma segura en el servidor. Para comunicarse con quien desarrolló el sistema, el alta de avisos/reportes tiene el botón <strong>Guardar y enviar</strong>: guarda la comunicación en el historial y abre WhatsApp con un mensaje preparado para <strong>Soporte Técnico IT Solutions - Softwere</strong> (incluye empresa, usuario, tipo, número, día, fecha, hora, prioridad y área de soporte como origen y destino). La persona confirma el envío dentro de WhatsApp; el sistema no envía mensajes por sí solo ni simula una integración real. Los avisos/reportes oficiales siempre quedan almacenados en el sistema. El módulo conserva su diseño claro habitual: ya no cuenta con modo oscuro.</p>
 
-        <h3>13.7 Persistencia y preparación futura</h3>
-        <p>En esta versión los datos se guardan en el almacenamiento local del navegador, igual que el resto del sistema. Los servicios están concentrados para poder migrar a Firebase/Firestore más adelante sin cambiar los formularios ni el seguimiento. La documentación técnica detalla las colecciones y reglas previstas; no se realizó ningún despliegue ni configuración de Firebase.</p>
+        <h3>13.7 Persistencia y backend SQL</h3>
+        <p>El sistema cuenta con un backend propio con base de datos SQL (SQLite) en la carpeta <code>backend/</code>, con esquema de tablas y API REST para órdenes de trabajo, presupuestos, clientes, técnicos, remitos, notas de crédito, usuarios, configuración, avisos/reportes y catálogos. La aplicación también conserva el almacenamiento local del navegador para uso sin conexión. No se utiliza ningún servicio externo de nube.</p>
+      </section>
+
+      <!-- Remitos y notas de crédito -->
+      <section id="sec-remitos" class="manual-section">
+        <h2><span class="material-symbols-outlined section-num-icon">receipt_long</span>14. Remitos de compra-venta y notas de crédito</h2>
+        <p>Desde <strong>Remitos</strong> se emiten remitos de compra o venta de equipos y notas de crédito. Cada remito registra operación (compra/venta), fecha, comprador, vendedor, equipo (tipo, marca, modelo, serie/IMEI), <strong>Valor de lo que se compra o vende</strong>, detalle, políticas de compra-venta y firmas. Las notas de crédito registran fecha, emisor, cliente o empresa, para, teléfono, concepto, <strong>Valor</strong> y validez hasta.</p>
+        <h3>14.1 IT Solutions como comprador o vendedor</h3>
+        <p>En <strong>Configuración → Datos de IT Solutions - Softwere para remitos y notas de crédito</strong> se cargan razón social, CUIT, contacto, teléfono, email y domicilio de la empresa. Al elegir <strong>IT Solutions - Softwere</strong> en el selector de comprador, vendedor o destinatario de la nota, todos esos datos se completan automáticamente y quedan asentados en el documento.</p>
+        <h3>14.2 Catálogo de equipos</h3>
+        <p>Los tipos de equipo, marcas y modelos se organizan jerárquicamente por <strong>Tipo → Marca → Modelo</strong> y se comparten con Órdenes de Trabajo. Los modelos de una marca nunca se mezclan con los de otro tipo de equipo.</p>
+      </section>
+
+      <!-- Backend SQL -->
+      <section id="sec-backend" class="manual-section">
+        <h2><span class="material-symbols-outlined section-num-icon">database</span>15. Backend y base de datos SQL</h2>
+        <p>El repositorio incluye un backend independiente en la carpeta <code>backend/</code>, construido con Node.js, Express y SQLite (SQL estándar), sin dependencias de servicios externos.</p>
+        <h3>15.1 Puesta en marcha</h3>
+        <p>Ingresar a <code>backend/</code>, ejecutar <code>npm install</code> y luego <code>npm start</code>. Al iniciar se crea automáticamente la base de datos <code>backend/datos/sistema.sqlite</code> a partir de <code>schema.sql</code> y la API queda disponible en <code>http://localhost:3001</code>.</p>
+        <h3>15.2 Tablas y API</h3>
+        <p>El esquema cubre usuarios, clientes y empresas, órdenes de trabajo e historial, presupuestos, técnicos, tercerizados, remitos, notas de crédito, avisos/reportes, notificaciones, horas de desarrollo, configuración y catálogo de tipos, marcas y modelos. La API REST expone operaciones de lectura, alta, edición y baja para cada recurso, con CORS habilitado para el frontend Angular.</p>
       </section>
 
       <!-- Contacto -->
