@@ -793,13 +793,7 @@ $nav-width: 280px;
 }
 
 .cc__valor-presupuesto {
-  margin-top: 2px;
-  padding: 4px 7px;
-  border: 1px solid #d7e7e2;
-  border-radius: 5px;
-  background: #f7fbfa;
-
-  .cc__lbl { color: $primary; }
+  .cc__lbl { color: $primary; text-transform: lowercase; font-weight: 700; }
   .cc__val { font-weight: 600; }
 }
 

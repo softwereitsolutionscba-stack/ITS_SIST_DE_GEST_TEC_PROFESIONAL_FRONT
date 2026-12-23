@@ -125,7 +125,7 @@ export class PrintOrderComponent implements OnInit {
   get valorPresupuestoTexto(): string {
     const monto = this.valorPresupuestoMonto;
     if (monto == null) return 'NO SE COBRA PRESUPUESTO';
-    return `$ ${this.formatearImporte(monto)} (el mismo se descuenta en caso de aceptar la reparación)`;
+    return `$ ${this.formatearImporte(monto)} (el mismo se descuenta al consolidar la reparación)`;
   }
 
   /** Importe a descontar del costo final cuando la reparación ya está realizada. */
@@ -217,12 +217,18 @@ export class PrintOrderComponent implements OnInit {
   }
 
   get totalFinal(): number {
+    const montoTotal = Number(this.orden?.montoTotal);
+    if (Number.isFinite(montoTotal) && montoTotal > 0) return montoTotal;
+    const calculado = Number(this.orden?.costoTotalCalculado);
+    if (Number.isFinite(calculado) && calculado > 0) return calculado;
     const guardado = Number(this.orden?.totalFinal);
     if (Number.isFinite(guardado)) return guardado;
     return Number(this.orden?.costoEstimado ?? this.precioBase ?? 0) + (this.orden?.urgente ? this.recargoUrgencia : 0);
   }
 
   get saldoPagarDirecto(): number {
+    const saldoGuardado = Number(this.orden?.saldoPagar);
+    if (Number.isFinite(saldoGuardado) && saldoGuardado > 0) return saldoGuardado;
     return calcularSaldo(this.totalFinal, this.orden?.sena);
   }
 

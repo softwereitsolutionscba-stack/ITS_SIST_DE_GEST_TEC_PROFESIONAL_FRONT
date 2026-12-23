@@ -363,7 +363,7 @@
             <span class="cc__val">{{ orden.fechaEntrega }}</span>
           </div>
           <div class="cc__row cc__row--full cc__valor-presupuesto">
-            <span class="cc__lbl">VALOR DEL PRESUPUESTO:</span>
+            <span class="cc__lbl">presupuesto:</span>
             <span class="cc__val">{{ valorPresupuestoTexto }}</span>
           </div>
           <div class="cc__row cc__row--full">
@@ -381,7 +381,7 @@
             <span class="cc__lbl">Seña:</span>
             <span class="cc__val">$ {{ formatearImporte(orden.sena) }}</span>
           </div>
-          <div class="cc__row" *ngIf="orden.costoEstimado != null">
+          <div class="cc__row">
             <span class="cc__lbl">Saldo a abonar:</span>
             <span class="cc__val">$ {{ formatearImporte(saldoPagarDirecto) }}</span>
           </div>
