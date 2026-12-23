@@ -83,7 +83,7 @@
             </button>
           </div>
           <label class="rc-empresa-label">Vincular comprador registrado
-            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaCompradorId"
+            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaCompradorId" name="empresaCompradorId"
               header="Clientes y empresas registradas" icon="person"
               placeholder="— Seleccionar comprador —" [searchPlaceholder]="'Buscar cliente o empresa...'"
               (ngModelChange)="onEmpresaCompradorChange()"></app-select-moderno>
@@ -166,7 +166,7 @@
             </button>
           </div>
           <label class="rc-empresa-label">Vincular vendedor registrado
-            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaVendedorId"
+            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaVendedorId" name="empresaVendedorId"
               header="Clientes y empresas registradas" icon="business"
               placeholder="— Seleccionar vendedor —" [searchPlaceholder]="'Buscar cliente o empresa...'"
               (ngModelChange)="onEmpresaVendedorChange()"></app-select-moderno>
@@ -272,7 +272,7 @@
 
         <label>N° de serie / IMEI<input type="text" [(ngModel)]="formulario.serieImei" name="serieImei" /></label>
         <div class="field">
-          <label>Importe</label>
+          <label>Valor de lo que se compra o vende</label>
           <div class="input-prefix">
             <span class="prefix">$</span>
             <input type="text" inputmode="numeric"
@@ -307,7 +307,7 @@
     <h2>Remitos emitidos</h2>
     <table *ngIf="remitos.length; else vacio">
       <thead><tr>
-        <th>#</th><th>Fecha</th><th>Operación</th><th>Comprador</th><th>DNI</th><th>Teléfono</th><th>Email</th><th>Domicilio</th><th>Equipo</th><th>Serie / IMEI</th><th>Importe</th><th>Acciones</th>
+        <th>#</th><th>Fecha</th><th>Operación</th><th>Comprador</th><th>DNI</th><th>Teléfono</th><th>Email</th><th>Domicilio</th><th>Equipo</th><th>Serie / IMEI</th><th>Valor</th><th>Acciones</th>
       </tr></thead>
       <tbody>
         <tr *ngFor="let r of remitos">
@@ -405,7 +405,7 @@
           <app-fecha-entrega-picker [value]="notaFormulario.fecha" (valueChange)="notaFormulario.fecha = $event"></app-fecha-entrega-picker>
           <label>Quien realiza<input type="text" [ngModel]="'IT Solutions Software'" name="ncEmisor" readonly /></label>
           <label class="rc-empresa-label">Cliente o empresa de la nota
-            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaNotaId"
+            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaNotaId" name="empresaNotaId"
               header="Clientes y empresas registradas" placeholder="— Elegir cliente o empresa —"
               (ngModelChange)="onEmpresaNotaChange()"></app-select-moderno>
           </label>
@@ -515,7 +515,7 @@
       <div><span>Tipo:</span><strong>{{ imprimiendo.tipoEquipo || '—' }}</strong></div>
       <div><span>Marca / Modelo:</span><strong>{{ imprimiendo.marca || '—' }} {{ imprimiendo.modelo || '' }}</strong></div>
       <div><span>N° de serie / IMEI:</span><strong>{{ imprimiendo.serieImei || '—' }}</strong></div>
-      <div><span>Importe:</span><strong>{{ formatearPesos(imprimiendo.monto) }}</strong></div>
+      <div><span>Valor:</span><strong>{{ formatearPesos(imprimiendo.monto) }}</strong></div>
       <div class="rc-full"><span>Detalle:</span><strong>{{ imprimiendo.detalle || '—' }}</strong></div>
     </div>
   </section>

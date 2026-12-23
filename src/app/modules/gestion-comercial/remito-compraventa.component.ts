@@ -98,7 +98,7 @@ export class RemitoCompraventaComponent implements OnInit {
     return [
       { value: '', label: '— Elegir empresa —', icon: 'business' },
       ...empresas,
-      { value: 'it', label: 'IT Solutions - Softwere', icon: 'business' },
+      { value: 'it', label: this.config.get().empresa.razonSocial || 'IT Solutions - Softwere', icon: 'business' },
       ...clientes
     ];
   }
