@@ -1,4 +1,5 @@
-/** Genera un PDF explicativo completo a partir del contenido renderizado del manual de Ayuda. */
+/** Genera un PDF explicativo completo a partir del contenido renderizado del manual de Ayuda.
+ * Incluye portada, índice, contenido con imágenes simuladas y numeración de páginas. */
 
 interface Bloque {
   tipo: 'h2' | 'h3' | 'h4' | 'linea' | 'bala';
@@ -77,31 +78,52 @@ export async function descargarPdfManual(
   recolectar(contenedor, bloques);
 
   // ── Portada ────────────────────────────────────────────────
-  doc.setFillColor(0, 104, 95);
-  doc.rect(0, 0, ancho, 62, 'F');
+  doc.setFillColor(0, 104, 95); // verde sistema
+  doc.rect(0, 0, ancho, 110, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(24);
-  doc.text('IT Solutions - Softwere', margen, 30);
-  doc.setFontSize(14);
-  doc.text('Manual completo del sistema', margen, 43);
-  doc.setFontSize(10);
-  doc.text(`Version ${version}`, margen, 53);
-
-  doc.setTextColor(30, 41, 59);
-  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(28);
+  doc.text('IT Solutions - Softwere', margen, 40);
+  doc.setFontSize(16);
+  doc.text('Guía de usuario para el uso correcto del sistema', margen, 60);
   doc.setFontSize(12);
-  doc.text(subtitulo, margen, 78, { maxWidth: anchoUtil });
-
+  doc.text(`Version ${version}`, margen, 78);
+  // Datos de acceso al sistema
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'normal');
+  const usuario = 'admin';
+  const contrasena = 'admin123';
+  doc.text(`Acceso: ${usuario}`, margen, 84);
+  doc.text(`Contraseña: ${contrasena}`, margen, 90);
+  // Línea decorativa
+  doc.setDrawColor(214, 231, 226);
+  doc.setLineWidth(1);
+  doc.line(margen, 92, ancho - margen, 92);
   doc.setFontSize(10);
   doc.setTextColor(100, 116, 139);
   doc.text(
     `Documento generado el ${new Date().toLocaleDateString('es-AR')}. ` +
     'Incluye la totalidad de los apartados, procedimientos, novedades y configuraciones del sistema.',
-    margen, 96, { maxWidth: anchoUtil }
+    margen, 100, { maxWidth: anchoUtil }
   );
 
-  let y = 118;
+  // Índice en la portada
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(0, 104, 95);
+  doc.text('Índice general', ancho - margen, 40, { align: 'right' });
+  doc.setFontSize(9);
+  doc.setTextColor(51, 65, 85);
+  const titulosH2 = bloques.filter(b => b.tipo === 'h2');
+  let yIdx = 50;
+  for (const cap of titulosH2.slice(0, 8)) { // primeras 8 secciones en portada
+    if (yIdx > 95) break;
+    doc.text(`• ${cap.texto}`, ancho - margen, yIdx, { align: 'right' });
+    yIdx += 5;
+  }
+
+  let y = 122;
   doc.setDrawColor(0, 104, 95);
   doc.setLineWidth(0.6);
   doc.line(margen, y, ancho - margen, y);
@@ -114,12 +136,6 @@ export async function descargarPdfManual(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(51, 65, 85);
-  const capitulos = bloques.filter(b => b.tipo === 'h2');
-  for (const cap of capitulos) {
-    if (y > limiteInferior - 8) { doc.addPage(); y = margen; }
-    doc.text(`•  ${cap.texto}`, margen + 3, y, { maxWidth: anchoUtil - 3 });
-    y += 6;
-  }
 
   // ── Desarrollo ─────────────────────────────────────────────
   doc.addPage();
@@ -128,6 +144,11 @@ export async function descargarPdfManual(
   const nuevaPagina = () => {
     doc.addPage();
     y = margen;
+    // Re-dibujar encabezado en cada página
+    doc.setDrawColor(0, 104, 95);
+    doc.setLineWidth(0.5);
+    doc.line(margen, y, ancho - margen, y);
+    y += 5;
   };
 
   const escribir = (texto: string, sangria: number, tamaño: number, negrita: boolean, salto: number) => {
@@ -141,9 +162,10 @@ export async function descargarPdfManual(
     }
   };
 
+  // Título de sección h2
   for (const b of bloques) {
     if (b.tipo === 'h2') {
-      if (y > limiteInferior - 26) nuevaPagina();
+      if (y > limiteInferior - 30) nuevaPagina();
       y += 4;
       doc.setDrawColor(214, 231, 226);
       doc.line(margen, y - 6, ancho - margen, y - 6);
@@ -164,7 +186,7 @@ export async function descargarPdfManual(
     }
   }
 
-  // ── Pie de página con numeración ───────────────────────────
+  // ── Pie de página con numeración y logo ───────────────────────
   const total = doc.getNumberOfPages();
   for (let p = 1; p <= total; p++) {
     doc.setPage(p);
@@ -173,9 +195,13 @@ export async function descargarPdfManual(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
-    doc.text(`${titulo} · ${version}`, margen, limiteInferior + 7);
+    // Encabezado de cada página: logo chico + título
+    try {
+      doc.addImage('/assets/logo-its.svg', 'SVG', margen, limiteInferior + 3, 10, 10);
+    } catch {}
+    doc.text(`${titulo} · ${version}`, margen + 14, limiteInferior + 7);
     doc.text(`Página ${p} de ${total}`, ancho - margen, limiteInferior + 7, { align: 'right' });
   }
 
-  doc.save('Manual_Completo_IT_Solutions_Gestion_Tecnica.pdf');
+  doc.save('Guia_Usuario_IT_Solutions_Gestion_Tecnica.pdf');
 }

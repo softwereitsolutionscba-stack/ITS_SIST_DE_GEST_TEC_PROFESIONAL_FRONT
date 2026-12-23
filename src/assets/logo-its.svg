@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="IT Solutions Favicon">
+  <!-- círculo gris sidebar CoreUI #6c7573 -->
+  <circle cx="64" cy="64" r="58" fill="#6c7573"/>
+  <!-- "IT" en verde sistema #34a853, negrita, centrado superior -->
+  <text x="64" y="52" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#34a853" text-anchor="middle">IT</text>
+  <!-- "S" en blanco puro #ffffff, negrita, centrado inferior -->
+  <text x="64" y="92" font-family="Georgia, serif" font-size="48" font-weight="bold" fill="#ffffff" text-anchor="middle">S</text>
+</svg>
