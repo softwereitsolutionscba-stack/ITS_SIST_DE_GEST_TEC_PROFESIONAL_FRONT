@@ -1,0 +1,550 @@
+<div class="rc-page no-print">
+  <div class="rc-head">
+    <div>
+      <h1><span class="material-symbols-outlined">swap_horiz</span> Remito de compra-venta de equipos</h1>
+      <p>Datos generales del comprador, del equipo y de {{ empresa }}.</p>
+    </div>
+    <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+      <span class="material-symbols-outlined">arrow_back</span>
+      Volver al inicio
+    </button>
+  </div>
+
+  <div class="rc-documento">
+    <button type="button" class="rc-documento__tab" [class.active]="documento === 'remito'" (click)="cambiarDocumento('remito')">
+      <span class="material-symbols-outlined">swap_horiz</span> Remito de compra-venta
+    </button>
+    <button type="button" class="rc-documento__tab" [class.active]="documento === 'notaCredito'" (click)="cambiarDocumento('notaCredito')">
+      <span class="material-symbols-outlined">receipt_long</span> Nota de crédito
+    </button>
+  </div>
+
+  <p class="rc-mensaje" *ngIf="mensaje" [class.rc-mensaje--error]="mensajeError">{{ mensaje }}</p>
+
+  <ng-container *ngIf="documento === 'remito'">
+  <form class="rc-form" (ngSubmit)="guardar()" *ngIf="!imprimiendo">
+    <fieldset>
+      <legend><span class="material-symbols-outlined">swap_horiz</span> Quién compra / quién vende</legend>
+      <div class="rc-operacion">
+        <label><input type="radio" [(ngModel)]="formulario.operacion" name="operacion" value="venta" (change)="onOperacionChange()" /> Venta (IT Solutions Software vende)</label>
+        <label><input type="radio" [(ngModel)]="formulario.operacion" name="operacion" value="compra" (change)="onOperacionChange()" /> Compra (IT Solutions Software compra)</label>
+      </div>
+
+      <div class="rc-partes">
+        <section class="rc-parte">
+          <h3><span class="material-symbols-outlined">shopping_cart</span> Comprador</h3>
+          <div class="rc-vincular rc-vincular--inline">
+            <div class="rc-vincular__acciones">
+              <button type="button" class="rc-btn rc-btn--verde" (click)="abrirVinculo('comprador', 'cliente')">
+                <span class="material-symbols-outlined">person</span> Cliente / Empresa registrada
+              </button>
+              <button type="button" class="rc-btn rc-btn--verde" (click)="abrirVinculo('comprador', 'orden')">
+                <span class="material-symbols-outlined">receipt_long</span> Cliente de una orden de trabajo
+              </button>
+              <button type="button" class="rc-btn rc-btn--ghost rc-btn--unlink" *ngIf="vinculoActivoEn('comprador')" (click)="desvincularCliente('comprador')">
+                <span class="material-symbols-outlined">link_off</span> Desvincular
+              </button>
+            </div>
+            <div class="rc-vincular__card" *ngIf="vinculoActivoEn('comprador')">
+              <span class="material-symbols-outlined">check_circle</span>
+              <span><strong>{{ vinculoEtiquetaEn('comprador') }}</strong></span>
+            </div>
+            <div class="rc-vincular__panel" *ngIf="vinculoDestino === 'comprador' && vinculoModo">
+              <input type="text" [(ngModel)]="vinculoBusqueda" name="vinculoBusquedaComprador"
+                [placeholder]="vinculoModo === 'cliente' ? 'Buscar por nombre, empresa, DNI, CUIT, teléfono o ID...' : 'Buscar por cliente, teléfono, DNI o N° de orden...'" />
+              <ng-container *ngIf="vinculoModo === 'cliente'">
+                <button type="button" class="marca-option" *ngFor="let c of clientesFiltrados" (click)="seleccionarClienteVinculado(c)">
+                  <span class="material-symbols-outlined marca-option__icon">{{ c.tipo === 'empresa' ? 'business' : 'person' }}</span>
+                  <span class="rc-vincular__opcion">
+                    <strong>{{ c.tipo === 'empresa' ? (c.razonSocial || c.nombre) : c.nombre }}</strong>
+                    <small>{{ c.tipo === 'empresa' ? ('CUIT ' + (c.cuit || '-')) : ('DNI ' + ($any(c).dni || '-')) }} · {{ c.telefono || 'Sin teléfono' }}</small>
+                  </span>
+                </button>
+              </ng-container>
+              <ng-container *ngIf="vinculoModo === 'orden'">
+                <button type="button" class="marca-option" *ngFor="let o of ordenesFiltradas" (click)="seleccionarOrdenVinculada(o)">
+                  <span class="material-symbols-outlined marca-option__icon">receipt_long</span>
+                  <span class="rc-vincular__opcion">
+                    <strong>{{ o.nombre }}{{ o.apellido ? ' ' + o.apellido : '' }}</strong>
+                    <small>Orden #{{ o.nro }} · {{ o.telefono || 'Sin teléfono' }}</small>
+                  </span>
+                </button>
+              </ng-container>
+              <button type="button" class="rc-vincular__cerrar" (click)="cerrarVinculo()">Cerrar</button>
+            </div>
+          </div>
+          <h4 class="rc-vincular__subtitulo"><span class="material-symbols-outlined">person_add</span> Nuevo cliente o empresa</h4>
+          <div class="rc-nuevo">
+            <button type="button" class="rc-btn rc-btn--verde" (click)="crearEntidad('comprador', 'cliente')">
+              <span class="material-symbols-outlined">person_add</span> Nuevo cliente
+            </button>
+            <button type="button" class="rc-btn rc-btn--verde" (click)="crearEntidad('comprador', 'empresa')">
+              <span class="material-symbols-outlined">business</span> Nueva empresa
+            </button>
+          </div>
+          <label class="rc-empresa-label">Vincular comprador registrado
+            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaCompradorId" name="empresaCompradorId"
+              header="Clientes y empresas registradas" icon="person"
+              placeholder="— Seleccionar comprador —" [searchPlaceholder]="'Buscar cliente o empresa...'"
+              (ngModelChange)="onEmpresaCompradorChange()"></app-select-moderno>
+          </label>
+          <app-cliente-form *ngIf="creandoEntidad === 'comprador'"
+            [tipoInicial]="tipoNuevaEntidad"
+            (saved)="onEntidadCreada($event)"
+            (cancelled)="creandoEntidad = null"></app-cliente-form>
+          <div class="rc-tipo">
+            <label><input type="radio" [(ngModel)]="formulario.compradorTipo" name="compradorTipo" value="persona" /> Cliente</label>
+            <label><input type="radio" [(ngModel)]="formulario.compradorTipo" name="compradorTipo" value="empresa" /> Empresa</label>
+          </div>
+          <div class="rc-grid" *ngIf="formulario.compradorTipo === 'persona'">
+            <label>Nombre *<input type="text" [(ngModel)]="formulario.compradorNombre" name="compradorNombre" /></label>
+            <label>Apellido<input type="text" [(ngModel)]="formulario.compradorApellido" name="compradorApellido" /></label>
+            <label>D.N.I.<input type="text" [(ngModel)]="formulario.compradorDni" name="compradorDni" /></label>
+            <label>Teléfono<input type="text" [(ngModel)]="formulario.compradorTelefono" name="compradorTelefono" /></label>
+            <label>Email<input type="email" [(ngModel)]="formulario.compradorEmail" name="compradorEmail" /></label>
+            <label>Domicilio<input type="text" [(ngModel)]="formulario.compradorDomicilio" name="compradorDomicilio" /></label>
+          </div>
+          <div class="rc-grid" *ngIf="formulario.compradorTipo === 'empresa'">
+            <label>Razón social *<input type="text" [(ngModel)]="formulario.compradorRazonSocial" name="compradorRazonSocial" /></label>
+            <label>CUIT<input type="text" [(ngModel)]="formulario.compradorCuit" name="compradorCuit" /></label>
+            <label>Contacto<input type="text" [(ngModel)]="formulario.compradorContacto" name="compradorContacto" /></label>
+            <label>Teléfono<input type="text" [(ngModel)]="formulario.compradorTelefono" name="compradorTelefonoEmpresa" /></label>
+            <label>Email<input type="email" [(ngModel)]="formulario.compradorEmail" name="compradorEmailEmpresa" /></label>
+            <label>Domicilio<input type="text" [(ngModel)]="formulario.compradorDomicilio" name="compradorDomicilioEmpresa" /></label>
+          </div>
+        </section>
+
+        <section class="rc-parte">
+          <h3><span class="material-symbols-outlined">sell</span> Vendedor</h3>
+          <div class="rc-vincular rc-vincular--inline">
+            <div class="rc-vincular__acciones">
+              <button type="button" class="rc-btn rc-btn--verde" (click)="abrirVinculo('vendedor', 'cliente')">
+                <span class="material-symbols-outlined">person</span> Cliente / Empresa registrada
+              </button>
+              <button type="button" class="rc-btn rc-btn--verde" (click)="abrirVinculo('vendedor', 'orden')">
+                <span class="material-symbols-outlined">receipt_long</span> Cliente de una orden de trabajo
+              </button>
+              <button type="button" class="rc-btn rc-btn--ghost rc-btn--unlink" *ngIf="vinculoActivoEn('vendedor')" (click)="desvincularCliente('vendedor')">
+                <span class="material-symbols-outlined">link_off</span> Desvincular
+              </button>
+            </div>
+            <div class="rc-vincular__card" *ngIf="vinculoActivoEn('vendedor')">
+              <span class="material-symbols-outlined">check_circle</span>
+              <span><strong>{{ vinculoEtiquetaEn('vendedor') }}</strong></span>
+            </div>
+            <div class="rc-vincular__panel" *ngIf="vinculoDestino === 'vendedor' && vinculoModo">
+              <input type="text" [(ngModel)]="vinculoBusqueda" name="vinculoBusquedaVendedor"
+                [placeholder]="vinculoModo === 'cliente' ? 'Buscar por nombre, empresa, DNI, CUIT, teléfono o ID...' : 'Buscar por cliente, teléfono, DNI o N° de orden...'" />
+              <ng-container *ngIf="vinculoModo === 'cliente'">
+                <button type="button" class="marca-option" *ngFor="let c of clientesFiltrados" (click)="seleccionarClienteVinculado(c)">
+                  <span class="material-symbols-outlined marca-option__icon">{{ c.tipo === 'empresa' ? 'business' : 'person' }}</span>
+                  <span class="rc-vincular__opcion">
+                    <strong>{{ c.tipo === 'empresa' ? (c.razonSocial || c.nombre) : c.nombre }}</strong>
+                    <small>{{ c.tipo === 'empresa' ? ('CUIT ' + (c.cuit || '-')) : ('DNI ' + ($any(c).dni || '-')) }} · {{ c.telefono || 'Sin teléfono' }}</small>
+                  </span>
+                </button>
+              </ng-container>
+              <ng-container *ngIf="vinculoModo === 'orden'">
+                <button type="button" class="marca-option" *ngFor="let o of ordenesFiltradas" (click)="seleccionarOrdenVinculada(o)">
+                  <span class="material-symbols-outlined marca-option__icon">receipt_long</span>
+                  <span class="rc-vincular__opcion">
+                    <strong>{{ o.nombre }}{{ o.apellido ? ' ' + o.apellido : '' }}</strong>
+                    <small>Orden #{{ o.nro }} · {{ o.telefono || 'Sin teléfono' }}</small>
+                  </span>
+                </button>
+              </ng-container>
+              <button type="button" class="rc-vincular__cerrar" (click)="cerrarVinculo()">Cerrar</button>
+            </div>
+          </div>
+          <h4 class="rc-vincular__subtitulo"><span class="material-symbols-outlined">person_add</span> Nuevo cliente o empresa</h4>
+          <div class="rc-nuevo">
+            <button type="button" class="rc-btn rc-btn--verde" (click)="crearEntidad('vendedor', 'cliente')">
+              <span class="material-symbols-outlined">person_add</span> Nuevo cliente
+            </button>
+            <button type="button" class="rc-btn rc-btn--verde" (click)="crearEntidad('vendedor', 'empresa')">
+              <span class="material-symbols-outlined">business</span> Nueva empresa
+            </button>
+          </div>
+          <label class="rc-empresa-label">Vincular vendedor registrado
+            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaVendedorId" name="empresaVendedorId"
+              header="Clientes y empresas registradas" icon="business"
+              placeholder="— Seleccionar vendedor —" [searchPlaceholder]="'Buscar cliente o empresa...'"
+              (ngModelChange)="onEmpresaVendedorChange()"></app-select-moderno>
+          </label>
+          <app-cliente-form *ngIf="creandoEntidad === 'vendedor'"
+            [tipoInicial]="tipoNuevaEntidad"
+            (saved)="onEntidadCreada($event)"
+            (cancelled)="creandoEntidad = null"></app-cliente-form>
+          <div class="rc-tipo">
+            <label><input type="radio" [(ngModel)]="formulario.vendedorTipo" name="vendedorTipo" value="empresa" /> Empresa</label>
+            <label><input type="radio" [(ngModel)]="formulario.vendedorTipo" name="vendedorTipo" value="persona" /> Cliente</label>
+          </div>
+          <div class="rc-grid" *ngIf="formulario.vendedorTipo === 'empresa'">
+            <label>Razón social<input type="text" [(ngModel)]="formulario.vendedorRazonSocial" name="vendedorRazonSocial" /></label>
+            <label>CUIT<input type="text" [(ngModel)]="formulario.vendedorCuit" name="vendedorCuit" /></label>
+            <label>Contacto<input type="text" [(ngModel)]="formulario.vendedorContacto" name="vendedorContacto" /></label>
+            <label>Teléfono<input type="text" [(ngModel)]="formulario.vendedorTelefono" name="vendedorTelefono" /></label>
+            <label>Email<input type="email" [(ngModel)]="formulario.vendedorEmail" name="vendedorEmail" /></label>
+            <label>Domicilio<input type="text" [(ngModel)]="formulario.vendedorDomicilio" name="vendedorDomicilio" /></label>
+          </div>
+          <div class="rc-grid" *ngIf="formulario.vendedorTipo === 'persona'">
+            <label>Nombre<input type="text" [(ngModel)]="formulario.vendedorNombre" name="vendedorNombre" /></label>
+            <label>Apellido<input type="text" [(ngModel)]="formulario.vendedorApellido" name="vendedorApellido" /></label>
+            <label>D.N.I.<input type="text" [(ngModel)]="formulario.vendedorDni" name="vendedorDni" /></label>
+            <label>Teléfono<input type="text" [(ngModel)]="formulario.vendedorTelefono" name="vendedorTelefonoPersona" /></label>
+            <label>Email<input type="email" [(ngModel)]="formulario.vendedorEmail" name="vendedorEmailPersona" /></label>
+            <label>Domicilio<input type="text" [(ngModel)]="formulario.vendedorDomicilio" name="vendedorDomicilioPersona" /></label>
+          </div>
+        </section>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="material-symbols-outlined">devices</span> Equipo y valor</legend>
+      <div class="rc-grid">
+        <label>Fecha<input type="date" [(ngModel)]="formulario.fecha" name="fecha" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" /></label>
+        <app-fecha-entrega-picker [value]="formulario.fecha" (valueChange)="formulario.fecha = $event"></app-fecha-entrega-picker>
+
+        <div class="rc-catalogo tipo-equipo-field">
+          <label>Tipo de equipo</label>
+          <button type="button" class="tipo-equipo-trigger" (click)="tipoDropdownOpen = !tipoDropdownOpen">
+            <span class="material-symbols-outlined tipo-equipo-trigger__icon">devices</span>
+            <span class="tipo-equipo-trigger__text" [class.placeholder]="!formulario.tipoEquipo">{{ formulario.tipoEquipo || 'Seleccioná un tipo' }}</span>
+            <span class="tipo-equipo-chevron" [class.tipo-equipo-chevron--open]="tipoDropdownOpen"></span>
+          </button>
+          <div class="tipo-equipo-panel" *ngIf="tipoDropdownOpen">
+            <div class="tipo-equipo-dropdown">
+              <div class="tipo-equipo-dropdown__header">Tipos registrados</div>
+              <input type="text" class="tipo-equipo-search" [(ngModel)]="tipoBusqueda" name="tipoBusqueda" placeholder="Filtrar tipo..." />
+              <button type="button" class="marca-option" *ngFor="let t of tiposEquipoFiltrados" (click)="seleccionarTipo(t)">
+                <span class="material-symbols-outlined marca-option__icon">devices</span>
+                <span>{{ t }}</span>
+              </button>
+              <button type="button" class="btn-crear" *ngIf="tipoNuevo" (click)="cargarNuevoTipo()">
+                <span class="material-symbols-outlined">add</span>
+                Cargar nuevo equipo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rc-catalogo marca-field">
+          <label>Marca</label>
+          <button type="button" class="tipo-equipo-trigger" (click)="marcaDropdownOpen = !marcaDropdownOpen">
+            <span class="material-symbols-outlined tipo-equipo-trigger__icon">inventory_2</span>
+            <span class="tipo-equipo-trigger__text" [class.placeholder]="!formulario.marca">{{ formulario.marca || 'Seleccioná una marca' }}</span>
+            <span class="tipo-equipo-chevron" [class.tipo-equipo-chevron--open]="marcaDropdownOpen"></span>
+          </button>
+          <div class="marca-dropdown" *ngIf="marcaDropdownOpen">
+            <div class="marca-dropdown__header">Marcas registradas</div>
+            <input type="text" class="tipo-equipo-search" [(ngModel)]="marcaBusqueda" name="marcaBusqueda" placeholder="Filtrar marca..." />
+            <button type="button" class="marca-option" *ngFor="let m of marcasFiltradas" (click)="seleccionarMarca(m)">
+              <span class="material-symbols-outlined marca-option__icon">inventory_2</span>
+              <span>{{ m }}</span>
+            </button>
+            <button type="button" class="btn-crear" *ngIf="marcaNueva" (click)="cargarNuevaMarca()">
+              <span class="material-symbols-outlined">add</span>
+              Cargar nueva marca
+            </button>
+          </div>
+        </div>
+
+        <div class="rc-catalogo marca-field">
+          <label>Modelo</label>
+          <button type="button" class="tipo-equipo-trigger" (click)="modeloDropdownOpen = !modeloDropdownOpen">
+            <span class="material-symbols-outlined tipo-equipo-trigger__icon">model_training</span>
+            <span class="tipo-equipo-trigger__text" [class.placeholder]="!formulario.modelo">{{ formulario.modelo || 'Seleccioná un modelo' }}</span>
+            <span class="tipo-equipo-chevron" [class.tipo-equipo-chevron--open]="modeloDropdownOpen"></span>
+          </button>
+          <div class="marca-dropdown" *ngIf="modeloDropdownOpen">
+            <div class="marca-dropdown__header">Modelos registrados</div>
+            <input type="text" class="tipo-equipo-search" [(ngModel)]="modeloBusqueda" name="modeloBusqueda" placeholder="Filtrar modelo..." />
+            <button type="button" class="marca-option" *ngFor="let m of modelosFiltrados" (click)="seleccionarModelo(m)">
+              <span class="material-symbols-outlined marca-option__icon">model_training</span>
+              <span>{{ m }}</span>
+            </button>
+            <button type="button" class="btn-crear" *ngIf="modeloNuevo" (click)="cargarNuevoModelo()">
+              <span class="material-symbols-outlined">add</span>
+              Cargar nuevo modelo
+            </button>
+          </div>
+        </div>
+
+        <label>N° de serie / IMEI<input type="text" [(ngModel)]="formulario.serieImei" name="serieImei" /></label>
+        <div class="field">
+          <label>Valor de lo que se compra o vende</label>
+          <div class="input-prefix">
+            <span class="prefix">$</span>
+            <input type="text" inputmode="numeric"
+              [value]="formulario.monto != null ? formatearImporteEntero(formulario.monto) : ''"
+              (input)="onImporteRemitoInput($event, 'monto')" name="monto" placeholder="0" autocomplete="off" />
+          </div>
+        </div>
+        <label class="rc-full">Detalle<textarea rows="3" [(ngModel)]="formulario.detalle" name="detalle"></textarea></label>
+        <div class="rc-full rc-politica-fija">
+          <span>Políticas de compra-venta</span>
+          <p>{{ formulario.politica }}</p>
+          <small>Texto fijo: se edita solo desde Configuración.</small>
+        </div>
+        <label>Emitido por<input type="text" [(ngModel)]="formulario.emitidoPorNombre" name="emitidoPorNombre" /></label>
+      </div>
+    </fieldset>
+
+    <div class="rc-actions">
+      <button type="button" class="btn-solid btn-solid--green" (click)="guardar(true)">
+        <span class="material-symbols-outlined">print</span>
+        Guardar e imprimir
+      </button>
+      <button type="button" class="btn-solid btn-solid--whatsapp" (click)="guardar(false, true)">
+        <i class="fa fa-whatsapp"></i>
+        Compartir vía WhatsApp
+      </button>
+      <button type="button" class="btn-solid btn-solid--red" (click)="nuevo()">Cerrar</button>
+    </div>
+  </form>
+
+  <div class="rc-list" *ngIf="!imprimiendo">
+    <h2>Remitos emitidos</h2>
+    <table *ngIf="remitos.length; else vacio">
+      <thead><tr>
+        <th>#</th><th>Fecha</th><th>Operación</th><th>Comprador</th><th>DNI</th><th>Teléfono</th><th>Email</th><th>Domicilio</th><th>Equipo</th><th>Serie / IMEI</th><th>Valor</th><th>Acciones</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let r of remitos">
+          <td>#{{ r.nro }}</td>
+          <td>{{ fechaTexto(r.fecha) }}</td>
+          <td>{{ operacionLabel(r) }}</td>
+          <td>{{ nombreComprador(r) }}</td>
+          <td>{{ identificacionComprador(r) }}</td>
+          <td>{{ telefonoComprador(r) }}</td>
+          <td>{{ r.email || '—' }}</td>
+          <td>{{ r.domicilio || '—' }}</td>
+          <td>{{ r.tipoEquipo || '—' }} {{ r.marca || '' }} {{ r.modelo || '' }}</td>
+          <td>{{ r.serieImei || '—' }}</td>
+          <td>{{ formatearPesos(r.monto) }}</td>
+          <td class="rc-actions-cell action-btns">
+            <button type="button" class="btn-icon btn-icon--view" title="Ver" (click)="ver(r)"><span class="material-symbols-outlined">visibility</span></button>
+            <button type="button" class="btn-icon btn-icon--whatsapp" title="WhatsApp" (click)="compartirWhatsApp(r)"><i class="fa fa-whatsapp"></i></button>
+            <button type="button" class="btn-icon btn-icon--print" title="Imprimir" (click)="imprimirRemito(r)"><span class="material-symbols-outlined">print</span></button>
+            <button type="button" class="btn-icon btn-icon--edit" title="Editar" (click)="editar(r)"><span class="material-symbols-outlined">edit</span></button>
+            <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(r)"><span class="material-symbols-outlined">delete</span></button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #vacio><p class="rc-empty">Todavía no hay remitos de compra-venta.</p></ng-template>
+  </div>
+  </ng-container>
+
+  <ng-container *ngIf="documento === 'notaCredito'">
+    <form class="rc-form" *ngIf="!imprimiendo">
+      <fieldset class="rc-vincular">
+        <legend><span class="material-symbols-outlined">person_add</span> Nuevo cliente o empresa</legend>
+        <div class="rc-vincular__acciones">
+          <button type="button" class="rc-btn rc-btn--verde" (click)="crearEntidad('nota', 'cliente')">
+            <span class="material-symbols-outlined">person_add</span> Nuevo cliente
+          </button>
+          <button type="button" class="rc-btn rc-btn--verde" (click)="crearEntidad('nota', 'empresa')">
+            <span class="material-symbols-outlined">business</span> Nueva empresa
+          </button>
+        </div>
+        <app-cliente-form *ngIf="creandoEntidad === 'nota'"
+          [tipoInicial]="tipoNuevaEntidad"
+          (saved)="onEntidadCreada($event)"
+          (cancelled)="creandoEntidad = null"></app-cliente-form>
+
+        <h4 class="rc-vincular__subtitulo"><span class="material-symbols-outlined">link</span> Vincular con cliente registrado u orden de trabajo</h4>
+        <div class="rc-vincular__acciones">
+          <button type="button" class="rc-btn rc-btn--verde" (click)="abrirVinculo('nota', 'cliente')">
+            <span class="material-symbols-outlined">person</span> Cliente / Empresa registrada
+          </button>
+          <button type="button" class="rc-btn rc-btn--verde" (click)="abrirVinculo('nota', 'orden')">
+            <span class="material-symbols-outlined">receipt_long</span> Cliente de una orden de trabajo
+          </button>
+          <button type="button" class="rc-btn rc-btn--ghost rc-btn--unlink" *ngIf="vinculoActivoEn('nota')" (click)="desvincularCliente('nota')">
+            <span class="material-symbols-outlined">link_off</span> Desvincular
+          </button>
+        </div>
+        <div class="rc-vincular__card" *ngIf="vinculoActivoEn('nota')">
+          <span class="material-symbols-outlined">check_circle</span>
+          <span><strong>{{ vinculoEtiquetaEn('nota') }}</strong>
+            <small>Los datos se cargaron automáticamente en la nota.</small>
+          </span>
+        </div>
+        <div class="rc-vincular__panel" *ngIf="vinculoDestino === 'nota' && vinculoModo">
+          <input type="text" [(ngModel)]="vinculoBusqueda" name="vinculoBusquedaNota"
+            [placeholder]="vinculoModo === 'cliente' ? 'Buscar por nombre, empresa, DNI, CUIT, teléfono o ID...' : 'Buscar por cliente, teléfono, DNI o N° de orden...'" />
+          <ng-container *ngIf="vinculoModo === 'cliente'">
+            <button type="button" class="marca-option" *ngFor="let c of clientesFiltrados" (click)="seleccionarClienteVinculado(c)">
+              <span class="material-symbols-outlined marca-option__icon">{{ c.tipo === 'empresa' ? 'business' : 'person' }}</span>
+              <span class="rc-vincular__opcion">
+                <strong>{{ c.tipo === 'empresa' ? (c.razonSocial || c.nombre) : c.nombre }}</strong>
+                <small>{{ c.tipo === 'empresa' ? ('CUIT ' + (c.cuit || '-')) : ('DNI ' + ($any(c).dni || '-')) }} · {{ c.telefono || 'Sin teléfono' }} · {{ c.tipo === 'empresa' ? 'Empresa' : 'Cliente' }} #{{ c.id }}</small>
+              </span>
+            </button>
+            <p class="rc-vincular__vacio" *ngIf="!clientesFiltrados.length">No se encontraron clientes.</p>
+          </ng-container>
+          <ng-container *ngIf="vinculoModo === 'orden'">
+            <button type="button" class="marca-option" *ngFor="let o of ordenesFiltradas" (click)="seleccionarOrdenVinculada(o)">
+              <span class="material-symbols-outlined marca-option__icon">receipt_long</span>
+              <span class="rc-vincular__opcion">
+                <strong>{{ o.nombre }}{{ o.apellido ? ' ' + o.apellido : '' }}</strong>
+                <small>Orden #{{ o.nro }} · {{ o.telefono || 'Sin teléfono' }}{{ o.clienteId ? ' · Cliente #' + o.clienteId : '' }}</small>
+              </span>
+            </button>
+            <p class="rc-vincular__vacio" *ngIf="!ordenesFiltradas.length">No se encontraron órdenes.</p>
+          </ng-container>
+          <button type="button" class="rc-vincular__cerrar" (click)="cerrarVinculo()">Cerrar</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="material-symbols-outlined">receipt_long</span> Nota de crédito básica</legend>
+        <div class="rc-grid">
+          <label>Fecha<input type="date" [(ngModel)]="notaFormulario.fecha" name="ncFecha" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" /></label>
+          <app-fecha-entrega-picker [value]="notaFormulario.fecha" (valueChange)="notaFormulario.fecha = $event"></app-fecha-entrega-picker>
+          <label>Quien realiza<input type="text" [ngModel]="'IT Solutions Software'" name="ncEmisor" readonly /></label>
+          <label class="rc-empresa-label">Cliente o empresa de la nota
+            <app-select-moderno [options]="empresasOptions" [(ngModel)]="empresaNotaId" name="empresaNotaId"
+              header="Clientes y empresas registradas" placeholder="— Elegir cliente o empresa —"
+              (ngModelChange)="onEmpresaNotaChange()"></app-select-moderno>
+          </label>
+          <label>Para *<input type="text" [(ngModel)]="notaFormulario.para" name="ncPara" placeholder="Cliente o empresa" /></label>
+          <label>Teléfono<input type="text" [(ngModel)]="notaFormulario.telefono" name="ncTelefono" placeholder="Para WhatsApp" /></label>
+          <label>Concepto *<input type="text" [(ngModel)]="notaFormulario.concepto" name="ncConcepto" placeholder="Motivo de la nota de crédito" /></label>
+          <div class="field">
+            <label>Valor</label>
+            <div class="input-prefix">
+              <span class="prefix">$</span>
+              <input type="text" inputmode="numeric"
+                [value]="notaFormulario.valor != null ? formatearImporteEntero(notaFormulario.valor) : ''"
+                (input)="onImporteRemitoInput($event, 'valor')" name="ncValor" placeholder="0" autocomplete="off" />
+            </div>
+          </div>
+          <label>Validez hasta<input type="date" [(ngModel)]="notaFormulario.validezHasta" name="ncValidez" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" /></label>
+          <app-fecha-entrega-picker [value]="notaFormulario.validezHasta" (valueChange)="notaFormulario.validezHasta = $event"></app-fecha-entrega-picker>
+        </div>
+      </fieldset>
+      <div class="rc-actions">
+        <button type="button" class="btn-solid btn-solid--green" (click)="guardarNota(true)">
+          <span class="material-symbols-outlined">print</span> Guardar e imprimir
+        </button>
+        <button type="button" class="btn-solid btn-solid--whatsapp" (click)="guardarNota(false, true)">
+          <i class="fa fa-whatsapp"></i> Compartir vía WhatsApp
+        </button>
+        <button type="button" class="btn-solid btn-solid--red" (click)="nuevaNota()">Cerrar</button>
+      </div>
+    </form>
+
+    <div class="rc-list" *ngIf="!imprimiendo">
+      <h2>Notas de crédito emitidas</h2>
+      <table *ngIf="notas.length; else vacioNotas">
+        <thead><tr>
+          <th>#</th><th>Fecha</th><th>Para</th><th>Concepto</th><th>Valor</th><th>Validez</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let n of notas">
+            <td>#{{ n.nro }}</td>
+            <td>{{ fechaTexto(n.fecha) }}</td>
+            <td>{{ n.nombre }}</td>
+            <td>{{ n.detalle }}</td>
+            <td>{{ formatearPesos(n.monto) }}</td>
+            <td>{{ n.validezHasta ? fechaTexto(n.validezHasta) : '—' }}</td>
+            <td class="rc-actions-cell action-btns">
+              <a class="btn-icon btn-icon--print" [routerLink]="['/notas-credito', n.id, 'imprimir']" title="Ver e imprimir">
+                <span class="material-symbols-outlined">print</span>
+              </a>
+              <button type="button" class="btn-icon btn-icon--edit" (click)="editarNota(n)" title="Editar">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button type="button" class="btn-icon btn-icon--delete" (click)="eliminarNota(n)" title="Eliminar">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ng-template #vacioNotas><p class="rc-empty">Todavía no hay notas de crédito.</p></ng-template>
+    </div>
+  </ng-container>
+</div>
+
+<!-- Comprobante imprimible -->
+<div class="rc-a4" *ngIf="imprimiendo">
+  <header class="rc-header">
+    <div class="rc-brand">
+      <img *ngIf="logoUrl" class="rc-logo" [src]="logoUrl" alt="Logo de la empresa" />
+      <h1>{{ empresa }}</h1>
+      <p>{{ encabezadoDocumento }}</p>
+      <span>☎ {{ telefonoContacto }}</span>
+    </div>
+    <div class="rc-meta">
+      <span>REMITO #{{ imprimiendo.nro }}</span>
+      <span>FECHA: {{ fechaTexto(imprimiendo.fecha) }}</span>
+      <span>{{ operacionLabel(imprimiendo) | uppercase }} DE EQUIPOS</span>
+    </div>
+  </header>
+
+  <h2 class="rc-title">Remito de {{ operacionLabel(imprimiendo) | lowercase }}</h2>
+
+  <section>
+    <h3>DATOS DE QUIEN COMPRA</h3>
+    <div class="rc-detalle">
+      <div><span>{{ imprimiendo.compradorTipo === 'empresa' ? 'Razón social:' : 'Nombre:' }}</span><strong>{{ nombreComprador(imprimiendo) }}</strong></div>
+      <div><span>{{ imprimiendo.compradorTipo === 'empresa' ? 'CUIT:' : 'D.N.I.:' }}</span><strong>{{ identificacionComprador(imprimiendo) }}</strong></div>
+      <div><span>Teléfono:</span><strong>{{ telefonoComprador(imprimiendo) }}</strong></div>
+      <div><span>Email:</span><strong>{{ imprimiendo.compradorEmail || imprimiendo.email || '—' }}</strong></div>
+      <div class="rc-full"><span>Domicilio:</span><strong>{{ imprimiendo.compradorDomicilio || imprimiendo.domicilio || '—' }}</strong></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>DATOS DE QUIEN VENDE</h3>
+    <div class="rc-detalle">
+      <div><span>{{ imprimiendo.vendedorTipo === 'persona' ? 'Nombre:' : 'Razón social:' }}</span><strong>{{ nombreVendedor(imprimiendo) }}</strong></div>
+      <div><span>{{ imprimiendo.vendedorTipo === 'persona' ? 'D.N.I.:' : 'CUIT:' }}</span><strong>{{ identificacionVendedor(imprimiendo) }}</strong></div>
+      <div><span>Teléfono:</span><strong>{{ imprimiendo.vendedorTelefono || '—' }}</strong></div>
+      <div><span>Email:</span><strong>{{ imprimiendo.vendedorEmail || '—' }}</strong></div>
+      <div class="rc-full"><span>Domicilio:</span><strong>{{ imprimiendo.vendedorDomicilio || '—' }}</strong></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>EQUIPO Y VALOR</h3>
+    <div class="rc-detalle">
+      <div><span>Tipo:</span><strong>{{ imprimiendo.tipoEquipo || '—' }}</strong></div>
+      <div><span>Marca / Modelo:</span><strong>{{ imprimiendo.marca || '—' }} {{ imprimiendo.modelo || '' }}</strong></div>
+      <div><span>N° de serie / IMEI:</span><strong>{{ imprimiendo.serieImei || '—' }}</strong></div>
+      <div><span>Valor:</span><strong>{{ formatearPesos(imprimiendo.monto) }}</strong></div>
+      <div class="rc-full"><span>Detalle:</span><strong>{{ imprimiendo.detalle || '—' }}</strong></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>POLÍTICAS DE COMPRA-VENTA</h3>
+    <p class="rc-politica">{{ imprimiendo.politica }}</p>
+  </section>
+
+  <div class="rc-firmas">
+    <div>
+      <img *ngIf="firmaEmisor?.dataUrl" class="rc-firma-img" [src]="firmaEmisor!.dataUrl" alt="Firma digital" />
+      <span class="rc-linea"></span>
+      <small>{{ imprimiendo.emitidoPorNombre || empresa }}</small>
+      <small *ngIf="firmaEmisor?.dataUrl">Firmado digitalmente · {{ firmaFecha }}</small>
+    </div>
+    <div><span class="rc-linea"></span><small>Firma del comprador</small></div>
+  </div>
+
+  <footer class="rc-footer">
+    <span>{{ empresa }} · {{ telefonoContacto }}</span>
+    <span>Comprobante de compra-venta — conserve este remito.</span>
+  </footer>
+
+  <div class="rc-toolbar no-print" style="justify-content: flex-end;">
+    <button class="btn-solid btn-solid--green" (click)="guardar(true)">
+      <span class="material-symbols-outlined">save</span> Guardar
+    </button>
+    <button class="btn-solid btn-solid--blue" (click)="imprimir()"><span class="material-symbols-outlined">print</span> Imprimir / Guardar PDF</button>
+    <button class="btn-solid btn-solid--red" (click)="cerrar()">Cerrar</button>
+  </div>
+</div>

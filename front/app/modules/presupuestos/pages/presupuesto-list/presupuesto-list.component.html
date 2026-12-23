@@ -1,0 +1,244 @@
+<div class="pl-page">
+  <div class="pl-header">
+    <div>
+      <h1 *ngIf="!soloEnsamblaje">Presupuestos</h1>
+      <h1 *ngIf="soloEnsamblaje">Equipos a ensamblar</h1>
+      <p *ngIf="!soloEnsamblaje">Reparaciones y venta de equipos nuevos, independientes o vinculados a una orden.</p>
+      <p *ngIf="soloEnsamblaje">Presupuestos confirmados con armado pendiente.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn-solid btn-solid--green" type="button" routerLink="/presupuestos/nuevo">
+        <span class="material-symbols-outlined">add</span>
+        Nuevo presupuesto
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <div class="pl-card">
+    <div class="pl-toolbar">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" [(ngModel)]="busqueda"
+        placeholder="Filtrar por N° de presupuesto, nombre o N° de cliente, teléfono, DNI u orden..." />
+      <span class="pl-count">{{ filtrados.length }} presupuesto(s)</span>
+    </div>
+    <p class="pl-busqueda-ayuda">
+      Filtrá por número de presupuesto (#12), nombre del cliente, número de cliente (Cliente #5),
+      teléfono, DNI o número de orden.
+    </p>
+    <p class="pl-mensaje" *ngIf="mensaje">{{ mensaje }}</p>
+
+    <div class="pl-empty" *ngIf="filtrados.length === 0">
+      <span class="material-symbols-outlined">request_quote</span>
+      <p *ngIf="!soloEnsamblaje && presupuestos.length === 0">Todavía no hay presupuestos. Creá el primero con el botón “Nuevo presupuesto”.</p>
+      <p *ngIf="!soloEnsamblaje && presupuestos.length > 0">No hay presupuestos que coincidan con la búsqueda.</p>
+      <p *ngIf="soloEnsamblaje">No hay equipos pendientes de ensamblaje. Mové a ensamblar un presupuesto aceptado desde el listado general.</p>
+    </div>
+
+    <div class="pl-table-wrap" *ngIf="filtrados.length > 0">
+      <table class="pl-table">
+        <colgroup>
+          <col style="width:2%" />
+          <col style="width:6%" />
+          <col style="width:12%" />
+          <col style="width:8%" />
+          <col style="width:8%" />
+          <col style="width:10%" />
+          <col style="width:5%" />
+          <col style="width:15%" />
+          <col style="width:12%" />
+          <col style="width:22%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Orden</th>
+            <th>Valor</th>
+            <th>Validez</th>
+            <th>Estado</th>
+            <th>Historial</th>
+            <th class="pl-acciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let p of filtrados">
+          <tr>
+            <td class="pl-nro">#{{ p.nro }}</td>
+            <td>{{ p.fecha }}</td>
+            <td>
+              <strong>{{ p.nombre }}</strong>
+              <small *ngIf="p.apellido">{{ p.apellido }}</small>
+              <small *ngIf="p.clienteId != null">Cliente #{{ p.clienteId }}</small>
+              <small *ngIf="p.telefono">{{ p.telefono }}</small>
+            </td>
+            <td>
+              {{ p.tipo }}
+              <small *ngIf="p.presupuestoGeneral">Presupuesto general</small>
+              <small *ngIf="p.consumidorFinal">Consumidor final</small>
+            </td>
+            <td>
+              <span class="pl-orden-vinculada" *ngIf="presupuestoVinculadoAOrden(p); else sinOrden">
+                <span class="material-symbols-outlined">link</span>
+                Vinculado a orden #{{ ordenOrigenNro(p) }}
+              </span>
+              <ng-template #sinOrden><span class="pl-muted">Independiente</span></ng-template>
+              <span class="pl-orden-generada" *ngIf="p.ordenReparacionNro">
+                Reparación #{{ p.ordenReparacionNro }}
+              </span>
+            </td>
+            <td class="pl-valor">{{ valor(p) }}</td>
+            <td>{{ p.dias ? p.dias + ' días' : '—' }}</td>
+            <td>
+              <div class="pl-estado-grupo">
+                <span class="pl-estado" [ngClass]="estadoClase(p.estado)">{{ p.estado }}</span>
+                <div class="mo-estado mo-mov" *ngIf="opcionesMovimiento(p).length">
+                <button type="button" class="mo-estado__trigger"
+                  [ngClass]="claseMovimiento('confirmar')"
+                  [attr.aria-expanded]="moverPresupuestoDropdownAbierto === p.id"
+                  aria-haspopup="listbox"
+                  [attr.aria-label]="'Mover presupuesto #' + p.nro"
+                  [title]="'Mover presupuesto #' + p.nro"
+                  (click)="toggleMoverPresupuesto(p)">
+                  <span class="material-symbols-outlined mo-estado__icon">arrow_forward</span>
+                  <span class="mo-estado__label">Mover a…</span>
+                  <span class="mo-estado__chevron" [class.mo-estado__chevron--open]="moverPresupuestoDropdownAbierto === p.id"></span>
+                </button>
+
+                <div class="mo-estado__panel" *ngIf="moverPresupuestoDropdownAbierto === p.id" role="listbox"
+                  [attr.aria-label]="'Estados del presupuesto #' + p.nro">
+                  <div class="mo-estado__header">Mover presupuesto #{{ p.nro }} a…</div>
+                  <button type="button" class="mo-estado__option"
+                    *ngFor="let op of opcionesMovimiento(p)"
+                    [ngClass]="claseMovimiento(op.valor)"
+                    role="option"
+                    (click)="moverA(p, op.valor)">
+                    <span class="material-symbols-outlined mo-estado__option-icon">{{ iconoMovimiento(op.valor) }}</span>
+                    <span class="mo-estado__option-text">
+                      <span class="mo-estado__option-name">{{ op.etiqueta }}</span>
+                      <span class="mo-estado__option-state">{{ op.valor }}</span>
+                    </span>
+                  </button>
+                </div>
+
+                <div class="mo-estado__backdrop" *ngIf="moverPresupuestoDropdownAbierto === p.id"
+                  (click)="moverPresupuestoDropdownAbierto = null"></div>
+                </div>
+              </div>
+              <span class="pl-estado-ensamblaje" *ngIf="p.estadoEnsamblaje">
+                <span class="material-symbols-outlined">hardware</span>
+                {{ p.estadoEnsamblaje }}
+              </span>
+            </td>
+            <td>
+              <button type="button" class="pl-historial-btn" (click)="abrirHistorial(p)"
+                [title]="historialAbierto === p.id ? 'Ocultar historial' : 'Ver historial'">
+                <span class="material-symbols-outlined">history</span>
+                {{ ultimoEvento(p) }}
+                <small *ngIf="p.historial?.length">+{{ p.historial!.length }} registro(s)</small>
+              </button>
+            </td>
+            <td class="pl-acciones">
+              <button type="button" class="btn-icon btn-icon--link" *ngIf="ordenOrigen(p)"
+                (click)="abrirOrdenOrigen(p)" title="Abrir orden vinculada">
+                <span class="material-symbols-outlined">link</span>
+              </button>
+              <div class="mo-estado" *ngIf="ordenVinculada(p) as orden">
+                <button type="button" class="mo-estado__trigger"
+                  [ngClass]="claseEstadoOrden(orden.estado || 'Ingresada')"
+                  [attr.aria-expanded]="moverOrdenDropdownAbierto === p.id"
+                  aria-haspopup="listbox"
+                  [attr.aria-label]="'Mover orden #' + orden.nro"
+                  [title]="'Mover orden #' + orden.nro"
+                  (click)="toggleMoverOrden(p)">
+                  <span class="material-symbols-outlined mo-estado__icon">{{ iconoEstadoOrden(orden.estado || 'Ingresada') }}</span>
+                  <span class="mo-estado__label">{{ etiquetaEstadoOrden(orden.estado || 'Ingresada') }}</span>
+                  <span class="mo-estado__chevron" [class.mo-estado__chevron--open]="moverOrdenDropdownAbierto === p.id"></span>
+                </button>
+
+                <div class="mo-estado__panel" *ngIf="moverOrdenDropdownAbierto === p.id" role="listbox"
+                  [attr.aria-label]="'Estados de la orden #' + orden.nro">
+                  <div class="mo-estado__header">Mover orden #{{ orden.nro }} a…</div>
+                  <button type="button" class="mo-estado__option"
+                    *ngFor="let estado of estadosOrden"
+                    [ngClass]="claseEstadoOrden(estado)"
+                    [class.mo-estado__option--activo]="orden.estado === estado"
+                    role="option"
+                    [attr.aria-selected]="orden.estado === estado"
+                    (click)="moverOrdenA(p, estado)">
+                    <span class="material-symbols-outlined mo-estado__option-icon">{{ iconoEstadoOrden(estado) }}</span>
+                    <span class="mo-estado__option-text">
+                      <span class="mo-estado__option-name">{{ etiquetaEstadoOrden(estado) }}</span>
+                      <span class="mo-estado__option-state">{{ estado }}</span>
+                    </span>
+                    <span class="material-symbols-outlined mo-estado__option-check"
+                      *ngIf="orden.estado === estado">check</span>
+                  </button>
+                </div>
+
+                <div class="mo-estado__backdrop" *ngIf="moverOrdenDropdownAbierto === p.id"
+                  (click)="moverOrdenDropdownAbierto = null"></div>
+              </div>
+              <button type="button" class="btn-icon btn-icon--tool"
+                      *ngIf="accionEnsamblaje(p)"
+                      [title]="accionEnsamblaje(p) || ''" (click)="moverAEnsamblar(p)">
+                <span class="material-symbols-outlined">hardware</span>
+              </button>
+              <button type="button" class="btn-icon btn-icon--convert"
+                      *ngIf="p.estado === 'Aceptado' && !p.ordenReparacionId"
+                      title="Convertir en orden de reparación" (click)="convertirEnOrden(p)">
+                <span class="material-symbols-outlined">build</span>
+              </button>
+              <button type="button" class="btn-icon btn-icon--whatsapp" title="Enviar por WhatsApp" (click)="compartirWhatsApp(p)">
+                <i class="fa fa-whatsapp"></i>
+              </button>
+              <button type="button" class="btn-icon" *ngIf="clienteDePresupuesto(p)"
+                [class.btn-icon--historial]="!clienteBloqueado(p)"
+                [class.btn-icon--delete]="clienteBloqueado(p)"
+                (click)="toggleBloqueoCliente(p)"
+                [title]="clienteBloqueado(p) ? 'Activar cliente' : 'Bloquear cliente'">
+                <span class="material-symbols-outlined">{{ clienteBloqueado(p) ? 'lock_open' : 'lock' }}</span>
+              </button>
+              <button type="button" class="btn-icon btn-icon--print" title="Ver e imprimir" (click)="verImprimir(p)">
+                <span class="material-symbols-outlined">print</span>
+              </button>
+              <button type="button" class="btn-icon btn-icon--view" title="Ver" (click)="verPresupuesto(p)">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+              <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(p)">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </td>
+          </tr>
+          <tr class="pl-historial-row" *ngIf="historialAbierto === p.id">
+            <td colspan="10">
+              <div class="pl-historial-titulo">
+                <span class="material-symbols-outlined">history</span>
+                Historial del presupuesto #{{ p.nro }}
+              </div>
+              <ul class="pl-historial-lista">
+                <li *ngFor="let entry of p.historial">
+                  <span class="pl-historial-dot"></span>
+                  <strong>{{ entry.evento }}</strong>
+                  <span>{{ fechaEvento(entry.fecha) }}</span>
+                  <small *ngIf="entry.detalle">{{ entry.detalle }}</small>
+                </li>
+                <li *ngIf="!p.historial?.length">
+                  <span class="pl-historial-dot"></span>
+                  <strong>Presupuesto generado</strong>
+                  <span>{{ p.fecha }}</span>
+                </li>
+              </ul>
+            </td>
+          </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

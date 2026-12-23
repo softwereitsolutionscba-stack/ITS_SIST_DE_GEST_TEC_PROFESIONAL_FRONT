@@ -1,0 +1,1015 @@
+$primary: #00685f;
+$on-surface: #191c1e;
+$font: 'Inter', sans-serif;
+
+// ── Barra de acciones fija inferior ──────────────────────
+$nav-width: 280px;
+
+.print-controls {
+  position: fixed;
+  bottom: 0;
+  left: $nav-width;
+  right: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 32px;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -2px 8px rgba(0,0,0,.06);
+
+  @media (max-width: 768px) { left: 0; padding: 10px 16px; }
+}
+
+.print-controls__acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  @media (max-width: 768px) { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+.toggle-compacto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: $font;
+  font-size: 13px;
+  font-weight: 600;
+  color: $on-surface;
+  cursor: pointer;
+  white-space: nowrap;
+
+  input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+  &:hover .checkbox-box { border-color: $primary; }
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  font-family: $font;
+  transition: box-shadow .15s;
+  box-shadow: 0 4px 12px rgba(190,18,60,.2);
+
+  .material-symbols-outlined { font-size: 17px; }
+  &:hover { box-shadow: 0 6px 16px rgba(190,18,60,.3); }
+}
+
+.preview-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 64px);
+  max-width: 900px;
+  margin: 24px auto 0;
+  padding: 12px 16px;
+  border: 1px solid #b6e3dc;
+  border-radius: 10px;
+  background: #eefaf7;
+  color: #00685f;
+  font-family: $font;
+
+  .material-symbols-outlined { font-size: 22px; }
+  strong { display: block; font-size: 13px; font-weight: 700; }
+  span:not(.material-symbols-outlined) { font-size: 12px; color: #40615c; }
+
+  @media (max-width: 768px) { width: calc(100% - 32px); }
+}
+
+.btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: $primary;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  font-family: $font;
+  transition: opacity .15s;
+
+  .material-symbols-outlined { font-size: 17px; }
+  .fa-whatsapp { font-size: 16px; line-height: 1; }
+  &:hover { opacity: .88; }
+}
+
+.btn-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: $primary;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  font-family: $font;
+  transition: opacity .15s;
+
+  .material-symbols-outlined { font-size: 17px; }
+  &:hover { opacity: .88; }
+}
+
+// ── Wrapper con espacio para barra ───────────────────────
+:host {
+  display: block;
+  padding-bottom: 72px;
+}
+
+// ── Documento A4 ──────────────────────────────────────────
+.a4 {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 18mm 20mm;
+  margin: 2rem auto;
+  background: white;
+  box-shadow: 0 0 24px rgba(0,0,0,.12);
+  font-family: $font;
+  font-size: 11px;
+  color: $on-surface;
+  position: relative;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+// ── Modo compacto (solo presupuestos de Órdenes de Trabajo) ─
+.a4--compacto {
+  padding: 10mm 14mm;
+  margin: 1rem auto;
+  font-size: 10px;
+
+  .a4__header { margin-bottom: 8px; padding-bottom: 6px; }
+  .a4__brand h1 { font-size: 20px; }
+  .a4__meta { font-size: 10px; gap: 2px; }
+  .a4__section { margin-bottom: 6px; }
+  .a4__section-title { margin-bottom: 3px; }
+  .field-grid { row-gap: 5px; }
+  .obs-box { min-height: 0; padding: 4px 6px; }
+  .presupuesto-box { padding: 6px 8px; }
+
+  // El presupuesto compacto reemplaza a la copia cliente y a sus políticas extensas.
+  .cut-line,
+  .copy-cliente,
+  .a4__footer-note { display: none !important; }
+}
+
+// ── Encabezado ────────────────────────────────────────────
+.a4__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid $on-surface;
+}
+
+.a4__brand {
+  .a4__logo {
+    display: block;
+    max-width: 170px;
+    max-height: 48px;
+    margin-bottom: 6px;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 800;
+    color: $primary;
+    letter-spacing: -.02em;
+    margin: 0 0 2px;
+  }
+  p {
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: $primary;
+    margin: 0;
+  }
+}
+
+.a4__meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+// ── Secciones ─────────────────────────────────────────────
+.a4__section {
+  margin-bottom: 16px;
+}
+
+.a4__section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 0 0 6px;
+}
+
+// ── Grid de campos ────────────────────────────────────────
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  column-gap: 16px;
+  row-gap: 10px;
+}
+
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+
+  label {
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  &__value {
+    flex-grow: 1;
+    border-bottom: 1px solid $on-surface;
+    min-height: 18px;
+    font-size: 11px;
+    padding-bottom: 1px;
+  }
+
+  &__unit {
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  &--4  { grid-column: span 4; }
+  &--5  { grid-column: span 5; }
+  &--6  { grid-column: span 6; }
+  &--7  { grid-column: span 7; }
+  &--8  { grid-column: span 8; }
+  &--12 { grid-column: span 12; }
+
+  // Accesorios: el rótulo va arriba y las etiquetas debajo, en filas completas.
+  &--accesorios {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+
+    label { white-space: normal; }
+
+    .accesorios-rotulados { width: 100%; }
+  }
+
+  &--checkboxes {
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+  }
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.checkbox-box {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid $on-surface;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &--checked::after {
+    content: '✓';
+    font-size: 10px;
+    font-weight: 700;
+    color: $primary;
+  }
+}
+
+// ── Caja de observaciones ─────────────────────────────────
+.obs-box {
+  border: 1px solid $on-surface;
+  min-height: 80px;
+  padding: 8px 10px;
+  position: relative;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid rgba(0,0,0,.1);
+  }
+  &::before { top: 33%; }
+  &::after  { top: 66%; }
+}
+
+.obs-text {
+  margin: 0 0 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  position: relative;
+  z-index: 1;
+}
+
+// ── Presupuesto ───────────────────────────────────────────
+.presupuesto-box {
+  border: 1px solid $on-surface;
+  padding: 10px 12px;
+}
+
+.presupuesto-totales {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0,0,0,.12);
+}
+
+.presupuesto-item {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.presupuesto-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.presupuesto-value {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.presupuesto-item--valor,
+.presupuesto-item--detalle {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+}
+
+.presupuesto-item--descuento .presupuesto-value {
+  color: #00685f;
+}
+
+.presupuesto-item--detalle .presupuesto-value {
+  flex: 1 1 100%;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.presupuesto-nota {
+  flex: 1 1 220px;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+// ── Accesorios rotulados ──────────────────────────────────
+.accesorios-rotulados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 0;
+}
+
+.accesorio-rotulado {
+  display: inline;
+  font-size: 9.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+// ── Aviso de descuento al completar la reparación ─────────
+.a4__aviso-descuento {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border: 1px solid #e2b766;
+  border-left: 4px solid #c27c0e;
+  border-radius: 4px;
+  background: #fff8e8;
+  font-size: 9.5px;
+  line-height: 1.4;
+
+  strong {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 9px;
+    letter-spacing: .05em;
+  }
+}
+
+// ── Fila seguridad + fechas ───────────────────────────────
+.a4__row-3 {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: start;
+}
+
+// ── Seguridad ─────────────────────────────────────────────
+.security-box {
+  border: 1px solid $on-surface;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  &__pattern,
+  &__pin,
+  &__simple {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+
+  &__label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    text-align: center;
+  }
+}
+
+// SVG del patrón
+.patron-svg {
+  width: 100%;
+  max-width: 110px;
+}
+
+.patron-dot {
+  fill: #e2e8f0;
+  stroke: #64748b;
+  stroke-width: 1.5;
+
+  &.dot-active {
+    fill: $on-surface;
+    stroke: $on-surface;
+  }
+}
+
+.patron-line {
+  stroke: $on-surface;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.patron-step {
+  fill: white;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: $font;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.pin-field {
+  width: 100%;
+  border: 1px solid $on-surface;
+  border-radius: 4px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 12px;
+  letter-spacing: .1em;
+}
+
+// ── Totales ───────────────────────────────────────────────
+.totals-box {
+  border: 2px solid $on-surface;
+  border-radius: 8px;
+  overflow: hidden;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    border-bottom: 1px solid $on-surface;
+
+    &:last-child { border-bottom: none; }
+  }
+}
+
+// ── Tabla de fechas de aviso ──────────────────────────────
+.aviso-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid $on-surface;
+  font-size: 10px;
+
+  th {
+    padding: 5px;
+    text-align: center;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 9px;
+    border-bottom: 1px solid $on-surface;
+  }
+
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid $on-surface;
+    height: 22px;
+
+    &:last-child { border-bottom: none; }
+  }
+}
+
+// ── Fila de retiro ────────────────────────────────────────
+.a4__row-retiro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 14px 0;
+
+  .field { align-items: flex-end; }
+}
+
+// ── Términos ──────────────────────────────────────────────
+.a4__terms-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  margin: 0 0 6px;
+}
+
+.a4__terms {
+  border: 1px solid #bcc9c6;
+  border-radius: 4px;
+  padding: 8px 10px;
+
+  p {
+    margin: 0;
+    font-size: 8px;
+    line-height: 1.5;
+    color: #3d4947;
+    text-align: justify;
+  }
+}
+
+// ── Firmas ────────────────────────────────────────────────
+
+// ── Firmas ────────────────────────────────────────────────
+.a4__signatures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  margin-top: 28px;
+}
+
+.signature-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  span {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+}
+
+.signature-line {
+  width: 100%;
+  border-bottom: 1px solid $on-surface;
+  height: 36px;
+}
+
+// ── Footer ────────────────────────────────────────────────
+.a4__footer {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.a4__footer-bar {
+  background: $primary;
+  width: 100%;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 0;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+
+  .material-symbols-outlined { font-size: 16px; }
+}
+
+.a4__footer-note {
+  font-size: 9px;
+  color: #6d7a77;
+  margin: 0;
+  text-align: center;
+}
+
+// ── Etiqueta de copia ─────────────────────────────────────
+.copy-label {
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+// ── Línea de corte ────────────────────────────────────────
+.cut-line {
+  position: relative;
+  border-top: 1.5px dashed #94a3b8;
+  margin: 10px 0 8px;
+  text-align: center;
+
+  &__scissors {
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    transform: translateY(-50%);
+    background: white;
+    padding: 0 4px;
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1;
+  }
+}
+
+// ── Copia Cliente ─────────────────────────────────────────
+.copy-cliente {
+  border: 1px solid #bcc9c6;
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.cc__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid $on-surface;
+  margin-bottom: 10px;
+}
+
+.cc__brand-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cc__logo {
+  max-width: 130px;
+  max-height: 34px;
+  margin-bottom: 2px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.cc__brand {
+  font-size: 18px;
+  font-weight: 800;
+  color: $primary;
+  letter-spacing: -.02em;
+}
+
+.cc__tagline {
+  font-size: 8px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: $primary;
+}
+
+.cc__meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.cc__body {
+  display: block;
+}
+
+.cc__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 18px;
+  row-gap: 4px;
+}
+
+.cc__row {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 10px;
+  min-width: 0;
+  max-width: 100%;
+
+  &--full { flex: 1 1 100%; }
+}
+
+.cc__lbl {
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cc__val {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 13px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+
+.cc__importes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #d7e7e2;
+
+  .cc__row { flex: 1 1 auto; }
+}
+
+.cc__valor-presupuesto {
+  .cc__lbl { color: #111; text-transform: lowercase; font-weight: 700; }
+  .cc__val { font-weight: 700; }
+}
+
+.cc__accesorios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+
+.cc__accesorio {
+  display: inline;
+  font-size: 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cc__separador {
+  border-bottom: 1.5px solid $on-surface;
+  margin: 9px 0 8px;
+}
+
+.cc__qr {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 0 auto;
+
+  ::ng-deep canvas { display: block; }
+}
+
+.cc__qr-text {
+  font-size: 8px;
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #3d4947;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.cc__terms {
+  margin-top: 8px;
+}
+
+.cc__signatures {
+  margin-top: 10px;
+}
+
+.cc__footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 9px;
+  font-weight: 600;
+  color: #3d4947;
+}
+
+.cc__footer-sep {
+  color: #bcc9c6;
+}
+
+// ── Print ─────────────────────────────────────────────────
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  :host { padding-bottom: 0; }
+
+  .print-controls,
+  .preview-banner { display: none !important; }
+
+  .a4 {
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    margin: 0;
+    box-shadow: none;
+    padding: 6mm 13mm;
+    page-break-after: avoid;
+    font-size: 10px;
+  }
+
+  // Encabezado más compacto
+  .a4__header        { margin-bottom: 8px; padding-bottom: 6px; }
+  .a4__brand h1      { font-size: 20px; }
+  .a4__meta          { font-size: 10px; gap: 2px; }
+
+  // Secciones
+  .a4__section       { margin-bottom: 6px; }
+  .a4__section-title { margin-bottom: 4px; }
+
+  // Grilla de campos
+  .field-grid        { row-gap: 6px; }
+  .field label,
+  .field__value      { font-size: 10px; }
+
+  // Cajas de texto
+  .obs-box           { min-height: 22px; padding: 5px 8px; }
+
+  // Presupuesto
+  .presupuesto-box     { padding: 6px 8px; }
+  .presupuesto-totales { margin-top: 4px; padding-top: 4px; gap: 14px; }
+
+  // Seguridad — patrón más chico
+  .patron-svg        { max-width: 72px; }
+  .security-box      { padding: 6px 10px; gap: 10px; }
+  .pin-field         { height: 24px; }
+
+  // Fila retiro
+  .a4__row-retiro    { margin: 6px 0; }
+
+  // Firmas compactas
+  .a4__signatures    { margin-top: 8px; gap: 24px; }
+  .signature-line    { height: 22px; }
+
+  // Footer compacto
+  .a4__footer        { margin-top: 6px; gap: 3px; }
+  .a4__footer-bar    { padding: 4px 0; font-size: 10px; }
+  .a4__footer-note   { font-size: 8px; }
+
+  // Corte y copia cliente
+  .cut-line          { margin: 6px 0 5px; }
+  .copy-label        { margin-bottom: 4px; }
+  .copy-cliente      { padding: 7px 10px; }
+  .cc__header        { margin-bottom: 6px; padding-bottom: 6px; }
+  .cc__brand         { font-size: 15px; }
+  .cc__body          { gap: 10px; }
+  .cc__fields        { column-gap: 10px; row-gap: 4px; }
+  .cc__separador     { margin: 6px 0 5px; }
+  .cc__row           { font-size: 9px; }
+  .cc__val           { min-height: 13px; }
+  .cc__terms         { margin-top: 5px; }
+  .cc__signatures    { margin-top: 6px; }
+  .a4__terms p,
+  .politicas-garantia-texto { font-size: 7px; line-height: 1.35; }
+  .cc__footer        { margin-top: 5px; padding-top: 4px; font-size: 8px; }
+
+  // ── Compacto: una sola hoja, solo lo esencial del presupuesto ──
+  .a4--compacto {
+    padding: 4mm 10mm;
+    font-size: 9px;
+
+    .a4__header { margin-bottom: 5px; padding-bottom: 4px; }
+    .a4__brand h1 { font-size: 16px; }
+    .a4__brand p { font-size: 7px; }
+    .a4__meta { font-size: 9px; gap: 1px; }
+    .a4__section { margin-bottom: 4px; }
+    .a4__section-title { font-size: 9px; margin-bottom: 2px; }
+    .field-grid { row-gap: 3px; column-gap: 10px; }
+    .field label,
+    .field__value { font-size: 9px; min-height: 14px; }
+    .obs-box { min-height: 0; padding: 3px 6px; }
+    .obs-text { font-size: 9px; line-height: 1.3; }
+    .presupuesto-box { padding: 4px 6px; }
+    .presupuesto-totales { margin-top: 3px; padding-top: 3px; gap: 10px; }
+    .presupuesto-nota { font-size: 8px; }
+    .security-box { padding: 4px 8px; }
+    .a4__row-retiro,
+    .a4__footer { display: none !important; }
+    .cut-line,
+    .copy-cliente { display: none !important; }
+  }
+}
+
+// -- Blanco y negro al imprimir toda la orden ---------------
+@media print {
+  .preview-banner,
+  .print-controls { display: none !important; }
+
+  .a4,
+  .a4 *,
+  .a4 *::before,
+  .a4 *::after {
+    color: #000 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: grayscale(1) !important;
+    -webkit-filter: grayscale(1) !important;
+    print-color-adjust: economy;
+    -webkit-print-color-adjust: economy;
+  }
+
+  .a4 {
+    background: #fff !important;
+    background-color: #fff !important;
+    color: #000 !important;
+    border-color: #000 !important;
+    filter: grayscale(1) !important;
+    -webkit-filter: grayscale(1) !important;
+
+    /* Hoja A4 prolija al imprimir: sin recortes ni desbordes */
+    box-sizing: border-box !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: auto !important;
+    min-height: 297mm !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+    page-break-inside: auto;
+    page-break-after: auto;
+    print-color-adjust: economy;
+    -webkit-print-color-adjust: economy;
+  }
+
+  .a4 img,
+  .a4 svg {
+    filter: grayscale(1) !important;
+    -webkit-filter: grayscale(1) !important;
+  }
+}
+

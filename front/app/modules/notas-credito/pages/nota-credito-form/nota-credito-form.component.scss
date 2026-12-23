@@ -1,0 +1,255 @@
+$primary: #00685f;
+$danger: #dc2626;
+$font: 'Inter', sans-serif;
+
+:host { display: block; }
+
+.nc-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.nc-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+
+  h1 {
+    margin: 0 0 4px;
+    font: 700 22px $font;
+    color: #191c1e;
+  }
+
+  p {
+    margin: 0;
+    font: 400 13px $font;
+    color: #6d7a77;
+  }
+}
+
+.nc-mensaje {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #15803d;
+  font: 600 12.5px $font;
+
+  &--error {
+    background: #fef2f2;
+    color: $danger;
+  }
+}
+
+.nc-form { display: flex; flex-direction: column; gap: 16px; }
+
+.nc-card {
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eef2f6;
+    font: 700 14px $font;
+    color: $primary;
+
+    .material-symbols-outlined { font-size: 20px; }
+  }
+}
+
+/* ── Vinculación con cliente / orden ───────────────────── */
+.nc-vincular__subtitulo {
+  display: flex; align-items: center; gap: 7px;
+  margin: 16px 0 8px; padding-top: 14px;
+  border-top: 1px solid #eef2f6;
+  font: 700 13px 'Inter', sans-serif; color: #00685f;
+  .material-symbols-outlined { font-size: 18px; }
+}
+.nc-vincular__acciones {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  .btn-solid { min-height: 36px; padding: 8px 12px; font-size: 12px; }
+}
+.nc-nuevo {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0;
+  .btn-solid { min-height: 32px; padding: 6px 12px; font-size: 12px; }
+}
+.nc-vincular {
+  background: #f5fbfa;
+  border-color: #bfe3dd;
+
+  &__acciones {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+
+  &__card {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 14px; padding: 10px 14px;
+    border: 1px solid #bfe3dd; border-radius: 9px;
+    background: #eaf7f4; color: $primary;
+
+    .material-symbols-outlined { font-size: 20px; }
+    strong { display: block; font: 700 13px $font; }
+    small { display: block; margin-top: 2px; font: 500 11.5px $font; color: #52605d; }
+  }
+
+  &__panel {
+    position: relative; z-index: 20;
+    margin-top: 14px; padding: 12px;
+    border: 1px solid #d7e7e2; border-radius: 10px;
+    background: #fff; box-shadow: 0 12px 28px rgba(15,23,42,.12);
+
+    > input[type="text"] {
+      width: 100%; box-sizing: border-box; margin-bottom: 8px;
+      padding: 9px 11px; border: 1px solid #d7dee6; border-radius: 9px;
+      outline: none; font: 500 13px $font; color: #191c1e;
+      &:focus { border-color: $primary; box-shadow: 0 0 0 3px rgba(0,104,95,.12); }
+    }
+  }
+
+  &__opcion {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 8px 10px; margin-bottom: 4px;
+    border: 1px solid #e2e8f0; border-radius: 8px;
+    background: #fff; text-align: left; cursor: pointer;
+    transition: background .15s, border-color .15s;
+
+    &:hover { background: #eefaf5; border-color: $primary; }
+    > .material-symbols-outlined { font-size: 20px; color: $primary; flex: none; }
+    span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    strong { font: 700 12.5px $font; color: #1e293b; }
+    small { font: 500 11px $font; color: #64748b; }
+  }
+
+  &__vacio {
+    margin: 8px 0 0; padding: 6px 2px;
+    font: 500 12px $font; color: #64748b;
+  }
+
+  &__cerrar {
+    display: block; margin: 10px 0 0 auto;
+    padding: 6px 12px; border: 1px solid #fecaca; border-radius: 7px;
+    background: #fef2f2; color: #b91c1c; font: 600 12px $font; cursor: pointer;
+    &:hover { background: #fee2e2; border-color: #00685f; }
+  }
+}
+
+.nc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.nc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &--full { grid-column: 1 / -1; }
+
+  label {
+    font: 700 11.5px $font;
+    color: #334155;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #d7dee6;
+    border-radius: 9px;
+    background: #fff;
+    color: #191c1e;
+    font: 500 13px $font;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+
+    &:focus {
+      border-color: $primary;
+      box-shadow: 0 0 0 3px rgba(0, 104, 95, .12);
+    }
+  }
+
+  textarea { resize: vertical; min-height: 110px; }
+}
+
+.nc-prefix {
+  display: flex;
+  align-items: center;
+  border: 1px solid #d7dee6;
+  border-radius: 9px;
+  background: #fff;
+  overflow: hidden;
+
+  span {
+    padding: 0 12px;
+    color: #64748b;
+    font: 700 13px $font;
+  }
+
+  input {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  &:focus-within {
+    border-color: $primary;
+    box-shadow: 0 0 0 3px rgba(0, 104, 95, .12);
+  }
+}
+
+.nc-error {
+  font: 600 11px $font;
+  color: $danger;
+}
+
+.nc-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.nc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  font: 700 13px $font;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+
+  .material-symbols-outlined { font-size: 18px; }
+
+  &--primary {
+    border: none;
+    background: $primary;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(0, 104, 95, .22);
+
+    &:hover { background: #00564e; }
+  }
+
+  &--ghost {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+
+    &:hover { background: #f1f5f9; }
+  }
+}

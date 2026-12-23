@@ -1,0 +1,386 @@
+<div class="orders-page">
+
+  <!-- Toast -->
+  <div class="toast-wrap" *ngIf="toast">
+    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
+      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
+      {{ toast.message }}
+    </div>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Órdenes de Trabajo</h2>
+      <p class="page-subtitle">Revisá, gestioná y hacé seguimiento de todas las órdenes de reparación.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn-nuevo" *ngIf="puedeCrear" (click)="nuevaOrden()">
+        <span class="material-symbols-outlined">add_circle</span>
+        <span class="btn-label">Nueva Orden</span>
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabla card -->
+  <div class="table-card">
+
+    <!-- Filtros -->
+    <div class="table-filters">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar por cliente, equipo, nro..." />
+      </div>
+
+      <label class="urgente-filter">
+        <input type="checkbox" [(ngModel)]="filtroUrgente" />
+        <span class="option-check"></span>
+        <span class="material-symbols-outlined">priority_high</span>
+        Solo reparaciones urgentes
+      </label>
+
+      <!-- Multi-select de estados -->
+      <div class="estado-filter" [class.open]="filtroDropdownOpen">
+        <button type="button" class="estado-filter-btn" (click)="filtroDropdownOpen = !filtroDropdownOpen">
+          <span class="material-symbols-outlined">filter_list</span>
+          <span class="filter-btn-label">{{ filtroLabel }}</span>
+          <span class="filter-count" *ngIf="filtroEstados.length > 0">{{ filtroEstados.length }}</span>
+          <span class="material-symbols-outlined filter-arrow">expand_more</span>
+        </button>
+
+        <div class="estado-filter-dropdown" *ngIf="filtroDropdownOpen">
+          <div class="dropdown-header">
+            <span>Filtrar por estado</span>
+            <button type="button" class="btn-limpiar-filtro" *ngIf="filtroEstados.length > 0" (click)="limpiarFiltros()">
+              Limpiar
+            </button>
+          </div>
+          <label class="dropdown-option" *ngFor="let e of todosEstados">
+            <input type="checkbox" [checked]="filtroEstados.includes(e)" (change)="toggleEstadoFiltro(e)" />
+            <span class="option-check"></span>
+            <span class="estado-badge" [ngClass]="badgeClass(e)">
+              <span class="estado-dot"></span>{{ e }}
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Backdrop para cerrar -->
+      <div class="filter-backdrop" *ngIf="filtroDropdownOpen" (click)="filtroDropdownOpen = false"></div>
+    </div>
+
+    <!-- Tabla desktop -->
+    <div class="table-scroll desktop-only">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Equipo / Cliente</th>
+            <th>#Orden</th>
+            <th>Técnico</th>
+            <th>Estado</th>
+            <th>Prioridad</th>
+            <th>Fecha Ingreso</th>
+            <th>Fecha Entrega</th>
+            <th style="text-align:right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of ordenesFiltradas">
+            <td>
+              <div class="equipo-cell">
+                <div class="equipo-icon">
+                  <span class="material-symbols-outlined">{{ iconoEquipo(o.tipoEquipo) }}</span>
+                </div>
+                <div>
+                  <p class="equipo-desc">{{ o.marca }}<span *ngIf="o.modelo"> · {{ o.modelo }}</span></p>
+                  <p class="equipo-cliente">{{ o.nombre }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="cell-nro">#{{ o.nro }}</td>
+            <td class="cell-tecnico">{{ nombreTecnico(o.tecnicoId) }}</td>
+            <td>
+              <span class="estado-badge" [ngClass]="badgeClass(o.estado)">
+                <span class="estado-dot"></span>
+                {{ o.estado }}
+              </span>
+            </td>
+            <td>
+              <div class="orden-prioridad">
+                <span class="prioridad-badge" [ngClass]="prioridadClass(o.prioridad)">
+                  {{ o.prioridad || 'Normal' }}
+                </span>
+                <span class="urgente-badge" *ngIf="o.urgente">
+                  <span class="material-symbols-outlined">priority_high</span>
+                  URGENTE
+                </span>
+              </div>
+            </td>
+            <td class="cell-muted">{{ o.fecha }}</td>
+            <td class="cell-fecha-entrega">
+              <ng-container *ngIf="editandoFechaId !== o.id; else editandoFecha">
+                <button type="button" class="btn-fecha-entrega" (click)="editarFecha(o)" title="Editar fecha de entrega">
+                  <span class="material-symbols-outlined">event</span>
+                  {{ o.fechaEntrega || 'Sin definir' }}
+                </button>
+              </ng-container>
+              <ng-template #editandoFecha>
+                <div class="fecha-entrega-edit">
+                  <input type="date" [(ngModel)]="fechaEditTemp" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+                  <app-fecha-entrega-picker [value]="fechaEditTemp" (valueChange)="fechaEditTemp = $event"></app-fecha-entrega-picker>
+                  <button type="button" class="btn-icon btn-icon--edit" (click)="guardarFecha(o)" title="Guardar">
+                    <span class="material-symbols-outlined">check</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--delete" (click)="cancelarFecha()" title="Cancelar">
+                    <span class="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+              </ng-template>
+            </td>
+            <td class="cell-actions">
+              <div class="action-btns">
+                <button class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <button class="btn-icon btn-icon--link" (click)="copiarLink(o)" title="Copiar link de seguimiento">
+                  <span class="material-symbols-outlined">link</span>
+                </button>
+                <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(o)" title="Compartir vía WhatsApp">
+                  <i class="fa fa-whatsapp"></i>
+                </button>
+                <button class="btn-icon" *ngIf="clienteDeOrden(o)"
+                  [class.btn-icon--historial]="!clienteBloqueado(o)"
+                  [class.btn-icon--delete]="clienteBloqueado(o)"
+                  (click)="toggleBloqueoCliente(o)"
+                  [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
+                  <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
+                </button>
+                <button class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir">
+                  <span class="material-symbols-outlined">print</span>
+                </button>
+                <button class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button class="btn-remito"
+                  *ngIf="o.estado === 'Lista para entregar' || o.estado === 'Entregada'"
+                  (click)="remitoRetiro(o)"
+                  [title]="o.estado === 'Entregada' ? 'Ver e imprimir remito de retiro' : 'Registrar retiro e imprimir remito'">
+                  <span class="material-symbols-outlined">receipt_long</span>
+                  {{ o.estado === 'Entregada' ? 'Remito' : 'Retirar' }}
+                </button>
+                <button class="btn-icon btn-icon--delete" *ngIf="puedeEliminar" (click)="confirmarEliminar(o)" title="Eliminar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="ordenesFiltradas.length === 0">
+            <td colspan="8">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">assignment</span>
+                <p>No se encontraron órdenes de trabajo.</p>
+                <button class="btn-nuevo" *ngIf="puedeCrear" (click)="nuevaOrden()">
+                  <span class="material-symbols-outlined">add_circle</span>
+                  <span class="btn-label">Nueva Orden</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer tabla -->
+    <div class="table-footer desktop-only" *ngIf="ordenesFiltradas.length > 0">
+      <span>Mostrando {{ ordenesFiltradas.length }} de {{ ordenes.length }} órdenes</span>
+    </div>
+
+    <!-- Cards mobile -->
+    <div class="mobile-only">
+      <div class="order-card" *ngFor="let o of ordenesFiltradas">
+        <div class="card-top">
+          <div class="equipo-icon">
+            <span class="material-symbols-outlined">{{ iconoEquipo(o.tipoEquipo) }}</span>
+          </div>
+          <div class="card-info">
+            <p class="equipo-desc">{{ o.marca }}<span *ngIf="o.modelo"> · {{ o.modelo }}</span></p>
+            <p class="equipo-cliente">{{ o.nombre }}</p>
+          </div>
+          <span class="estado-badge"
+            [class.estado--ingresada]="o.estado === 'Ingresada'"
+            [class.estado--reparacion-interna]="o.estado === 'En Reparación Interna'"
+            [class.estado--reparacion-externa]="o.estado === 'En Reparación Externa'"
+            [class.estado--lista]="o.estado === 'Lista para entregar'"
+            [class.estado--entregada]="o.estado === 'Entregada'"
+            [class.estado--cancelada]="o.estado === 'Cancelada'"
+            [class.estado--abandonado]="o.estado === 'Abandonado'">
+            <span class="estado-dot"></span>
+            {{ o.estado }}
+          </span>
+        </div>
+        <div class="card-datos">
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">tag</span> Orden</span>
+            <span class="dato-value">#{{ o.nro }}</span>
+            <span class="urgente-badge" *ngIf="o.urgente">URGENTE</span>
+          </div>
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">calendar_today</span> Ingreso</span>
+            <span class="dato-value">{{ o.fecha }}</span>
+          </div>
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">engineering</span> Técnico</span>
+            <span class="dato-value">{{ nombreTecnico(o.tecnicoId) }}</span>
+          </div>
+          <div class="dato" *ngIf="o.telefono">
+            <span class="dato-label"><span class="material-symbols-outlined">phone</span> Teléfono</span>
+            <span class="dato-value">{{ o.telefono }}</span>
+          </div>
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">flag</span> Prioridad</span>
+            <span class="prioridad-badge" [ngClass]="prioridadClass(o.prioridad)">{{ o.prioridad || 'Normal' }}</span>
+          </div>
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">local_shipping</span> Entrega</span>
+            <ng-container *ngIf="editandoFechaId !== o.id; else editandoFechaMobile">
+              <button type="button" class="btn-fecha-entrega" (click)="editarFecha(o)" title="Editar fecha de entrega">
+                {{ o.fechaEntrega || 'Sin definir' }}
+              </button>
+            </ng-container>
+            <ng-template #editandoFechaMobile>
+              <div class="fecha-entrega-edit">
+                <input type="date" [(ngModel)]="fechaEditTemp" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+                <app-fecha-entrega-picker [value]="fechaEditTemp" (valueChange)="fechaEditTemp = $event"></app-fecha-entrega-picker>
+                <button type="button" class="btn-icon btn-icon--edit" (click)="guardarFecha(o)" title="Guardar">
+                  <span class="material-symbols-outlined">check</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--delete" (click)="cancelarFecha()" title="Cancelar">
+                  <span class="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            </ng-template>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
+            <span class="material-symbols-outlined">visibility</span>
+          </button>
+          <button class="btn-icon btn-icon--link" (click)="copiarLink(o)" title="Copiar link de seguimiento">
+            <span class="material-symbols-outlined">link</span>
+          </button>
+          <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(o)" title="Compartir vía WhatsApp">
+            <i class="fa fa-whatsapp"></i>
+          </button>
+          <button class="btn-icon" *ngIf="clienteDeOrden(o)"
+            [class.btn-icon--historial]="!clienteBloqueado(o)"
+            [class.btn-icon--delete]="clienteBloqueado(o)"
+            (click)="toggleBloqueoCliente(o)"
+            [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
+            <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
+          </button>
+          <button class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir">
+            <span class="material-symbols-outlined">print</span>
+          </button>
+          <button class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button class="btn-remito"
+            *ngIf="o.estado === 'Lista para entregar' || o.estado === 'Entregada'"
+            (click)="remitoRetiro(o)"
+            [title]="o.estado === 'Entregada' ? 'Ver e imprimir remito de retiro' : 'Registrar retiro e imprimir remito'">
+            <span class="material-symbols-outlined">receipt_long</span>
+            {{ o.estado === 'Entregada' ? 'Remito' : 'Retirar' }}
+          </button>
+          <button class="btn-icon btn-icon--delete" *ngIf="puedeEliminar" (click)="confirmarEliminar(o)" title="Eliminar">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </div>
+      <div class="empty-state" *ngIf="ordenesFiltradas.length === 0">
+        <span class="material-symbols-outlined">assignment</span>
+        <p>No se encontraron órdenes de trabajo.</p>
+        <button class="btn-nuevo" (click)="nuevaOrden()">
+          <span class="material-symbols-outlined">add_circle</span>
+          <span class="btn-label">Nueva Orden</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ── Detalle rápido de la orden ─────────────────────────── -->
+<div class="dialog-overlay" *ngIf="detalleAbierto" (click)="cerrarDetalle()"></div>
+<div class="dialog" *ngIf="detalleAbierto && ordenDetalle">
+  <div class="dialog-header">
+    <h3>Orden #{{ ordenDetalle.nro }} · Detalle rápido</h3>
+    <button type="button" class="dialog-close" (click)="cerrarDetalle()" title="Cerrar">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </div>
+
+  <div class="dialog-body">
+    <div class="detalle-estado">
+      <span class="estado-badge" [ngClass]="badgeClass(ordenDetalle.estado)">
+        <span class="estado-dot"></span>
+        {{ ordenDetalle.estado }}
+      </span>
+      <span class="prioridad-badge" [ngClass]="prioridadClass(ordenDetalle.prioridad)">
+        {{ ordenDetalle.prioridad || 'Normal' }}
+      </span>
+      <span class="urgente-badge" *ngIf="ordenDetalle.urgente">URGENTE</span>
+    </div>
+
+    <div class="detalle-grid">
+      <div class="detalle-item">
+        <span class="detalle-label">Cliente</span>
+        <span class="detalle-valor">{{ ordenDetalle.nombre }} {{ ordenDetalle.apellido || '' }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Teléfono</span>
+        <span class="detalle-valor">{{ ordenDetalle.telefono || '—' }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Equipo</span>
+        <span class="detalle-valor">{{ ordenDetalle.tipoEquipo }} · {{ ordenDetalle.marca }}<span *ngIf="ordenDetalle.modelo"> {{ ordenDetalle.modelo }}</span></span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Técnico</span>
+        <span class="detalle-valor">{{ nombreTecnico(ordenDetalle.tecnicoId) }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Ingreso</span>
+        <span class="detalle-valor">{{ ordenDetalle.fecha }}</span>
+      </div>
+      <div class="detalle-item">
+        <span class="detalle-label">Entrega estimada</span>
+        <span class="detalle-valor">{{ ordenDetalle.fechaEntrega || 'Sin definir' }}</span>
+      </div>
+      <div class="detalle-item detalle-item--full" *ngIf="ordenDetalle.falla">
+        <span class="detalle-label">Falla reportada</span>
+        <span class="detalle-valor">{{ ordenDetalle.falla }}</span>
+      </div>
+      <div class="detalle-item detalle-item--full" *ngIf="ordenDetalle.observaciones">
+        <span class="detalle-label">Observaciones</span>
+        <span class="detalle-valor">{{ ordenDetalle.observaciones }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog-footer">
+    <button type="button" class="btn-solid btn-solid--blue" (click)="imprimirOrden(ordenDetalle)">
+      <span class="material-symbols-outlined">print</span>
+      Imprimir / Guardar PDF
+    </button>
+    <button type="button" class="btn-solid btn-solid--green" (click)="editarOrden(ordenDetalle)">
+      <span class="material-symbols-outlined">edit</span>
+      Editar orden
+    </button>
+    <button type="button" class="btn-solid btn-solid--red" (click)="cerrarDetalle()">Cerrar</button>
+  </div>
+</div>

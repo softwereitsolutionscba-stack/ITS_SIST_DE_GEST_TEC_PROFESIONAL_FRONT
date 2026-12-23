@@ -1,0 +1,167 @@
+<ng-container *ngIf="presupuesto">
+
+  <div class="print-controls">
+    <div class="pp-controls-right">
+      <button class="pp-btn pp-btn--whatsapp btn-solid btn-solid--whatsapp" (click)="compartirWhatsApp()">
+        <i class="fa fa-whatsapp"></i>
+        Compartir vía WhatsApp
+      </button>
+      <button class="pp-btn pp-btn--primary btn-solid btn-solid--blue" (click)="imprimir()">
+        <span class="material-symbols-outlined">print</span>
+        Imprimir / Guardar PDF
+      </button>
+      <button class="pp-btn pp-btn--exit btn-solid btn-solid--red" (click)="volver()">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="a4">
+    <header class="a4__header">
+      <div class="a4__brand">
+        <img *ngIf="logoEmpresaUrl" class="a4__logo" [src]="logoEmpresaUrl" alt="Logo de la empresa contratante" />
+        <h1>IT Solutions - Softwere</h1>
+        <p>SOLUCIONES INTEGRALES EN INFORMATICA - PRODUCTOS DE SOFTWARE A MEDIDA</p>
+      </div>
+      <div class="a4__meta">
+        <span>PRESUPUESTO #{{ presupuesto.nro }}</span>
+        <span>FECHA: {{ presupuesto.fecha }}</span>
+        <span *ngIf="presupuesto.ordenNro">ORDEN #{{ presupuesto.ordenNro }}</span>
+      </div>
+    </header>
+
+    <h2 class="a4__titulo">PRESUPUESTO {{ tituloTipo }}</h2>
+
+    <section class="a4__section">
+      <h3 class="a4__section-title">DATOS DEL CLIENTE</h3>
+      <div class="pp-grid">
+        <div class="pp-field">
+          <label>Nombre:</label><span>{{ nombreCliente }}</span>
+        </div>
+        <div class="pp-field">
+          <label>Apellido:</label><span>{{ apellidoCliente }}</span>
+        </div>
+        <div class="pp-field">
+          <label>Teléfono:</label><span>{{ presupuesto.telefono || '' }}</span>
+        </div>
+        <div class="pp-field">
+          <label>D.N.I.:</label><span>{{ presupuesto.dni || '' }}</span>
+        </div>
+        <div class="pp-field pp-field--full">
+          <label>Dirección:</label><span>{{ presupuesto.domicilio || '' }}</span>
+        </div>
+        <div class="pp-field pp-field--full" *ngIf="presupuesto.tipo === 'Venta de equipo nuevo'">
+          <label>Condición:</label>
+          <span>{{ presupuesto.consumidorFinal ? 'Consumidor final' : 'No consumidor final' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="a4__section pp-seccion-detalle">
+      <h3 class="a4__section-title">EQUIPOS, PRODUCTOS Y SERVICIOS</h3>
+      <div class="pp-detalle-card">
+        <div class="pp-detalle-card__head">
+          <span class="pp-detalle-card__num">01</span>
+          <span class="pp-detalle-card__titulo">
+            {{ presupuesto.tipo === 'Venta de equipo nuevo' ? 'Equipo nuevo' : presupuesto.tipo === 'Otro' ? 'Otro concepto' : 'Trabajo solicitado' }}
+          </span>
+          <span class="pp-chip" *ngIf="presupuesto.presupuestoGeneral">Presupuesto general</span>
+        </div>
+        <p class="pp-detalle-general" *ngIf="presupuesto.detalleGeneral">
+          <strong>Detalle/Concepto:</strong>
+          {{ presupuesto.detalleGeneral }}
+        </p>
+        <p class="pp-detalle-general" *ngIf="presupuesto.detalleOtro">
+          <strong>Detalle / concepto:</strong> {{ presupuesto.detalleOtro }}
+        </p>
+
+        <div class="pp-items" *ngIf="tieneItems">
+          <div class="pp-items__head">
+            <span>EQUIPOS / PRODUCTOS / SERVICIOS / OTROS</span>
+            <span>IMPORTE</span>
+          </div>
+          <div class="pp-item" *ngFor="let item of items">
+            <div class="pp-item__detalle">
+              <p>
+                <span class="pp-item__tipo">{{ item.tipo === 'Equipo' ? 'Equipo' : item.tipo === 'Otro' ? 'Otro' : 'Producto / servicio' }}</span>
+                {{ item.nombre }}
+              </p>
+              <small *ngIf="item.descripcion">{{ item.descripcion }}</small>
+              <div class="pp-item__componentes" *ngIf="item.componentes?.length">
+                <span class="pp-item__componentes-titulo">
+                  {{ presupuesto.tipo === 'Venta de equipo nuevo' && item.tipo === 'Equipo' ? 'Componentes del equipo' : 'Desglose / componentes' }}
+                </span>
+                <div class="pp-componente" *ngFor="let componente of item.componentes">
+                  <span>
+                    <strong>{{ componente.nombre }}</strong>
+                    <small *ngIf="componente.detalle"> · {{ componente.detalle }}</small>
+                  </span>
+                  <span *ngIf="componente.precio">$ {{ formatearImporte(componente.precio) }}</span>
+                </div>
+              </div>
+            </div>
+            <span class="pp-item__precio">$ {{ formatearImporte(item.precio) }}</span>
+          </div>
+          <div class="pp-items__subtotal">
+            <span>SUBTOTAL</span>
+            <strong>$ {{ formatearImporte(subtotalItems) }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="a4__section">
+      <h3 class="a4__section-title">VALOR Y CONDICIONES</h3>
+      <div class="pp-totales">
+        <div class="pp-total">
+          <span class="pp-label">PRECIO:</span>
+          <span class="pp-value">{{ valor }}</span>
+        </div>
+        <div class="pp-total">
+          <span class="pp-label">PRESUPUESTO POR:</span>
+          <span class="pp-value">{{ presupuesto.dias }} días</span>
+        </div>
+        <div class="pp-total" *ngIf="presupuesto.presupuestoGeneral">
+          <span class="pp-label">TIPO:</span>
+          <span class="pp-value">Presupuesto general</span>
+        </div>
+        <div class="pp-total" *ngIf="presupuesto.fechaEntrega">
+          <span class="pp-label">FECHA ESTIMADA:</span>
+          <span class="pp-value">{{ presupuesto.fechaEntrega }}</span>
+        </div>
+      </div>
+      <div class="pp-politica">
+        <span class="pp-label">AL ACEPTAR:</span>
+        <span>{{ politicaTexto }}</span>
+      </div>
+      <p class="pp-aviso" *ngIf="presupuesto.sinCosto">EL PRESUPUESTO INDICADO ES SIN COSTO</p>
+    </section>
+
+    <section class="a4__section pp-terminos">
+      <h3 class="a4__section-title">CONDICIONES GENERALES</h3>
+      <p>
+        El presente presupuesto tiene una validez de {{ presupuesto.dias }} días a partir de la fecha indicada.
+        Vencido ese plazo, los valores y la disponibilidad de los productos o repuestos deberán confirmarse.
+        La aceptación del presupuesto implica la conformidad con el detalle y las condiciones aquí indicadas.
+      </p>
+    </section>
+
+    <div class="a4__firmas">
+      <div class="pp-firma">
+        <div class="pp-firma__linea"></div>
+        <span>Firma del cliente</span>
+      </div>
+      <div class="pp-firma">
+        <div class="pp-firma__linea"></div>
+        <span>IT Solutions - Softwere</span>
+      </div>
+    </div>
+
+    <footer class="a4__footer">
+      <div class="a4__footer-bar">
+        <span class="material-symbols-outlined">verified</span>
+        {{ firmaPresupuesto }}
+      </div>
+      <p class="a4__footer-note">Presupuesto #{{ presupuesto.nro }} — {{ presupuesto.fecha }}</p>
+    </footer>
+  </div>
+
+</ng-container>

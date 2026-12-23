@@ -1,0 +1,141 @@
+<div class="dashboard">
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title"><span class="material-symbols-outlined">home</span> Inicio</h2>
+      <p class="page-subtitle">Resumen general del taller</p>
+      <p class="page-saludo">
+        <span class="page-saludo__texto">{{ saludoEmpresa }}</span>
+      </p>
+    </div>
+
+    <div class="page-empresa">
+      <span class="page-empresa__nombre">
+        <span class="page-empresa__it">it</span><span class="page-empresa__solutions">Solutions</span><span class="page-empresa__software">Software</span>
+      </span>
+      <span class="page-empresa__sistema">Sistema de gestión técnica para tus reparaciones</span>
+    </div>
+
+    <div class="page-reloj" aria-live="polite">
+      <span class="page-fecha-hora">
+        <span class="page-date">{{ horaActual() | date:'EEEE d \'de\' MMMM, yyyy' }}</span>
+        <span class="page-hora">{{ horaFormateada }}</span>
+      </span>
+    </div>
+    <div class="page-header__actions">
+      <a [routerLink]="['/ordenes/nueva']" class="btn-nueva-orden btn-nueva-orden--header">
+        <span class="material-symbols-outlined">add</span>
+        Nueva orden
+      </a>
+    </div>
+  </div>
+
+  <!-- Tarjeta total + grid de estados -->
+  <div class="total-card total-card--clickable" (click)="irAOrdenesActivas()">
+    <span class="material-symbols-outlined">assignment</span>
+    <span class="total-card__value">{{ totalOrdenes }}</span>
+    <span class="total-card__label">Órdenes activas</span>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card stat-card--clickable {{ s.info.cardClass }}" *ngFor="let s of statsCards; let i = index"
+      [style.order]="i < 4 ? i + 1 : i + 2" (click)="irAOrdenes(s.estado)">
+      <div class="stat-card__icon">
+        <span class="material-symbols-outlined">{{ s.info.icon }}</span>
+      </div>
+      <div class="stat-card__body">
+        <span class="stat-card__value">{{ s.count }}</span>
+        <span class="stat-card__label">{{ s.info.label }}</span>
+      </div>
+    </div>
+    <div class="stat-card stat-card--clickable stat-card--purple" [style.order]="8" (click)="irAEnsamblajes()"
+      title="Equipos presupuestados para ensamblar">
+      <div class="stat-card__icon">
+        <span class="material-symbols-outlined">hardware</span>
+      </div>
+      <div class="stat-card__body">
+        <span class="stat-card__value">{{ ensamblajes.length }}</span>
+        <span class="stat-card__label">Equipos para ensamblar</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <div class="main-grid">
+
+    <!-- Gráfico por estado -->
+    <div class="card">
+      <div class="card__header">
+        <h3 class="card__title">
+          <span class="material-symbols-outlined">donut_large</span>
+          Órdenes por estado
+        </h3>
+      </div>
+      <div class="card__body">
+        <ng-container *ngIf="orders.length === 0; else chartTpl">
+          <div class="empty-state">
+            <span class="material-symbols-outlined">donut_large</span>
+            <p>Sin órdenes registradas</p>
+          </div>
+        </ng-container>
+        <ng-template #chartTpl>
+          <div class="chart-wrap">
+            <canvas baseChart
+              [data]="statusChartData"
+              [options]="statusChartOptions"
+              [type]="statusChartType">
+            </canvas>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Últimas órdenes -->
+    <div class="card">
+      <div class="card__header">
+        <h3 class="card__title">
+          <span class="material-symbols-outlined">list_alt</span>
+          Últimas órdenes
+        </h3>
+
+      </div>
+      <div class="card__body card__body--flush">
+        <ng-container *ngIf="recentOrders.length === 0; else tableTpl">
+          <div class="empty-state">
+            <span class="material-symbols-outlined">inbox</span>
+            <p>No hay órdenes todavía</p>
+          </div>
+        </ng-container>
+        <ng-template #tableTpl>
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Equipo</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let order of recentOrders; let i = index">
+                <td class="cell-id">{{ i + 1 }}</td>
+                <td class="cell-name">{{ order.nombre }}</td>
+                <td class="cell-device">{{ order.tipoEquipo }} <span class="text-muted">{{ order.marca }}</span></td>
+                <td>
+                  <span class="badge" [ngClass]="badgeClass(order.estado)">
+                    {{ order.estado || 'Sin estado' }}
+                  </span>
+                </td>
+                <td class="cell-date">{{ order.fecha }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ng-template>
+      </div>
+    </div>
+
+  </div>
+
+</div>

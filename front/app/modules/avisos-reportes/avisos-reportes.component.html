@@ -1,0 +1,40 @@
+<div class='ar-wrap'>
+
+  <header class='ar-header'>
+    <div>
+      <p class='ar-eyebrow'>IT Solutions · Comunicación interna</p>
+      <h1>mesa de ayuda soporte</h1>
+      <p class='ar-subtitle'>Avisos, reportes, notificaciones, seguimiento y registro de horas en un solo módulo.</p>
+    </div>
+    <button type='button' class='btn-solid btn-solid--orange' routerLink='/dashboard'>
+      <span class='material-symbols-outlined'>arrow_back</span>
+      Volver al inicio
+    </button>
+  </header>
+
+  <nav class='ar-tabs' aria-label='Secciones del módulo'>
+    <button type='button' [class.activo]='tab === "nuevo"' (click)='cambiarTab("nuevo")'>Nuevo aviso / reporte</button>
+    <button type='button' [class.activo]='tab === "recibidos"' (click)='cambiarTab("recibidos")'>Recibidos</button>
+    <button type='button' [class.activo]='tab === "enviados"' (click)='cambiarTab("enviados")'>Enviados</button>
+    <button type='button' [class.activo]='tab === "historial"' (click)='cambiarTab("historial")'>Historial</button>
+    <button type='button' [class.activo]='tab === "notificaciones"' (click)='cambiarTab("notificaciones")'>Notificaciones</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "panel"' (click)='cambiarTab("panel")'>panel de mesa de ayuda</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "actualizaciones"' (click)='cambiarTab("actualizaciones")'>Actualizaciones</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "areas"' (click)='cambiarTab("areas")'>Áreas y responsables</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "config"' (click)='cambiarTab("config")'>Configuración</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "horas"' (click)='cambiarTab("horas")'>Registro de horas y licencia</button>
+  </nav>
+
+  <div class='ar-grid ar-filtros'>
+    <label class='ar-field'>
+      <span>Desde</span>
+      <app-fecha-entrega-picker [value]="filtros.desde" (valueChange)="filtros.desde = $event"></app-fecha-entrega-picker>
+    </label>
+    <label class='ar-field'>
+      <span>Hasta</span>
+      <app-fecha-entrega-picker [value]="filtros.hasta" (valueChange)="filtros.hasta = $event"></app-fecha-entrega-picker>
+    </label>
+    <label class='ar-field'><span>Generado por</span><input type='text' [(ngModel)]='filtros.generador' (ngModelChange)='actualizarListas()' /></label>
+    <label class='ar-field'><span>Destinatario</span><input type='text' [(ngModel)]='filtros.destinatario' (ngModelChange)='actualizarListas()' /></label>
+  </div>
+</div>

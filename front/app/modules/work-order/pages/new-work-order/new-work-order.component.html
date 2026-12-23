@@ -1,0 +1,1021 @@
+<div class="form-page">
+
+  <!-- Toast -->
+  <div class="toast-wrap" *ngIf="toast">
+    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
+      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
+      {{ toast.message }}
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="form-header">
+    <div class="form-header-left">
+      <div class="title-row">
+        <h2 class="page-title">
+          {{ modoEdicion ? 'Editar Orden #' + nroOrden : 'Nueva Orden #' + nroOrden }}
+        </h2>
+
+        <!-- Picker de estado (solo edición, no Recepcionista) -->
+        <div class="estado-picker" *ngIf="modoEdicion && userRole !== 'Recepcionista'">
+          <button type="button" class="estado-trigger"
+            [ngClass]="badgeClass(estadoActual)"
+            [class.estado-trigger--readonly]="estadosDisponibles.length === 1"
+            (click)="estadosDisponibles.length > 1 && (estadoDropdownOpen = !estadoDropdownOpen)">
+            <span class="estado-dot"></span>
+            <span>{{ estadoActual }}</span>
+            <span class="material-symbols-outlined estado-arrow" *ngIf="estadosDisponibles.length > 1">expand_more</span>
+          </button>
+
+          <div class="estado-panel" *ngIf="estadoDropdownOpen">
+            <div class="estado-panel-header">Estado</div>
+            <button type="button" class="estado-opcion"
+              *ngFor="let e of estadosDisponibles"
+              [class.estado-opcion--activo]="e === estadoActual"
+              (click)="seleccionarEstado(e)">
+              <span class="estado-badge" [ngClass]="badgeClass(e)">
+                <span class="estado-dot"></span>{{ e }}
+              </span>
+              <span class="material-symbols-outlined estado-opcion-check" *ngIf="e === estadoActual">check</span>
+            </button>
+          </div>
+
+          <div class="estado-backdrop" *ngIf="estadoDropdownOpen" (click)="estadoDropdownOpen = false"></div>
+        </div>
+
+        <!-- Badge estático (nueva orden) -->
+        <span class="estado-badge estado--ingresada" *ngIf="!modoEdicion">
+          <span class="estado-dot"></span>
+          Ingresada
+        </span>
+
+        <!-- Selector de prioridad (fuera del <form>, se sincroniza a mano con el FormGroup) -->
+        <div class="prioridad-field">
+          <span class="prioridad-label">Prioridad</span>
+
+          <button type="button" class="prioridad-trigger"
+            [ngClass]="prioridadClass(f['prioridad'].value)"
+            [attr.aria-expanded]="prioridadDropdownOpen"
+            aria-haspopup="listbox"
+            aria-label="Prioridad de la orden"
+            (click)="togglePrioridadDropdown()">
+            <span class="prioridad-dot" aria-hidden="true"></span>
+            <span class="prioridad-value">{{ f['prioridad'].value || 'Normal' }}</span>
+            <span class="prioridad-chevron" [class.prioridad-chevron--open]="prioridadDropdownOpen" aria-hidden="true"></span>
+          </button>
+
+          <div class="prioridad-panel" *ngIf="prioridadDropdownOpen" role="listbox" aria-label="Prioridad de la orden">
+            <div class="prioridad-panel__header">Seleccionar prioridad</div>
+            <button type="button" class="prioridad-option"
+              *ngFor="let p of prioridades"
+              [ngClass]="prioridadClass(p)"
+              [class.prioridad-option--activo]="p === f['prioridad'].value"
+              role="option"
+              [attr.aria-selected]="p === f['prioridad'].value"
+              (click)="seleccionarPrioridad(p)">
+              <span class="prioridad-option__dot" aria-hidden="true"></span>
+              <span class="prioridad-option__text">
+                <span class="prioridad-option__name">{{ p }}</span>
+                <span class="prioridad-option__desc">{{ prioridadDescripcion(p) }}</span>
+              </span>
+              <span class="material-symbols-outlined prioridad-option__check" *ngIf="p === f['prioridad'].value">check</span>
+            </button>
+          </div>
+
+          <div class="prioridad-backdrop" *ngIf="prioridadDropdownOpen" (click)="prioridadDropdownOpen = false"></div>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <span class="meta-item">
+          <span class="material-symbols-outlined">calendar_today</span>
+          {{ fechaHoy }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs (solo edición) -->
+  <div class="tabs-bar" *ngIf="modoEdicion">
+    <button type="button" class="tab-btn tab-btn--orange" [class.tab-btn--active]="tabActivo === 'historial'" (click)="tabActivo = 'historial'">
+      <span class="material-symbols-outlined">history</span>
+      Historial
+      <span class="tab-badge" *ngIf="ordenHistorial.length > 0">{{ ordenHistorial.length }}</span>
+    </button>
+    <button type="button" class="tab-btn tab-btn--orange" [class.tab-btn--active]="tabActivo === 'datos'" (click)="tabActivo = 'datos'">
+      <span class="material-symbols-outlined">edit_note</span>
+      Datos
+    </button>
+  </div>
+
+  <!-- Barra de acciones fija inferior -->
+  <div class="form-actions-bar">
+    <button class="btn-solid btn-solid--green" type="button" *ngIf="!ordenBloqueada && (!modoEdicion || userRole !== 'Recepcionista')" (click)="onSubmit()">
+      <span class="material-symbols-outlined">print</span>
+      Guardar e Imprimir
+    </button>
+    <span class="badge-readonly" *ngIf="ordenBloqueada">
+      <span class="material-symbols-outlined">lock</span>
+      Orden cerrada — solo lectura
+    </span>
+    <button class="btn-solid btn-solid--red" type="button" (click)="onCancel()">Cerrar</button>
+  </div>
+
+  <form [formGroup]="form" *ngIf="tabActivo === 'datos'">
+
+    <!-- Fila superior: Cliente + Técnico (50/50) -->
+    <div class="top-row">
+
+      <!-- Card: Datos del Cliente -->
+      <div class="form-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon">person</span>
+          <h3>Datos del cliente o empresa</h3>
+          <span class="card-lock" *ngIf="clienteBloqueado">
+            <span class="material-symbols-outlined">lock</span>
+          </span>
+        </div>
+        <div class="card-body">
+
+          <!-- Buscador -->
+          <div class="cliente-search-wrap" *ngIf="!clienteBloqueado && !clienteSeleccionado && !crearClienteAlGuardar">
+            <div class="cliente-search-input-row">
+              <span class="material-symbols-outlined search-icon">search</span>
+              <input type="text" class="cliente-search-input"
+                [value]="clienteBusqueda"
+                (input)="onClienteInput($event)"
+                (blur)="ocultarSugerencias()"
+                placeholder="Filtrar cliente por nombre o teléfono..." />
+            </div>
+
+            <!-- Botones de cliente: ocultos hasta que se necesiten, en un mismo renglón -->
+            <div class="cliente-acciones"
+              *ngIf="listadoClientesAbierto || clienteBusqueda.trim().length > 0">
+              <button type="button" class="btn-vincular-registrado" (click)="abrirListadoClientes()">
+                <span class="material-symbols-outlined">groups</span>
+                Seleccionar cliente registrado
+              </button>
+              <button type="button" class="btn-crear-nuevo" (click)="marcarCrearNuevo()" [disabled]="!puedeCrearCliente">
+                <span class="material-symbols-outlined">person_add</span>
+                Crear nuevo cliente
+              </button>
+              <button type="button" class="btn-crear-nuevo btn-crear-empresa" style="background:#00685f;" (click)="marcarCrearNuevaEmpresa()" [disabled]="!puedeCrearCliente">
+                <span class="material-symbols-outlined">business</span>
+                Crear nueva empresa
+              </button>
+            </div>
+
+            <div class="clientes-registrados-list" *ngIf="listadoClientesAbierto">
+              <p class="clientes-registrados-list__titulo">Clientes registrados en el sistema</p>
+              <div class="sugerencia-item" *ngFor="let c of clientesRegistrados"
+                (click)="elegirClienteRegistrado(c)">
+                <div class="sugerencia-avatar">{{ iniciales(c.nombre) }}</div>
+                <div class="sugerencia-info">
+                  <p class="sugerencia-nombre">{{ c.nombre }} <span class="sugerencia-tipo" *ngIf="c.tipo === 'empresa'" style="font-size:10px;font-weight:700;color:#00685f;background:#eefaf5;padding:1px 6px;border-radius:4px;">Empresa</span></p>
+                  <p class="sugerencia-tel">{{ c.telefono }}</p>
+                </div>
+                <span class="material-symbols-outlined sugerencia-arrow">arrow_forward</span>
+              </div>
+              <p class="clientes-registrados-list__vacio" *ngIf="clientesRegistrados.length === 0">
+                No hay clientes registrados todavía.
+              </p>
+            </div>
+            <div class="sugerencias-dropdown" *ngIf="mostrarSugerencias && sugerencias.length > 0">
+              <div class="sugerencia-item" *ngFor="let c of sugerencias" (mousedown)="seleccionarCliente(c)">
+                <div class="sugerencia-avatar">{{ iniciales(c.nombre) }}</div>
+                <div class="sugerencia-info">
+                  <p class="sugerencia-nombre">{{ c.nombre }} <span class="sugerencia-tipo" *ngIf="c.tipo === 'empresa'" style="font-size:10px;font-weight:700;color:#00685f;background:#eefaf5;padding:1px 6px;border-radius:4px;">Empresa</span></p>
+                  <p class="sugerencia-tel">{{ c.telefono }}</p>
+                </div>
+                <span class="material-symbols-outlined sugerencia-arrow">arrow_forward</span>
+              </div>
+            </div>
+            <div class="sin-resultado" *ngIf="mostrarSugerencias && sugerencias.length === 0 && clienteBusqueda.trim().length > 0">
+              <span class="material-symbols-outlined">person_off</span>
+              <span>Sin resultados para "{{ clienteBusqueda }}". Podés crearlo con «Crear nuevo cliente».</span>
+            </div>
+          </div>
+
+          <!-- Cliente vinculado -->
+          <div class="cliente-vinculado" *ngIf="clienteSeleccionado">
+            <div class="vinculado-avatar">{{ iniciales(clienteSeleccionado.nombre) }}</div>
+            <div class="vinculado-info">
+              <div class="vinculado-nombres">
+                <p class="vinculado-dato">
+                  <span class="vinculado-lbl">Nombre:</span> {{ nombreClienteVinculado }}
+                </p>
+                <p class="vinculado-dato">
+                  <span class="vinculado-lbl">Apellido:</span> {{ apellidoClienteVinculado || '—' }}
+                </p>
+              </div>
+              <p class="vinculado-tel">
+                <span class="vinculado-empresa" *ngIf="clienteSeleccionado.tipo === 'empresa'" style="display:block;font-size:10px;font-weight:700;color:#00685f;">La orden será para una empresa</span>
+                {{ clienteSeleccionado.telefono }}
+              </p>
+            </div>
+            <button type="button" class="btn-desvincular" *ngIf="!clienteBloqueado" (click)="desvincularCliente()">
+              <span class="material-symbols-outlined">close</span>
+              Otro cliente
+            </button>
+          </div>
+
+          <!-- Formulario completo para nuevo cliente -->
+          <app-cliente-form
+            *ngIf="crearClienteAlGuardar && !clienteSeleccionado"
+            [nombreInicial]="clienteBusqueda"
+            [tipoInicial]="tipoNuevaEntidad"
+            (saved)="onNuevoClienteGuardado($event)"
+            (cancelled)="desvincularCliente()">
+          </app-cliente-form>
+
+          <!-- Campos básicos: solo al editar una orden sin cliente vinculado -->
+          <div class="form-grid-2" *ngIf="modoEdicion && !clienteSeleccionado && !crearClienteAlGuardar">
+            <div class="field">
+              <label>Nombre</label>
+              <input type="text" formControlName="nombre" placeholder="Nombre del cliente" />
+            </div>
+            <div class="field">
+              <label>Apellido</label>
+              <input type="text" formControlName="apellido" placeholder="Apellido del cliente" />
+            </div>
+            <div class="field">
+              <label>Teléfono</label>
+              <input type="text" formControlName="telefono" placeholder="Ej: 3812 000000" />
+            </div>
+            <div class="field">
+              <label>DNI</label>
+              <input type="text" formControlName="dni" placeholder="Ej: 30.000.000" />
+            </div>
+            <div class="field">
+              <label>Domicilio, Localidad, Provincia</label>
+              <input type="text" formControlName="domicilio" placeholder="Calle y número, Localidad, Provincia" />
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Card: Técnico Asignado -->
+      <div class="form-card">
+        <div class="card-header">
+          <span class="material-symbols-outlined card-icon">engineering</span>
+          <h3>Técnico Asignado</h3>
+
+        </div>
+        <div class="card-body">
+          <ng-container *ngIf="tecnicos.length > 0; else sinTecnicos">
+
+            <!-- Buscador -->
+            <div class="cliente-search-wrap" *ngIf="!tecnicoSeleccionado">
+              <div class="cliente-search-input-row">
+                <span class="material-symbols-outlined search-icon">search</span>
+                <input type="text" class="cliente-search-input"
+                  [value]="tecnicoBusqueda"
+                  (input)="onTecnicoInput($event)"
+                  (focus)="onTecnicoFocus()"
+                  (blur)="ocultarSugerenciasTecnicos()"
+                  placeholder="Filtrar o elegir un técnico..." />
+                <span class="material-symbols-outlined combo-arrow" (mousedown)="onTecnicoFocus()">expand_more</span>
+              </div>
+              <div class="sugerencias-dropdown" *ngIf="mostrarSugerenciasTecnicos && sugerenciasTecnicos.length > 0">
+                <div class="sugerencia-item" *ngFor="let t of sugerenciasTecnicos" (mousedown)="seleccionarTecnico(t)">
+                  <div class="sugerencia-avatar">{{ iniciales(t.nombre) }}</div>
+                  <div class="sugerencia-info">
+                    <p class="sugerencia-nombre">{{ t.nombre }}</p>
+                    <p class="sugerencia-tel">{{ t.especialidades.join(', ') }}</p>
+                    <div class="carga-cell carga-cell--mini">
+                      <div class="carga-bar"><div class="carga-bar__fill" [style.width.%]="cargaDe(t.id).porcentaje"></div></div>
+                      <span class="carga-total">{{ cargaDe(t.id).activos }} activos</span>
+                    </div>
+                  </div>
+                  <span class="material-symbols-outlined sugerencia-arrow">arrow_forward</span>
+                </div>
+              </div>
+              <div class="sin-resultado" *ngIf="mostrarSugerenciasTecnicos && sugerenciasTecnicos.length === 0 && tecnicoBusqueda.trim().length > 0">
+                <span class="material-symbols-outlined">person_off</span>
+                <span>Sin resultados para "{{ tecnicoBusqueda }}"</span>
+              </div>
+            </div>
+
+            <!-- Técnico vinculado -->
+            <div class="cliente-vinculado" *ngIf="tecnicoSeleccionado">
+              <div class="vinculado-avatar">{{ iniciales(tecnicoSeleccionado.nombre) }}</div>
+              <div class="vinculado-info">
+                <p class="vinculado-nombre">{{ tecnicoSeleccionado.nombre }}</p>
+                <p class="vinculado-tel">{{ tecnicoSeleccionado.especialidades.join(', ') }}</p>
+              </div>
+              <button type="button" class="btn-desvincular" (click)="desvincularTecnico()">
+                <span class="material-symbols-outlined">close</span>
+                Cambiar
+              </button>
+            </div>
+
+          </ng-container>
+          <ng-template #sinTecnicos>
+            <p class="sin-tecnicos-msg">
+              <span class="material-symbols-outlined">info</span>
+              No hay técnicos activos registrados.
+            </p>
+          </ng-template>
+        </div>
+      </div>
+
+    </div><!-- /top-row -->
+
+    <div class="bento-layout">
+
+      <!-- Columna izquierda (60%) -->
+      <div class="col-left">
+
+        <!-- Card: Datos del Equipo -->
+        <div class="form-card">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">devices</span>
+            <h3>Datos del Equipo</h3>
+            <span class="card-lock" *ngIf="equipoBloqueado && modoEdicion">
+              <span class="material-symbols-outlined">lock</span>
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="field tipo-equipo-field">
+                <label>Tipo de equipo *</label>
+                <button type="button" class="tipo-equipo-trigger"
+                  [class.input-error]="f['tipoEquipo'].invalid && f['tipoEquipo'].touched"
+                  (click)="toggleTipoEquipoDropdown()">
+                  <span class="material-symbols-outlined tipo-equipo-trigger__icon">devices</span>
+                  <span class="tipo-equipo-trigger__text" [class.placeholder]="!f['tipoEquipo'].value">
+                    {{ f['tipoEquipo'].value || 'Seleccioná un tipo' }}
+                  </span>
+                  <span class="tipo-equipo-chevron" [class.tipo-equipo-chevron--open]="tipoEquipoDropdownOpen"></span>
+                </button>
+                <small class="error-msg" *ngIf="f['tipoEquipo'].invalid && f['tipoEquipo'].touched">Seleccioná un tipo.</small>
+                <button type="button" class="btn-crear btn-crear--inline" *ngIf="!tipoEquipoDropdownOpen && tipoEquipoNuevoBuscado"
+                  (click)="cargarNuevoEquipo()">
+                  <span class="material-symbols-outlined">add</span>
+                  Cargar nuevo equipo: {{ tipoEquipoNuevoBuscado }}
+                </button>
+              </div>
+              <div class="field marca-field">
+                <label>Marca *</label>
+                <input type="text" formControlName="marca"
+                  [class.input-error]="f['marca'].invalid && f['marca'].touched"
+                  (focus)="onMarcaFocus()"
+                  (input)="onMarcaInput($event)"
+                  (blur)="marcaDropdownOpen = false"
+                  (keydown.enter)="onMarcaEnter($event)"
+                  placeholder="Ej: Samsung" autocomplete="off" />
+                <div class="marca-dropdown" *ngIf="marcaDropdownOpen">
+                  <div class="marca-dropdown__header">Marcas registradas</div>
+                  <button type="button" class="marca-option" *ngFor="let m of marcasFiltradas"
+                    (mousedown)="seleccionarMarca(m)">
+                    <span class="material-symbols-outlined marca-option__icon">sell</span>
+                    <span>{{ m }}</span>
+                  </button>
+                  <div class="marca-dropdown__empty" *ngIf="marcasFiltradas.length === 0 && !marcaNueva">
+                    No hay marcas registradas.
+                  </div>
+                  <button type="button" class="btn-crear" *ngIf="marcaNueva"
+                    (mousedown)="$event.preventDefault()" (click)="cargarNuevaMarca()">
+                    <span class="material-symbols-outlined">add</span>
+                    Cargar nueva marca
+                  </button>
+                </div>
+                <small class="error-msg" *ngIf="f['marca'].invalid && f['marca'].touched">La marca es requerida.</small>
+              </div>
+
+              <!-- El listado de tipos va en su propia fila: abre hacia abajo y corre Modelo, sin superponerse. -->
+              <div class="field field--full tipo-equipo-panel" *ngIf="tipoEquipoDropdownOpen">
+                <div class="tipo-equipo-dropdown">
+                  <div class="tipo-equipo-dropdown__header">Tipos registrados</div>
+                  <input type="text" class="tipo-equipo-search" placeholder="Filtrar tipo..."
+                    [value]="tipoEquipoBusqueda"
+                    (input)="tipoEquipoBusqueda = $any($event.target).value"
+                    (keydown.enter)="onTipoEquipoEnter($event)" autocomplete="off" />
+                  <button type="button" class="marca-option" *ngFor="let t of tiposEquipoFiltrados"
+                    [class.tipo-equipo-option--activo]="f['tipoEquipo'].value === t"
+                    (click)="seleccionarTipoEquipo(t)">
+                    <span class="material-symbols-outlined marca-option__icon">devices</span>
+                    <span>{{ t }}</span>
+                  </button>
+                  <div class="marca-dropdown__empty"
+                    *ngIf="tiposEquipoFiltrados.length === 0 && !tipoEquipoNuevoBuscado">
+                    No hay tipos registrados.
+                  </div>
+                  <button type="button" class="btn-crear" *ngIf="tipoEquipoNuevoBuscado"
+                    (click)="cargarNuevoEquipo()">
+                    <span class="material-symbols-outlined">add</span>
+                    Cargar nuevo equipo
+                  </button>
+                </div>
+              </div>
+
+              <div class="field marca-field modelo-field">
+                <label>Modelo</label>
+                <input type="text" formControlName="modelo"
+                  (focus)="onModeloFocus()"
+                  (input)="onModeloInput($event)"
+                  (blur)="modeloDropdownOpen = false"
+                  placeholder="Ej: Galaxy A54" autocomplete="off" />
+                <div class="marca-dropdown modelo-dropdown" *ngIf="modeloDropdownOpen">
+                  <div class="marca-dropdown__header">Modelos registrados</div>
+                  <button type="button" class="marca-option" *ngFor="let m of modelosFiltrados"
+                    (mousedown)="seleccionarModelo(m)">
+                    <span class="material-symbols-outlined marca-option__icon">smartphone</span>
+                    <span>{{ m }}</span>
+                  </button>
+                  <button type="button" class="btn-crear" *ngIf="modeloNuevo"
+                    (mousedown)="cargarNuevoModelo()">
+                    <span class="material-symbols-outlined">add</span>
+                    Cargar nuevo modelo
+                  </button>
+                  <div class="marca-dropdown__empty" *ngIf="modelosFiltrados.length === 0 && !modeloNuevo">
+                    No hay modelos registrados.
+                  </div>
+                </div>
+              </div>
+              <div class="field field--full accesorios-field">
+                <label class="checkbox-label">
+                  <input type="checkbox" formControlName="accesoriosHabilitados"
+                         (change)="onAccesoriosHabilitadosChange($any($event.target).checked)" />
+                  <span class="checkbox-box"></span>
+                  Se recibe con/accesorios:
+                </label>
+                <textarea *ngIf="f['accesoriosHabilitados'].value" formControlName="accesorios" rows="3"
+                          (blur)="formatearAccesorios()"
+                          placeholder="Cargador, funda, auriculares..."></textarea>
+                <small class="field-hint" *ngIf="f['accesoriosHabilitados'].value">
+                  Separá cada accesorio con coma, punto y coma, guion o Enter.
+                </small>
+                <small class="field-hint" *ngIf="!f['accesoriosHabilitados'].value">
+                  Marcá el check si el equipo ingresa con accesorios.
+                </small>
+              </div>
+            </div>
+            <div class="checkboxes-row barra-deja" *ngIf="mostrarOpcionesSim">
+              <span class="barra-deja__titulo">Deja:</span>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="sinDejaSimSD"
+                  (change)="onSinDejaSimSDChange($any($event.target).checked)" />
+                <span class="checkbox-box"></span>
+                no deja SIM/SD
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="dejaSim" />
+                <span class="checkbox-box"></span>
+                Deja SIM
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="dejaMicroSD" />
+                <span class="checkbox-box"></span>
+                Deja SD
+              </label>
+              <small class="field-hint">Podés marcar una, ambas o ninguna.</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Costo Final -->
+        <div class="form-card form-card--entrega" *ngIf="modoEdicion && userRole !== 'Técnico Externo' && (estadoActual === 'Presupuestada' || estadoActual === 'Aceptada' || estadoActual === 'En Reparación Interna' || estadoActual === 'En Reparación Externa' || estadoActual === 'Lista para entregar' || estadoActual === 'Entregada')">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">payments</span>
+            <h3>Costo Final</h3>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Costo final</label>
+                <div class="input-prefix">
+                  <span class="prefix">$</span>
+                  <input type="text" inputmode="decimal"
+                    [value]="valorImporte('costoFinal')"
+                    (focus)="importeFocus = 'costoFinal'"
+                    (input)="onImporteInput($event, 'costoFinal')"
+                    (blur)="onImporteBlur($event, 'costoFinal'); importeFocus = null"
+                    placeholder="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Seña recibida</label>
+                <div class="input-prefix">
+                  <span class="prefix">$</span>
+                  <input type="text" inputmode="decimal"
+                    [value]="valorImporte('sena')"
+                    (focus)="importeFocus = 'sena'"
+                    (input)="onImporteInput($event, 'sena')"
+                    (blur)="onImporteBlur($event, 'sena'); importeFocus = null"
+                    placeholder="0" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Reparado por</label>
+                <input type="text" formControlName="reparadoPor" placeholder="Técnico que hizo la reparación" />
+              </div>
+              <div class="field field--full">
+                <label>Observaciones finales</label>
+                <textarea formControlName="observacionesFinales" rows="3"
+                  placeholder="Notas sobre la entrega, garantía, etc."></textarea>
+              </div>
+            </div>
+
+            <div class="aviso-descuento-presupuesto" *ngIf="mostrarAvisoDescuentoPresupuesto">
+              <span class="material-symbols-outlined">info</span>
+              <div>
+                <strong>Descuento del presupuesto</strong>
+                <p>
+                  La reparación está realizada. Descontá del costo final el valor del presupuesto:
+                  <strong>$ {{ formatearImporte(presupuestoDescontable) }}</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Garantía (obligatoria desde Lista) -->
+        <div class="form-card form-card--garantia"
+          *ngIf="estadoActual === 'Lista para entregar' || estadoActual === 'Entregada'">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">verified</span>
+            <h3>Garantía</h3>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label>Período de garantía *</label>
+              <input type="text" formControlName="garantia"
+                placeholder="Ej: 30 días, 3 meses, sin garantía..." />
+            </div>
+            <div class="field" *ngIf="estadoActual === 'Entregada'">
+              <label>Entregado por</label>
+              <input type="text" formControlName="entregadoPor" placeholder="Nombre de quien entrega el equipo" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Motivo de cierre (cancelada / sin reparación / abandonado) -->
+        <div class="form-card form-card--cierre"
+          *ngIf="estadoActual === 'Cancelada' || estadoActual === 'Sin Reparación' || estadoActual === 'Abandonado'">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">{{ estadoActual === 'Cancelada' ? 'cancel' : (estadoActual === 'Abandonado' ? 'flag' : 'build_circle') }}</span>
+            <h3>Motivo — {{ estadoActual }}</h3>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label>Descripción del motivo *</label>
+              <textarea formControlName="motivoCierre" rows="3"
+                placeholder="Describí el motivo..."></textarea>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /col-left -->
+
+      <!-- Columna derecha (40%) -->
+      <div class="col-right">
+
+        <!-- Card: Falla / Observaciones -->
+        <div class="form-card">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">build</span>
+            <h3>Observaciones al ingresar / Falla a reparar</h3>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label>Recibido por</label>
+              <select class="select-moderno" formControlName="recibioPor">
+                <option value="">Seleccioná quién recibe...</option>
+                <optgroup label="Personal de mostrador">
+                  <option *ngFor="let nombre of nombresUsuariosActivos" [value]="nombre">{{ nombre }}</option>
+                </optgroup>
+                <optgroup label="Técnicos" *ngIf="permitirTecnicosRecibir && tecnicosRecepcion.length">
+                  <option *ngFor="let t of tecnicosRecepcion" [value]="t.nombre">{{ t.etiqueta }}</option>
+                </optgroup>
+                <option *ngIf="f['recibioPor'].value && !opcionesRecibidoPor.includes(f['recibioPor'].value)" [value]="f['recibioPor'].value">
+                  {{ f['recibioPor'].value }}
+                </option>
+              </select>
+              <small class="field-hint" *ngIf="permitirTecnicosRecibir && tecnicosRecepcion.length">
+                Podés elegir personal de mostrador o un técnico del servicio técnico.
+              </small>
+            </div>
+            <div class="field">
+              <label>Observaciones al ingresar</label>
+              <label class="checkbox-label check-sin-observaciones">
+                <input type="checkbox" formControlName="sinObservacionesIngreso"
+                  (change)="onSinObservacionesChange($any($event.target).checked)" />
+                <span class="checkbox-box"></span>
+                Sin observaciones al ingresar
+              </label>
+              <textarea formControlName="observaciones" rows="2"
+                [class.obs-sin-datos]="!!f['sinObservacionesIngreso'].value"
+                placeholder="Estado visible del equipo, daños, etc."></textarea>
+              <small class="field-hint" *ngIf="f['sinObservacionesIngreso'].value">
+                El equipo ingresa sin observaciones. Desmarcá el check para escribirlas.
+              </small>
+            </div>
+            <div class="field">
+              <label>Falla a reparar/presupuestar *</label>
+              <textarea formControlName="falla" rows="4"
+                [class.input-error]="f['falla'].invalid && f['falla'].touched"
+                placeholder="Describa el problema reportado por el cliente..."></textarea>
+              <small class="error-msg" *ngIf="f['falla'].invalid && f['falla'].touched">La falla es requerida.</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Seguridad del Dispositivo -->
+        <div class="form-card">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">lock</span>
+            <h3>Seguridad del Dispositivo</h3>
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+
+              <div class="field">
+                <label>Tipo de bloqueo</label>
+                <select class="select-moderno" formControlName="tipoBloqueo" (change)="onTipoBloqueoChange()">
+                  <option *ngFor="let t of tiposBloqueoDisponibles" [value]="t">{{ t }}</option>
+                </select>
+              </div>
+
+              <div class="field"
+                *ngIf="f['tipoBloqueo'].value === 'PIN' || f['tipoBloqueo'].value === 'Contraseña'">
+                <label>{{ f['tipoBloqueo'].value }}</label>
+                <div class="pin-input-wrap">
+                  <input type="text" formControlName="pin"
+                    placeholder="Código de desbloqueo" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="field field--full" *ngIf="f['tipoBloqueo'].value === 'Patrón'">
+                <label>Patrón de desbloqueo</label>
+                <div class="patron-wrap">
+                  <svg class="patron-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+                    <line *ngFor="let seg of patternSegments"
+                      [attr.x1]="seg.x1" [attr.y1]="seg.y1"
+                      [attr.x2]="seg.x2" [attr.y2]="seg.y2"
+                      class="patron-line" />
+                    <g *ngFor="let pos of dotPositions; let i = index"
+                       class="patron-dot-group"
+                       (click)="selectDot(i + 1)">
+                      <circle [attr.cx]="pos.x" [attr.cy]="pos.y" r="20"
+                        class="patron-dot-outer"
+                        [class.patron-dot-selected]="patronStepOf(i+1) >= 0" />
+                      <circle [attr.cx]="pos.x" [attr.cy]="pos.y" r="5"
+                        class="patron-dot-inner"
+                        [class.patron-dot-selected]="patronStepOf(i+1) >= 0" />
+                      <text *ngIf="patronStepOf(i+1) >= 0"
+                        [attr.x]="pos.x" [attr.y]="pos.y"
+                        class="patron-step"
+                        text-anchor="middle" dominant-baseline="central">
+                        {{ patronStepOf(i+1) + 1 }}
+                      </text>
+                    </g>
+                  </svg>
+                  <p class="patron-secuencia">
+                    Secuencia: {{ patron.length > 0 ? patron.join(' → ') : 'sin puntos seleccionados' }}
+                  </p>
+                  <button type="button" class="btn-limpiar-patron"
+                    *ngIf="patron.length > 0" (click)="limpiarPatron()">
+                    <span class="material-symbols-outlined">restart_alt</span>
+                    Limpiar patrón
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Presupuesto -->
+        <div class="form-card form-card--presupuesto" *ngIf="userRole !== 'Técnico Externo' && estadoActual !== 'Cancelada' && estadoActual !== 'Sin Reparación' && estadoActual !== 'Abandonado'">
+          <div class="card-header card-header--modo">
+            <span class="material-symbols-outlined card-icon">request_quote</span>
+            <div class="modo-presupuesto modo-presupuesto--header" role="radiogroup" aria-label="Modo de la orden">
+              <label class="checkbox-label">
+                <input type="radio" name="modoPresupuesto"
+                  [checked]="!!f['soloPresupuesto'].value"
+                  (change)="onSoloPresupuestoChange(true)" />
+                <span class="checkbox-box"></span>
+                Presupuesto
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="modoPresupuesto"
+                  [checked]="!f['soloPresupuesto'].value"
+                  (change)="onSoloPresupuestoChange(false)" />
+                <span class="checkbox-box"></span>
+                Carga directa
+              </label>
+            </div>
+            <span class="card-lock" *ngIf="equipoBloqueado">
+              <span class="material-symbols-outlined">lock</span>
+            </span>
+            <a class="btn-generar-presupuesto" *ngIf="modoEdicion && ordenId"
+              [style.margin-left]="equipoBloqueado ? '8px' : 'auto'"
+              [routerLink]="['/presupuestos/nuevo']" [queryParams]="{ orden: ordenId }">
+              <span class="material-symbols-outlined">add</span>
+              Generar presupuesto
+            </a>
+          </div>
+          <div class="card-body">
+            <div class="urgencia-recargo" *ngIf="f['prioridad'].value === 'Urgente'">
+              <div class="field">
+                <label>Cargo extra por prioridad</label>
+                <small class="field-hint">Porcentaje adicional</small>
+                <div class="input-prefix">
+                  <span class="prefix">%</span>
+                  <input type="number" min="0" step="0.01" name="recargoUrgenciaValor"
+                    [value]="recargoUrgenciaValor"
+                    (input)="recargoUrgenciaValor = $any($event.target).valueAsNumber || 0"
+                    placeholder="0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="urgencia-desglose">
+              <div *ngIf="f['urgente'].value">
+                <span>Recargo por urgencia</span><strong>$ {{ formatearImporte(recargoUrgencia) }}</strong>
+              </div>
+              <div class="urgencia-total"><span>Costo total</span><strong>$ {{ formatearImporte(totalFinal) }}</strong></div>
+            </div>
+
+            <div class="costo-minimo-reparacion"
+              [class.costo-minimo-reparacion--off]="!f['cobrarCostoMinimo'].value">
+              <label class="checkbox-label costo-minimo-reparacion__check">
+                <input type="checkbox" formControlName="cobrarCostoMinimo"
+                  (change)="onCobrarCostoMinimoChange($any($event.target).checked)" />
+                <span class="checkbox-box"></span>
+                Cobrar costo mínimo de reparación
+              </label>
+              <span class="costo-minimo-reparacion__label" *ngIf="f['cobrarCostoMinimo'].value">
+                COSTO MÍNIMO DE REPARACIÓN BÁSICA:
+              </span>
+              <ng-container *ngIf="f['cobrarCostoMinimo'].value">
+              <div class="field tipo-equipo-field costo-minimo-equipo-field">
+                <button type="button" class="tipo-equipo-trigger"
+                  (click)="toggleCostoMinimoTipoEquipoDropdown()">
+                  <span class="material-symbols-outlined tipo-equipo-trigger__icon">devices</span>
+                  <span class="tipo-equipo-trigger__text" [class.placeholder]="!f['tipoEquipo'].value">
+                    {{ f['tipoEquipo'].value === 'Otro'
+                      ? (f['tipoEquipoOtro'].value || 'Otro')
+                      : (f['tipoEquipo'].value || 'Seleccioná un tipo') }}
+                  </span>
+                  <span class="tipo-equipo-chevron" [class.tipo-equipo-chevron--open]="costoMinimoTipoEquipoDropdownOpen"></span>
+                </button>
+
+                <div class="field field--full tipo-equipo-panel costo-minimo-tipo-equipo-panel"
+                  *ngIf="costoMinimoTipoEquipoDropdownOpen">
+                  <div class="tipo-equipo-dropdown">
+                    <div class="tipo-equipo-dropdown__header">Tipos registrados</div>
+                    <input type="text" class="tipo-equipo-search" placeholder="Filtrar tipo..."
+                      [value]="costoMinimoTipoEquipoBusqueda"
+                      (input)="costoMinimoTipoEquipoBusqueda = $any($event.target).value"
+                      (keydown.enter)="onCostoMinimoTipoEquipoEnter($event)" autocomplete="off" />
+                    <button type="button" class="marca-option" *ngFor="let t of costoMinimoTiposEquipoFiltrados"
+                      [class.tipo-equipo-option--activo]="f['tipoEquipo'].value === t"
+                      (click)="seleccionarTipoEquipoCostoMinimo(t)">
+                      <span class="material-symbols-outlined marca-option__icon">devices</span>
+                      <span>{{ t }}</span>
+                    </button>
+                    <div class="marca-dropdown__empty"
+                      *ngIf="costoMinimoTiposEquipoFiltrados.length === 0 && !costoMinimoTipoEquipoNuevoBuscado">
+                      No hay tipos registrados.
+                    </div>
+                    <button type="button" class="btn-crear" *ngIf="costoMinimoTipoEquipoNuevoBuscado"
+                      (click)="cargarNuevoEquipoCostoMinimo()">
+                      <span class="material-symbols-outlined">add</span>
+                      Cargar nuevo equipo
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="input-prefix costo-minimo-reparacion__valor">
+                <span class="prefix">$</span>
+                <input type="text" inputmode="decimal"
+                  [value]="valorImporte('costoMinimoReparacion')"
+                  (focus)="importeFocus = 'costoMinimoReparacion'"
+                  (input)="onImporteInput($event, 'costoMinimoReparacion')"
+                  (blur)="onImporteBlur($event, 'costoMinimoReparacion'); importeFocus = null"
+                  placeholder="0" autocomplete="off" />
+              </div>
+              <small class="field-hint" *ngIf="equipoCostoMinimo"
+                style="flex: 1 1 100%; display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0; color: #00685f;">
+                <ng-container *ngIf="costoMinimoGuardadoEquipo > 0; else sinMinimoGuardado">
+                  <span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span>
+                  Monto guardado para <strong>{{ equipoCostoMinimo }}</strong>. Podés cambiarlo; se actualiza en Configuración.
+                </ng-container>
+                <ng-template #sinMinimoGuardado>
+                  Sin monto guardado para <strong>{{ equipoCostoMinimo }}</strong>. Si lo cargás, se guarda para este equipo.
+                </ng-template>
+              </small>
+              </ng-container>
+              <small class="field-hint" *ngIf="!f['cobrarCostoMinimo'].value">
+                No se cobra ni se imprime el costo mínimo de reparación.
+              </small>
+            </div>
+
+            <div class="modo-presupuesto modo-costo-presupuesto"
+              *ngIf="f['soloPresupuesto'].value"
+              role="radiogroup" aria-label="Precio del presupuesto">
+              <span class="modo-costo-label">Precio:</span>
+              <label class="checkbox-label">
+                <input type="radio" name="costoPresupuesto"
+                  [checked]="!f['sinCosto'].value"
+                  (change)="onSinCostoChange(false)" />
+                <span class="checkbox-box"></span>
+                Con precio
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="costoPresupuesto"
+                  [checked]="!!f['sinCosto'].value"
+                  (change)="onSinCostoChange(true)" />
+                <span class="checkbox-box"></span>
+                Sin costo
+              </label>
+            </div>
+
+            <ng-container *ngIf="f['soloPresupuesto'].value">
+              <label class="checkbox-label check-presupuesto-general">
+                <input type="checkbox" formControlName="presupuestoGeneral" [disabled]="true" />
+                <span class="checkbox-box"></span>
+                Presupuesto general
+                <small class="field-hint--small">$ {{ costoPresupuestoGeneral > 0 ? formatearImporte(costoPresupuestoGeneral) : 'Sin costo' }}</small>
+              </label>
+              <small class="field-hint">Se identifica como “Presupuesto general” en el comprobante y el seguimiento.</small>
+            </ng-container>
+
+            <div class="form-grid-2">
+              <!-- 1) Primero se define si el presupuesto se cobra o no. -->
+              <div class="field field--full">
+                <label class="checkbox-label">
+                  <input type="checkbox"
+                    [checked]="cobrarPresupuestoHabilitado"
+                    (change)="onCobrarPresupuestoHabilitadoChange($any($event.target).checked)" />
+                  <span class="checkbox-box"></span>
+                  Habilitar cobro del presupuesto
+                </label>
+                <label>¿SE COBRA EL PRESUPUESTO?</label>
+                <select class="select-moderno" formControlName="politicaPresupuesto"
+                  (change)="onPoliticaPresupuestoChange()">
+                  <option value="cobrar">Se cobra presupuesto (el mismo se descuenta en caso de aceptar la reparación)</option>
+                  <option value="noCobrar">No se cobra presupuesto</option>
+                </select>
+                <small class="field-hint">Se imprime en la copia del cliente como “VALOR DEL PRESUPUESTO”. Disponible en Carga directa y en Presupuesto.</small>
+              </div>
+              <!-- 2) Valor de la reparación / del presupuesto -->
+              <!-- Con "Se cobra" el valor del presupuesto se carga siempre, en ambos modos -->
+              <div class="field field--full" *ngIf="f['politicaPresupuesto'].value === 'cobrar'">
+                <label>Valor del presupuesto a cobrar</label>
+                <div class="input-prefix">
+                  <span class="prefix">$</span>
+                  <input type="text" inputmode="decimal"
+                    [value]="valorImporte('costoEstimado')"
+                    (focus)="importeFocus = 'costoEstimado'"
+                    (input)="onImporteInput($event, 'costoEstimado')"
+                    (blur)="onImporteBlur($event, 'costoEstimado'); importeFocus = null"
+                    placeholder="0" />
+                </div>
+                <small class="field-hint">
+                  <ng-container *ngIf="valorPresupuestoGuardadoEquipo > 0; else sinValorCobroEquipo">
+                    <span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span>
+                    Costo guardado para <strong>{{ equipoCostoMinimo }}</strong>. Podés cambiarlo; queda en el historial y se edita en Configuración.
+                  </ng-container>
+                  <ng-template #sinValorCobroEquipo>
+                    Sin costo guardado para <strong>{{ equipoCostoMinimo }}</strong>. Si lo cargás, queda registrado para este equipo.
+                  </ng-template>
+                </small>
+                <small class="field-hint field-hint--fijo">Si aceptás la reparación, este valor se descuenta del costo final.</small>
+              </div>
+              <!-- 3) Monto inicial, costo total, seña y saldo en una misma fila -->
+              <div class="form-grid-4">
+                <div class="field">
+                  <label>Monto inicial de reparación</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" [value]="formatearImporteEntero(costoMinimoReparacion) || '0'" disabled />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Costo total</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" inputmode="decimal"
+                      [value]="formatearImporteEntero(f['costoTotalManual']?.value) || '0'"
+                      (focus)="importeFocus = 'costoTotalManual'"
+                      (input)="onImporteInput($event, 'costoTotalManual')"
+                      (blur)="onImporteBlur($event, 'costoTotalManual'); importeFocus = null"
+                      placeholder="0" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Seña recibida</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" inputmode="decimal"
+                      [value]="valorImporte('sena')"
+                      (focus)="importeFocus = 'sena'"
+                      (input)="onImporteInput($event, 'sena')"
+                      (blur)="onImporteBlur($event, 'sena'); importeFocus = null"
+                      placeholder="0" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Saldo a abonar</label>
+                  <div class="input-prefix">
+                    <span class="prefix">$</span>
+                    <input type="text" [value]="formatearImporteEntero(saldoPagar) || '0'" disabled />
+                  </div>
+                </div>
+              </div>
+              <div class="field field--full campo-total-pagar">
+                <label>Total a pagar</label>
+                <div class="input-prefix">
+                  <span class="prefix">$</span>
+                  <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
+                </div>
+                <small class="field-hint">Monto inicial (si se habilita) + Costo o valor del presupuesto − Seña recibida, más el recargo si es urgente; el presupuesto se descuenta si se acepta la reparación.</small>
+              </div>
+              <!-- 4) Vigencia y fecha de entrega -->
+              <ng-container *ngIf="f['soloPresupuesto'].value">
+                <div class="field">
+                  <label>Presupuesto por:{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
+                  <select class="select-moderno" formControlName="diasPresupuesto">
+                    <option *ngFor="let d of diasPresupuestoOpciones" [ngValue]="d">{{ d }} días</option>
+                  </select>
+                  <small class="field-hint">Configurado en Configuración → Presupuestos.</small>
+                </div>
+              </ng-container>
+              <div class="field">
+                <label>Fecha estimada de entrega *</label>
+                <input type="date" formControlName="fechaEntrega" class="fecha-native-hidden"
+                  tabindex="-1" aria-hidden="true"
+                  [class.input-error]="f['fechaEntrega'].invalid && f['fechaEntrega'].touched" />
+                <app-fecha-entrega-picker [value]="f['fechaEntrega'].value"
+                  (valueChange)="setFechaEntrega($event)"></app-fecha-entrega-picker>
+                <small class="error-msg" *ngIf="f['fechaEntrega'].invalid && f['fechaEntrega'].touched">
+                  Elegí la fecha estimada de entrega en el almanaque.
+                </small>
+              </div>
+              <div class="field field--full">
+                <label>Detalle a presupuestar{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
+                <textarea formControlName="descripcionPresupuesto" rows="4"
+                  placeholder="Detallá equipo, diagnóstico, trabajo a realizar, repuestos, mano de obra y tiempo estimado..."></textarea>
+              </div>
+            </div>
+            <small class="field-hint">
+              <span class="material-symbols-outlined">info</span>
+              <ng-container *ngIf="estadoActual === 'Ingresada'">{{ !f['soloPresupuesto'].value
+                ? 'Elegiste "Carga directa": se cargan monto total, seña y saldo, como antes. La fecha de entrega es obligatoria.'
+                : (f['sinCosto'].value
+                    ? 'Elegiste "Sin costo": no se carga valor y se imprime "NO SE COBRA PRESUPUESTO".'
+                    : 'Cargá el precio; se imprimen vigencia, política y fecha de entrega. Podés cargar seña y saldo si corresponde.') }}</ng-container>
+              <ng-container *ngIf="estadoActual !== 'Ingresada' && f['soloPresupuesto'].value">Se requieren detalle, precio (0 si es sin costo), días y fecha estimada de entrega en el almanaque.</ng-container>
+              <ng-container *ngIf="estadoActual !== 'Ingresada' && !f['soloPresupuesto'].value">Se requieren detalle, monto total y fecha de entrega.</ng-container>
+            </small>
+          </div>
+        </div>
+
+      </div><!-- /col-right -->
+
+    </div><!-- /bento-layout -->
+
+  </form>
+
+  <!-- Panel de historial -->
+  <div class="historial-panel" *ngIf="modoEdicion && tabActivo === 'historial'">
+    <div class="historial-empty" *ngIf="ordenHistorial.length === 0">
+      <span class="material-symbols-outlined">history</span>
+      <p>Sin cambios de estado registrados.</p>
+    </div>
+    <div class="historial-timeline" *ngIf="ordenHistorial.length > 0">
+      <div class="historial-item" *ngFor="let entry of ordenHistorial; let last = last">
+        <div class="historial-line" [class.historial-line--last]="last"></div>
+        <div class="historial-dot"></div>
+        <div class="historial-content">
+          <div class="historial-transition">
+            <ng-container *ngIf="entry.de !== null; else ingreso">
+              <span class="estado-badge" [ngClass]="badgeClass($any(entry.de))">
+                <span class="estado-dot"></span>{{ entry.de }}
+              </span>
+              <span class="material-symbols-outlined historial-arrow">arrow_forward</span>
+            </ng-container>
+            <ng-template #ingreso>
+              <span class="historial-crear-label">Orden creada</span>
+              <span class="material-symbols-outlined historial-arrow">arrow_forward</span>
+            </ng-template>
+            <span class="estado-badge" [ngClass]="badgeClass($any(entry.a))">
+              <span class="estado-dot"></span>{{ entry.a }}
+            </span>
+          </div>
+          <div class="historial-meta">
+            <span class="material-symbols-outlined">person</span>{{ entry.usuario }}
+            <span class="historial-sep">·</span>
+            <span class="material-symbols-outlined">schedule</span>{{ formatFecha(entry.fecha) }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

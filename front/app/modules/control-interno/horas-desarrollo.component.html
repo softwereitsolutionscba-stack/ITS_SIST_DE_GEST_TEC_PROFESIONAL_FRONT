@@ -1,0 +1,316 @@
+<div class="control-page">
+  <div class="config-card">
+    <div class="config-header">
+      <span class="material-symbols-outlined">support_agent</span>
+      <div class="config-header__titulo">
+        <h2>mesa de ayuda soporte</h2>
+        <p>Registro de horas de desarrollo</p>
+      </div>
+      <div class="config-tabs" role="tablist">
+        <button type="button" class="config-tab" [class.config-tab--activa]="seccion === 'registro'"
+                role="tab" [attr.aria-selected]="seccion === 'registro'" (click)="seccion = 'registro'">
+          Registro
+        </button>
+        <button type="button" class="config-tab" [class.config-tab--activa]="seccion === 'licencia'"
+                role="tab" [attr.aria-selected]="seccion === 'licencia'" (click)="seccion = 'licencia'">
+          Licencia
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="seccion === 'registro'; else vistaLicencia">
+      <div class="config-body">
+        <div class="estado-licencia" [class.estado-licencia--demo]="licencia.modalidad === 'demo'">
+          <span class="material-symbols-outlined">{{ licenciaVigente ? 'verified' : 'lock' }}</span>
+          <span>
+            Licencia <strong>{{ licencia.modalidad === 'final' ? 'final' : 'demo' }}</strong>
+            <ng-container *ngIf="licencia.modalidad === 'demo'"> · vigente hasta {{ licencia.demoHasta }}</ng-container>
+          </span>
+          <button type="button" class="btn-enlace" (click)="seccion = 'licencia'">Administrar</button>
+        </div>
+
+        <p class="config-intro">
+          Cargá el tiempo dedicado a cada tarea. Los horarios y la duración se guardan tal como se ingresan.
+        </p>
+
+        <label for="hd-proyecto">Proyecto</label>
+        <input id="hd-proyecto" type="text" [(ngModel)]="formulario.proyecto" placeholder="Nombre del proyecto" />
+
+        <div class="campos-grid">
+          <div>
+            <label for="hd-fecha">Fecha</label>
+            <input id="hd-fecha" type="date" [(ngModel)]="formulario.fecha" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+            <app-fecha-entrega-picker [value]="formulario.fecha" (valueChange)="formulario.fecha = $event"></app-fecha-entrega-picker>
+          </div>
+          <div>
+            <label for="hd-inicio">Hora de inicio</label>
+            <input id="hd-inicio" type="time" [(ngModel)]="formulario.horaInicio" />
+          </div>
+          <div>
+            <label for="hd-fin">Hora de finalización</label>
+            <input id="hd-fin" type="time" [(ngModel)]="formulario.horaFin" />
+          </div>
+          <div>
+            <label for="hd-estado">Estado</label>
+            <select id="hd-estado" [(ngModel)]="formulario.estado">
+              <option value="Finalizado">Finalizado</option>
+              <option value="En curso">En curso</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fila-calculo">
+          <button type="button" class="btn-calcular" (click)="calcularDesdeHorarios()">
+            <span class="material-symbols-outlined">calculate</span>
+            Calcular duración
+          </button>
+          <small>Si completás ambos horarios, la duración se calcula automáticamente.</small>
+        </div>
+
+        <div class="campos-grid">
+          <div>
+            <label for="hd-modulo">Módulo</label>
+            <input id="hd-modulo" type="text" [(ngModel)]="formulario.modulo" placeholder="Módulo o sector" />
+          </div>
+          <div>
+            <label for="hd-actividad">Actividad</label>
+            <select id="hd-actividad" [(ngModel)]="formulario.actividad">
+              <option *ngFor="let actividad of actividades" [ngValue]="actividad">{{ actividad }}</option>
+            </select>
+          </div>
+          <div>
+            <label for="hd-horas">Horas</label>
+            <input id="hd-horas" type="number" min="0" step="1" [(ngModel)]="formulario.horas" />
+          </div>
+          <div>
+            <label for="hd-minutos">Minutos</label>
+            <input id="hd-minutos" type="number" min="0" max="59" step="1" [(ngModel)]="formulario.minutos" />
+          </div>
+        </div>
+
+        <label for="hd-descripcion">Trabajo realizado</label>
+        <textarea id="hd-descripcion" rows="3" [(ngModel)]="formulario.descripcion"
+                  placeholder="Describí las tareas realizadas"></textarea>
+
+        <label for="hd-observaciones">Observaciones (opcional)</label>
+        <textarea id="hd-observaciones" rows="2" [(ngModel)]="formulario.observaciones"
+                  placeholder="Notas internas"></textarea>
+
+        <div class="config-actions">
+          <button type="button" class="btn-save" (click)="guardar()">
+            <span class="material-symbols-outlined">save</span>
+            {{ modoEdicion ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn-cancel" (click)="cancelar()">
+            <span class="material-symbols-outlined">close</span>
+            Salir
+          </button>
+          <span class="config-mensaje" [class.error]="mensajeError">{{ mensaje }}</span>
+        </div>
+      </div>
+
+      <div class="cronometro" [class.cronometro--activo]="cronometroActivo">
+        <div class="cronometro__info">
+          <span class="material-symbols-outlined">{{ cronometroActivo?.cronometroPausado ? 'pause_circle' : 'timer' }}</span>
+          <div>
+            <strong>{{ cronometroTexto }}</strong>
+            <small *ngIf="cronometroActivo; else sinTarea">
+              {{ cronometroActivo.proyecto }} · {{ cronometroActivo.modulo }} · {{ cronometroActivo.actividad }}
+            </small>
+            <ng-template #sinTarea>No hay ninguna tarea en curso.</ng-template>
+          </div>
+        </div>
+        <div class="cronometro__acciones" *ngIf="cronometroActivo; else accionesInicio">
+          <button type="button" class="btn-pausa" (click)="cronometroActivo?.cronometroPausado ? reanudar() : pausar()">
+            <span class="material-symbols-outlined">{{ cronometroActivo.cronometroPausado ? 'play_arrow' : 'pause' }}</span>
+            {{ cronometroActivo.cronometroPausado ? 'Reanudar' : 'Pausar' }}
+          </button>
+          <button type="button" class="btn-save" (click)="finalizar()">
+            <span class="material-symbols-outlined">stop_circle</span>
+            Finalizar
+          </button>
+        </div>
+        <ng-template #accionesInicio>
+          <div class="cronometro__acciones">
+            <button type="button" class="btn-save" (click)="iniciarTarea()">
+              <span class="material-symbols-outlined">play_arrow</span>
+              Iniciar tarea
+            </button>
+            <button type="button" class="btn-secundario" (click)="iniciarTarea('pruebas')">Pruebas generales</button>
+            <button type="button" class="btn-secundario" (click)="iniciarTarea('actualizaciones')">Actualizaciones</button>
+          </div>
+        </ng-template>
+      </div>
+    </ng-container>
+
+    <ng-template #vistaLicencia>
+      <div class="config-body">
+        <p class="config-intro">
+          La licencia demo permite usar el módulo hasta el {{ licencia.demoHasta }}. Ingresá la credencial de activación para pasar a la licencia final.
+        </p>
+
+        <div class="resumen-grid">
+          <div class="resumen-item"><small>Modalidad</small><strong>{{ licencia.modalidad === 'final' ? 'Final' : 'Demo' }}</strong></div>
+          <div class="resumen-item"><small>Vigente hasta</small><strong>{{ licencia.modalidad === 'final' ? 'Sin vencimiento' : licencia.demoHasta }}</strong></div>
+          <div class="resumen-item"><small>Activada</small><strong>{{ licencia.activadaEn ? (licencia.activadaEn | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</strong></div>
+        </div>
+
+        <h3>Credencial de activación</h3>
+        <label for="lic-usuario">Usuario</label>
+        <input id="lic-usuario" type="text" [(ngModel)]="credencialUsuario" placeholder="Ej: cliente-demo" />
+        <label for="lic-clave">Contraseña nueva</label>
+        <input id="lic-clave" type="password" [(ngModel)]="contrasenaNueva" placeholder="Solo se guarda el hash" />
+        <div class="config-actions">
+          <button type="button" class="btn-save" (click)="crearCredencial()">
+            <span class="material-symbols-outlined">key</span>
+            Guardar credencial
+          </button>
+          <small>Hash local con sal: la contraseña no se guarda en texto plano.</small>
+        </div>
+
+        <h3>Activar licencia final</h3>
+        <label for="lic-activar-usuario">Usuario</label>
+        <input id="lic-activar-usuario" type="text" [(ngModel)]="usuarioActivacion" placeholder="Usuario de la credencial" />
+        <label for="lic-activar-clave">Contraseña</label>
+        <input id="lic-activar-clave" type="password" [(ngModel)]="contrasenaActivacion" (keydown.enter)="activarLicencia()" />
+        <div class="config-actions">
+          <button type="button" class="btn-save" (click)="activarLicencia()">
+            <span class="material-symbols-outlined">verified</span>
+            Activar licencia
+          </button>
+          <span class="config-mensaje" [class.error]="mensajeError">{{ mensaje }}</span>
+        </div>
+
+        <h3>Valor de referencia por hora</h3>
+        <div class="campos-grid campos-grid--valor">
+          <div>
+            <label for="lic-valor">Valor por hora</label>
+            <input id="lic-valor" type="number" min="0" step="1" [(ngModel)]="valorHora" />
+          </div>
+          <div>
+            <label for="lic-moneda">Moneda</label>
+            <input id="lic-moneda" type="text" [(ngModel)]="moneda" maxlength="6" />
+          </div>
+        </div>
+        <div class="config-actions">
+          <button type="button" class="btn-save" (click)="guardarConfiguracion()">
+            <span class="material-symbols-outlined">save</span>
+            Guardar valor
+          </button>
+          <button type="button" class="btn-volver" (click)="seccion = 'registro'">
+            <span class="material-symbols-outlined">arrow_back</span>
+            Salir
+          </button>
+        </div>
+
+        <p class="aclaracion">{{ aclaracion }}</p>
+      </div>
+    </ng-template>
+  </div>
+
+  <ng-container *ngIf="seccion === 'registro'">
+    <div class="config-card config-card--ancho">
+      <div class="config-header">
+        <span class="material-symbols-outlined">filter_list</span>
+        <div class="config-header__titulo">
+          <h2>Historial y resúmenes</h2>
+          <p>Filtros por proyecto, período, módulo y actividad</p>
+        </div>
+      </div>
+      <div class="config-body">
+        <div class="campos-grid filtros-grid">
+          <div>
+            <label for="f-proyecto">Proyecto</label>
+            <input id="f-proyecto" type="text" [(ngModel)]="filtros.proyecto" placeholder="Filtrar proyecto" />
+          </div>
+          <div>
+            <label for="f-desde">Desde</label>
+            <input id="f-desde" type="date" [(ngModel)]="filtros.desde" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+            <app-fecha-entrega-picker [value]="filtros.desde" (valueChange)="filtros.desde = $event"></app-fecha-entrega-picker>
+          </div>
+          <div>
+            <label for="f-hasta">Hasta</label>
+            <input id="f-hasta" type="date" [(ngModel)]="filtros.hasta" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
+            <app-fecha-entrega-picker [value]="filtros.hasta" (valueChange)="filtros.hasta = $event"></app-fecha-entrega-picker>
+          </div>
+          <div>
+            <label for="f-modulo">Módulo</label>
+            <input id="f-modulo" type="text" [(ngModel)]="filtros.modulo" placeholder="Filtrar módulo" />
+          </div>
+          <div>
+            <label for="f-actividad">Actividad</label>
+            <select id="f-actividad" [(ngModel)]="filtros.actividad">
+              <option value="">Todas</option>
+              <option *ngFor="let actividad of actividades" [value]="actividad">{{ actividad }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="config-actions">
+          <button type="button" class="btn-secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
+          <button type="button" class="btn-save" (click)="generarPdf()">
+            <span class="material-symbols-outlined">picture_as_pdf</span>
+            Exportar PDF
+          </button>
+        </div>
+
+        <div class="resumen-grid">
+          <div class="resumen-item"><small>Registros</small><strong>{{ registrosFiltrados.length }}</strong></div>
+          <div class="resumen-item"><small>Tiempo total</small><strong>{{ totalDuracion }}</strong></div>
+          <div class="resumen-item"><small>Valor estimativo</small><strong>{{ moneda }} {{ estimado | number:'1.0-0' }}</strong></div>
+        </div>
+
+        <div class="tablas-resumen">
+          <div *ngFor="let resumen of resumenes" class="tabla-resumen">
+            <h4>{{ resumen.titulo }}</h4>
+            <ul>
+              <li *ngFor="let item of itemsResumen(resumen.clave)">
+                <span>{{ item.clave }}</span>
+                <strong>{{ item.minutos / 60 | number:'1.0-2' }} h</strong>
+              </li>
+              <li *ngIf="!itemsResumen(resumen.clave).length">
+                <span>Sin datos</span><strong>0 h</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="tabla-wrapper">
+          <table class="tabla-horas">
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Proyecto</th><th>Módulo</th><th>Actividad</th>
+                <th>Horario</th><th>Duración</th><th>Estado</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let registro of registrosFiltrados" [class.fila-activa]="registro.id === cronometroActivo?.id">
+                <td>{{ registro.fecha }}</td>
+                <td>{{ registro.proyecto }}</td>
+                <td>{{ registro.modulo }}</td>
+                <td>{{ registro.actividad }}</td>
+                <td>{{ registro.horaInicio }}<span *ngIf="registro.horaFin"> – {{ registro.horaFin }}</span></td>
+                <td>{{ duracion(registro) }}</td>
+                <td>
+                  <span class="badge" [class.badge--activo]="registro.estado === 'En curso'">{{ registro.estado }}</span>
+                </td>
+                <td class="tabla-acciones">
+                  <button type="button" class="btn-icon btn-icon--edit" title="Editar" (click)="editar(registro)">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(registro)">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!registrosFiltrados.length">
+                <td colspan="8" class="tabla-vacia">No hay registros para los filtros seleccionados.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="aclaracion">{{ aclaracion }}</p>
+      </div>
+    </div>
+  </ng-container>
+</div>

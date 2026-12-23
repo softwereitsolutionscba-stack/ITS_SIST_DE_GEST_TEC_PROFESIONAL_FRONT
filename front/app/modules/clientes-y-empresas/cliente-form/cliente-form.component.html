@@ -1,0 +1,112 @@
+<form [formGroup]="form" class="cliente-form">
+
+  <div class="cf-error" *ngIf="error">
+    <span class="material-symbols-outlined">error</span>{{ error }}
+  </div>
+
+  <div class="cf-toggles-row">
+    <div class="cf-field cf-field--toggle">
+      <label>Tipo</label>
+      <div class="cf-toggle-row">
+        <label class="cf-toggle">
+          <input type="radio" formControlName="tipo" value="cliente" />
+          <span class="cf-toggle-slider"></span>
+          <span class="cf-toggle-label">Cliente final</span>
+        </label>
+        <label class="cf-toggle">
+          <input type="radio" formControlName="tipo" value="empresa" />
+          <span class="cf-toggle-slider"></span>
+          <span class="cf-toggle-label">Empresa</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="cf-field cf-field--toggle">
+      <label>Estado</label>
+      <div class="cf-toggle-row">
+        <label class="cf-toggle">
+          <input type="checkbox" formControlName="activo" />
+          <span class="cf-toggle-slider"></span>
+          <span class="cf-toggle-label">{{ f['activo'].value ? 'Activo' : 'Inactivo' }}</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <small class="cf-hint" *ngIf="esEmpresa">Elegiste Empresa: cargá la Razón Social, el Contacto y el CUIT.</small>
+
+  <!-- Cliente: datos simples -->
+  <div class="cf-nombre-completo" *ngIf="!esEmpresa">
+    <label>Nombre completo *</label>
+    <div class="cf-row">
+      <div class="cf-field">
+        <label>Nombre/s</label>
+        <input type="text" formControlName="nombre"
+          [class.input-error]="f['nombre'].invalid && f['nombre'].touched"
+          placeholder="Uno o dos nombres" />
+        <small class="cf-error-msg" *ngIf="f['nombre'].invalid && f['nombre'].touched">El nombre es requerido.</small>
+      </div>
+      <div class="cf-field">
+        <label>Apellido</label>
+        <input type="text" formControlName="apellido" placeholder="Apellido del cliente" />
+        <small class="cf-error-msg" *ngIf="f['apellido'].invalid && f['apellido'].touched">El apellido es requerido.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empresa: datos completos de la empresa -->
+  <div *ngIf="esEmpresa">
+    <div class="cf-field">
+      <label>Razón Social *</label>
+      <input type="text" formControlName="razonSocial"
+        [class.input-error]="f['razonSocial'].invalid && f['razonSocial'].touched"
+        placeholder="Razón social de la empresa" />
+      <small class="cf-error-msg" *ngIf="f['razonSocial'].invalid && f['razonSocial'].touched">La razón social es requerida.</small>
+    </div>
+    <div class="cf-row">
+      <div class="cf-field">
+        <label>Contacto *</label>
+        <input type="text" formControlName="contacto"
+          [class.input-error]="f['contacto'].invalid && f['contacto'].touched"
+          placeholder="Nombre del contacto" />
+        <small class="cf-error-msg" *ngIf="f['contacto'].invalid && f['contacto'].touched">El contacto es requerido.</small>
+      </div>
+      <div class="cf-field">
+        <label>CUIT</label>
+        <input type="text" formControlName="cuit" placeholder="CUIT de la empresa" />
+      </div>
+    </div>
+  </div>
+
+  <div class="cf-row">
+    <div class="cf-field">
+      <label>Email</label>
+      <input type="email" formControlName="email"
+        [class.input-error]="f['email'].invalid && f['email'].touched"
+        placeholder="correo@ejemplo.com" />
+      <small class="cf-error-msg" *ngIf="f['email'].invalid && f['email'].touched">El email es requerido o tiene formato inválido.</small>
+    </div>
+    <div class="cf-field">
+      <label>Teléfono *</label>
+      <input type="text" formControlName="telefono"
+        [class.input-error]="f['telefono'].invalid && f['telefono'].touched"
+        placeholder="Ej: 3812 000000" />
+      <small class="cf-error-msg" *ngIf="f['telefono'].invalid && f['telefono'].touched">El teléfono es requerido.</small>
+    </div>
+  </div>
+
+  <div class="cf-field">
+    <label>Domicilio, Localidad, Provincia</label>
+    <input type="text" formControlName="domicilio" placeholder="Calle y número, Localidad, Provincia" />
+    <small class="cf-error-msg" *ngIf="f['domicilio'].invalid && f['domicilio'].touched">El domicilio es requerido.</small>
+  </div>
+
+  <div class="cf-actions">
+    <button type="button" class="btn-solid btn-solid--green" (click)="onSubmit()">
+      <span class="material-symbols-outlined">save</span>
+      {{ esEdicion ? 'Actualizar cliente/empresa' : 'Guardar cliente/empresa' }}
+    </button>
+    <button type="button" class="btn-solid btn-solid--red" (click)="onCancel()">Cerrar</button>
+  </div>
+
+</form>

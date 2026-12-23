@@ -1,0 +1,176 @@
+<div class="app-wrapper" [class.collapsed]="sidebarCollapsed" [class.sidebar-open]="sidebarOpen">
+
+  <!-- ── SIDEBAR ─────────────────────────────────────────── -->
+  <aside class="app-nav" [class.open]="sidebarOpen" (mouseenter)="onSidebarEnter()" (mouseleave)="onSidebarLeave()">
+
+    <!-- Brand -->
+    <div class="app-nav-brand">
+      <div class="brand-identity">
+        <img *ngIf="logoEmpresaUrl" class="brand-logo" [src]="logoEmpresaUrl" alt="Logo de la empresa contratante" />
+        <div class="brand-text">
+          <h1 class="brand-name">
+            <span class="brand-name__it">it</span>
+            <span class="brand-name__solutions">Solutions</span>
+            <span class="brand-name__software">Software</span>
+          </h1>
+        </div>
+      </div>
+      <button class="app-nav-toggle" (click)="toggleCollapse()" title="Colapsar menú">
+        <span class="material-symbols-outlined">
+          {{ sidebarCollapsed ? 'chevron_right' : 'chevron_left' }}
+        </span>
+      </button>
+      <p class="brand-sub">Sistema de gestión técnica</p>
+    </div>
+
+    <!-- Nav principal -->
+    <nav class="app-nav-menu">
+      <a *ngFor="let item of navItemsFiltrados"
+         class="nav-item"
+         [routerLink]="item.url"
+         routerLinkActive="active"
+         [title]="sidebarCollapsed ? item.name : ''"
+         (click)="closeSidebar()">
+        <span class="material-symbols-outlined">{{ item.icon }}</span>
+        <span class="nav-label">{{ item.name }}</span>
+      </a>
+    </nav>
+
+    <!-- Footer nav -->
+    <div class="app-nav-footer">
+      <ng-container *ngIf="mesaAyudaItem as mesa">
+        <a class="nav-item" [routerLink]="mesa.url" routerLinkActive="active"
+           [title]="sidebarCollapsed ? mesa.name : ''" (click)="closeSidebar()">
+          <span class="material-symbols-outlined">{{ mesa.icon }}</span>
+          <span class="nav-label">{{ mesa.name }}</span>
+        </a>
+      </ng-container>
+      <a class="nav-item" [routerLink]="['/ayuda']" [title]="sidebarCollapsed ? 'Ayuda ' + appVersionLabel : ''" (click)="closeSidebar()">
+        <span class="material-symbols-outlined">help</span>
+        <span class="nav-label">Ayuda <span class="nav-version">{{ appVersionLabel }}</span></span>
+      </a>
+      <a class="nav-item nav-item--logout" href="#" (click)="$event.preventDefault(); closeSidebar(); logout()" [title]="sidebarCollapsed ? 'Cerrar sesión' : ''">
+        <span class="material-symbols-outlined">logout</span>
+        <span class="nav-label">Cerrar sesión</span>
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- Overlay mobile -->
+  <div class="nav-overlay" [class.visible]="sidebarOpen" (click)="closeSidebar()"></div>
+
+  <!-- ── MAIN ─────────────────────────────────────────────── -->
+  <div class="main-wrapper">
+
+    <!-- Header -->
+    <header class="app-header">
+
+      <!-- Hamburger (solo mobile) -->
+      <button class="hamburger" (click)="toggleSidebar()" aria-label="Abrir menú">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+
+      <!-- Búsqueda -->
+      <div class="header-search">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input type="text" placeholder="Filtrar órdenes, clientes...">
+      </div>
+
+      <!-- Datos de contacto -->
+      <div class="header-contacto">
+        <span class="header-contacto__empresa">It Solutions - Soluciones integrales en informática - Productos de software a medida</span>
+        <a class="header-contacto__link" [href]="contactoWhatsAppUrl" target="_blank" rel="noopener"
+          title="Contactar por WhatsApp">
+          <i class="fa fa-whatsapp"></i>
+          351-7889788
+        </a>
+      </div>
+
+      <!-- Acciones del header -->
+      <div class="header-actions">
+        <div class="notif-wrap">
+          <button class="header-icon-btn" [class.header-icon-btn--con-notif]="notificaciones.length > 0"
+                  title="Notificaciones del taller" (click)="toggleNotifPanel()">
+            <span class="material-symbols-outlined">notifications</span>
+            <span class="notif-badge" *ngIf="notificaciones.length > 0">{{ notificaciones.length }}</span>
+          </button>
+
+          <div class="notif-panel" *ngIf="notifPanelOpen">
+            <div class="notif-panel__header">
+              <span class="material-symbols-outlined">notifications</span>
+              Notificaciones del taller
+            </div>
+
+            <div class="notif-empty" *ngIf="notificaciones.length === 0">
+              <span class="material-symbols-outlined">check_circle</span>
+              <p>Sin notificaciones por el momento.</p>
+            </div>
+
+            <div class="notif-list" *ngIf="notificaciones.length > 0">
+              <div class="notif-item" [class.notif-item--critico]="notificacion.nivel === 'critico'"
+                *ngFor="let notificacion of notificaciones" (click)="irANotificacion(notificacion)">
+                <div class="notif-item__body">
+                  <p class="notif-item__nombre">
+                    {{ notificacion.titulo }}
+                    <span class="notif-item__nro" *ngIf="notificacion.ordenId != null">#{{ notificacion.ordenId }}</span>
+                  </p>
+                  <p class="notif-item__equipo">{{ notificacion.detalle }}</p>
+                  <p class="notif-item__dias">
+                    <span class="nivel-badge"
+                      [class.nivel-badge--30]="notificacion.nivel === 'info'"
+                      [class.nivel-badge--60]="notificacion.nivel === 'aviso'"
+                      [class.nivel-badge--90]="notificacion.nivel === 'critico'">
+                      {{ notificacion.canal }}
+                    </span>
+                  </p>
+                </div>
+                <button class="notif-item__accion" *ngIf="notificacion.accionAbandonar"
+                  (click)="marcarAbandonado(notificacion, $event)" title="Marcar como abandonado">
+                  <span class="material-symbols-outlined">flag</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="notif-backdrop" *ngIf="notifPanelOpen" (click)="closeNotifPanel()"></div>
+        </div>
+        <div class="header-divider"></div>
+        <div class="header-user" (click)="toggleUserMenu()">
+          <div class="user-info" [title]="'Usuario: ' + currentUser">
+            <img *ngIf="logoEmpresaUrl" class="user-logo" [src]="logoEmpresaUrl" alt="Logo de la empresa contratante" />
+            <span class="user-name">{{ currentUserRole }}</span>
+          </div>
+          <div class="user-avatar">
+            <span class="material-symbols-outlined">account_circle</span>
+          </div>
+          <div class="user-menu" *ngIf="userMenuOpen">
+            <button class="user-menu-item user-menu-item--logout" (click)="logout()">
+              <span class="material-symbols-outlined">logout</span>
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+        <div class="user-menu-backdrop" *ngIf="userMenuOpen" (click)="closeUserMenu()"></div>
+      </div>
+
+    </header>
+
+    <!-- Contenido -->
+    <main class="app-main">
+      <router-outlet></router-outlet>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <div>
+        <span class="footer-status">
+          <span class="status-dot"></span> Todos los sistemas operativos
+        </span>
+        <span>{{ appVersionLabel }}</span>
+      </div>
+      <div>&copy; {{ currentYear }} {{ appPie }}</div>
+    </footer>
+
+  </div>
+</div>

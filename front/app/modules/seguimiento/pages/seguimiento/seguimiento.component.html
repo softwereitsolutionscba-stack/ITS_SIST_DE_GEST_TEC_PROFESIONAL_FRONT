@@ -1,0 +1,203 @@
+<!-- Orden no encontrada (ID inválido en URL) -->
+<div *ngIf="notFound" class="sg-error">
+  <span class="material-symbols-outlined sg-error__icon">qr_code_scanner</span>
+  <h2>No pudimos encontrar esa orden</h2>
+  <p>El QR puede estar desactualizado. Verificá el comprobante o ingresá el número de orden.</p>
+  <button type="button" class="sg-error__btn" (click)="abrirManual()">Ingresar número de orden</button>
+</div>
+
+<ng-container *ngIf="!notFound">
+
+  <div class="sg-page">
+
+    <header class="sg-header">
+      <div class="sg-header__logo">
+        <span class="material-symbols-outlined">support_agent</span>
+      </div>
+      <h1 class="sg-header__brand">IT Solutions - Softwere</h1>
+      <p class="sg-header__sub">{{ gestionTecnica }} · Seguimiento de tu equipo</p>
+    </header>
+
+    <!-- Acceso por QR -->
+    <div class="sg-qr" *ngIf="porQr && !validado">
+      <span class="material-symbols-outlined">qr_code_scanner</span>
+      QR leído · confirmá tu número de orden
+    </div>
+
+    <div class="sg-qr sg-qr--ok" *ngIf="porQr && validado">
+      <span class="material-symbols-outlined">verified</span>
+      Número confirmado
+    </div>
+
+    <div class="sg-bienvenida" *ngIf="validado && nombreCliente">
+      <h2>Hola, {{ nombreCliente }} 👋</h2>
+      <p>Así va tu equipo. Podés verlo sin escribir nada más.</p>
+    </div>
+
+    <!-- Paso 1: validación manual (alternativa al QR) -->
+    <div class="sg-validate" *ngIf="!validado && modoManual">
+      <span class="material-symbols-outlined sg-validate__icon">pin</span>
+      <h2 class="sg-validate__title">Confirmá tu número de orden</h2>
+      <p class="sg-validate__desc">
+        Lo encontrás en tu comprobante donde dice <strong>ORDEN N:</strong>. Cuando lo escribas, mostramos el estado automáticamente.
+      </p>
+
+      <div class="sg-validate__field">
+        <label for="nro">Número de orden</label>
+        <input
+          id="nro"
+          type="number"
+          inputmode="numeric"
+          autofocus
+          placeholder="Ej: 22"
+          [ngModel]="nroIngresado"
+          (ngModelChange)="onNroChange($event)"
+          [class.is-error]="errorValidacion"
+          (keydown.enter)="validar()"
+        />
+      </div>
+
+      <div class="sg-validate__error" *ngIf="errorValidacion">
+        <span class="material-symbols-outlined">error</span>
+        Ese número no coincide. Revisá el comprobante y probá de nuevo.
+      </div>
+
+      <button class="sg-validate__btn" (click)="validar()" [disabled]="!nroIngresado">
+        Ver estado
+      </button>
+    </div>
+
+    <!-- Paso 2: datos de la orden -->
+    <ng-container *ngIf="validado && ordenVisible">
+
+      <!-- Info básica -->
+      <div class="sg-card sg-card--main">
+        <div class="sg-card__row">
+          <span class="sg-label">Número de orden</span>
+          <span class="sg-value sg-value--big">#{{ ordenVisible.nro }}</span>
+        </div>
+        <div class="sg-card__row">
+          <span class="sg-label">Titular</span>
+          <span class="sg-value">{{ ordenVisible.nombre }}</span>
+        </div>
+        <div class="sg-card__row">
+          <span class="sg-label">Equipo</span>
+          <span class="sg-value">{{ ordenVisible.tipoEquipo }} — {{ ordenVisible.marca }}{{ ordenVisible.modelo ? ' ' + ordenVisible.modelo : '' }}</span>
+        </div>
+        <div class="sg-card__row" *ngIf="ordenVisible.falla">
+          <span class="sg-label">Problema que reportaste</span>
+          <span class="sg-value">{{ ordenVisible.falla }}</span>
+        </div>
+        <div class="sg-card__row">
+          <span class="sg-label">Fecha en que lo recibimos</span>
+          <span class="sg-value">{{ ordenVisible.fecha }}</span>
+        </div>
+      </div>
+
+      <!-- Estado actual -->
+      <div class="sg-estado" [style.background]="estadoInfo?.bg" [style.border-color]="estadoInfo?.color">
+        <span class="material-symbols-outlined sg-estado__icon" [style.color]="estadoInfo?.color">
+          {{ estadoInfo?.icon }}
+        </span>
+        <div>
+          <p class="sg-estado__label">¿Dónde está tu equipo?</p>
+          <p class="sg-estado__value" [style.color]="estadoInfo?.color">{{ estadoInfo?.label }}</p>
+        </div>
+      </div>
+
+      <!-- Recorrido visual del estado -->
+      <div class="sg-steps" *ngIf="pasoActual >= 0">
+        <div class="sg-step" *ngFor="let paso of pasos; let i = index"
+             [class.sg-step--hecho]="i < pasoActual"
+             [class.sg-step--actual]="i === pasoActual">
+          <span class="sg-step__punto">
+            <span class="material-symbols-outlined">{{ i < pasoActual ? 'check' : (i === pasoActual ? 'radio_button_checked' : 'radio_button_unchecked') }}</span>
+          </span>
+          <span class="sg-step__texto">{{ paso.etiqueta }}</span>
+        </div>
+      </div>
+
+      <!-- Presupuesto -->
+      <div class="sg-card" *ngIf="mostrarPresupuesto && (ordenVisible.costoEstimado != null || ordenVisible.fechaEntrega)">
+        <h3 class="sg-card__title">Presupuesto</h3>
+        <div class="sg-card__row" *ngIf="mostrarValorPresupuesto">
+          <span class="sg-label">Valor del presupuesto</span>
+          <span class="sg-value">{{ valorPresupuestoTexto }}</span>
+        </div>
+        <div class="sg-card__row" *ngIf="mostrarTotalReparacion">
+          <span class="sg-label">Total</span>
+          <span class="sg-value">$ {{ formatearImporte(ordenVisible.costoEstimado) }}</span>
+        </div>
+        <div class="sg-card__row" *ngIf="esPresupuesto && ordenVisible.presupuestoGeneral">
+          <span class="sg-label">Tipo</span>
+          <span class="sg-value">Presupuesto general</span>
+        </div>
+        <div class="sg-card__row" *ngIf="esPresupuesto && ordenVisible.diasPresupuesto">
+          <span class="sg-label">Presupuesto por</span>
+          <span class="sg-value">{{ ordenVisible.diasPresupuesto }} días</span>
+        </div>
+        <ng-container *ngIf="!esPresupuesto">
+          <div class="sg-card__row" *ngIf="ordenVisible.sena != null">
+            <span class="sg-label">Seña</span>
+            <span class="sg-value">$ {{ formatearImporte(ordenVisible.sena) }}</span>
+          </div>
+          <div class="sg-card__row" *ngIf="ordenVisible.costoEstimado != null">
+            <span class="sg-label">Saldo a abonar</span>
+            <span class="sg-value">$ {{ formatearImporte(saldoPagarDirecto) }}</span>
+          </div>
+        </ng-container>
+        <div class="sg-card__row" *ngIf="ordenVisible.fechaEntrega && !mostrarEntrega">
+          <span class="sg-label">Fecha estimada de entrega</span>
+          <span class="sg-value">{{ ordenVisible.fechaEntrega }}</span>
+        </div>
+      </div>
+
+      <!-- Lista / Entregada -->
+      <div class="sg-card sg-card--ready" *ngIf="mostrarEntrega">
+        <span class="material-symbols-outlined sg-card__checkicon">check_circle</span>
+        <div>
+          <h3 class="sg-card__title">
+            {{ ordenVisible.estado === 'Entregada' ? 'Equipo entregado' : 'Tu equipo está listo' }}
+          </h3>
+          <p *ngIf="ordenVisible.estado === 'Lista para entregar'" class="sg-card__text">
+            Podés pasar a retirarlo. Recordá traer este comprobante.
+          </p>
+          <p *ngIf="ordenVisible.garantia" class="sg-card__text">
+            Garantía válida por: <strong>{{ ordenVisible.garantia }}</strong>
+          </p>
+          <p *ngIf="ordenVisible.estado === 'Entregada' && ordenVisible.fechaEntrega" class="sg-card__text">
+            Fecha de retiro: {{ ordenVisible.fechaEntrega }}
+          </p>
+          <div *ngIf="ordenVisible.costoFinal != null" class="sg-card__row sg-card__row--mt">
+            <span class="sg-label">Costo final</span>
+            <span class="sg-value">$ {{ formatearImporte(ordenVisible.costoFinal) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cancelada / Sin reparación / Abandonado -->
+      <div class="sg-card sg-card--closed"
+           *ngIf="ordenVisible.estado === 'Cancelada' || ordenVisible.estado === 'Sin Reparación' || ordenVisible.estado === 'Abandonado'">
+        <h3 class="sg-card__title">{{ ordenVisible.estado === 'Abandonado' ? 'Equipo no retirado' : ordenVisible.estado }}</h3>
+        <p class="sg-card__text" *ngIf="ordenVisible.motivoCierre">{{ ordenVisible.motivoCierre }}</p>
+      </div>
+
+      <button type="button" class="sg-contacto" (click)="abrirWhatsApp()">
+        <span class="material-symbols-outlined">chat</span>
+        Compartir vía WhatsApp
+      </button>
+
+      <button type="button" class="sg-cambiar" *ngIf="porQr" (click)="abrirManual()">
+        ¿Los datos no son tuyos? Ingresá el número de orden
+      </button>
+
+      <footer class="sg-footer">
+        <span class="material-symbols-outlined">call</span>
+        <span>(0351) 15788-9788</span>
+      </footer>
+
+    </ng-container>
+
+  </div>
+
+</ng-container>

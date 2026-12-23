@@ -1,0 +1,304 @@
+<div class="clientes-page">
+
+  <!-- Toast -->
+  <div class="toast-wrap" *ngIf="toast">
+    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
+      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
+      {{ toast.message }}
+    </div>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">Clientes / Empresas</h2>
+      <p class="page-subtitle">Revisá, monitoreá y gestioná tu base de clientes y compañías.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn-nuevo" (click)="openNew()">
+        <span class="material-symbols-outlined">person_add</span>
+        <span class="btn-label">Nuevo cliente/empresa</span>
+      </button>
+      <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros y búsqueda -->
+  <div class="table-filters">
+    <div class="search-box">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar por nombre, email o teléfono..." />
+    </div>
+
+    <!-- selector de tipo: cliente o empresa -->
+    <div class="tipo-selector">
+      <button class="tab-btn" [class.active]="tipoFiltro === 'todos'" (click)="setTipoFiltro('todos')">Todos</button>
+      <button class="tab-btn" [class.active]="tipoFiltro === 'clientes'" (click)="setTipoFiltro('clientes')">Clientes</button>
+      <button class="tab-btn" [class.active]="tipoFiltro === 'empresas'" (click)="setTipoFiltro('empresas')">Empresas</button>
+    </div>
+
+    <!-- filtro activo: todos/activos/inactivos -->
+    <div class="filter-tabs">
+      <button class="tab-btn" [class.active]="filtroActivo === 'todos'" (click)="setFiltro('todos')">Todos</button>
+      <button class="tab-btn" [class.active]="filtroActivo === 'activos'" (click)="setFiltro('activos')">Activos</button>
+      <button class="tab-btn" [class.active]="filtroActivo === 'inactivos'" (click)="setFiltro('inactivos')">Inactivos</button>
+    </div>
+  </div>
+
+  <!-- Historial section (solo cuando hay un cliente/empresa seleccionado) -->
+  <div class="historial-section" *ngIf="verHistorial && clienteSeleccionado">
+    <div class="historial-header">
+      <h3>Historial de Equipos Trabajados</h3>
+      <button class="btn-icon btn-icon--close" (click)="cerrarHistorial()" title="Cerrar historial">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="historial-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Equipo</th>
+            <th>Marca</th>
+            <th>Modelo</th>
+            <th>Nro. Orden</th>
+            <th>Fecha Ingreso</th>
+            <th>Fecha Retiro</th>
+            <th>Estado</th>
+            <th>Finalizado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of clienteSeleccionado.historialEquipos || []">
+            <td>{{ h.tipoEquipo }}</td>
+            <td *ngIf="h.marca">{{ h.marca }}</td>
+            <td *ngIf="h.modelo">{{ h.modelo }}</td>
+            <td>{{ h.nroOrden || '—' }}</td>
+            <td>{{ h.fechaIngreso | date:'dd/MM/yyyy' }}</td>
+            <td *ngIf="h.fechaRetiro">{{ h.fechaRetiro | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <span class="status-badge" [class.status-badge--active]="h.finalizado" [class.status-badge--inactive]="!h.finalizado">
+                <span class="status-dot"></span>
+                {{ h.finalizado ? 'Finalizado' : 'En curso' }}
+              </span>
+            </td>
+            <td>{{ h.finalizado ? 'Sí' : 'No' }}</td>
+          </tr>
+          <tr *ngIf="!clienteSeleccionado.historialEquipos || clienteSeleccionado.historialEquipos.length === 0">
+            <td colspan="8" class="empty-state">
+              <span class="material-symbols-outlined">book</span>
+              <p>No hay equipos registrados para este cliente/empresa.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="table-card">
+
+    <!-- Tabla desktop -->
+    <div class="table-scroll desktop-only">
+      <table class="clientes-table">
+        <thead>
+          <tr>
+            <th>Razón Social / Nombre</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Alta</th>
+            <th style="text-align:right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of clientesFiltrados">
+            <td>
+              <div class="cliente-cell">
+                <div class="avatar">{{ iniciales(c.nombre) }}</div>
+                <div>
+                  <p class="cliente-nombre">{{ c.nombre }}</p>
+                  <p class="cliente-email" *ngIf="c.email">{{ c.email }}</p>
+                </div>
+              </div>
+            </td>
+            <td class="cell-muted">{{ c.telefono }}</td>
+            <td class="cell-muted">{{ c.email }}</td>
+            <td>
+              <span class="status-badge tipo-badge" [class.tipo-badge--cliente]="c.tipo === 'cliente'" [class.tipo-badge--empresa]="c.tipo === 'empresa'">
+                {{ c.tipo === 'cliente' ? 'Cliente' : 'Empresa' }}
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [class.status-badge--active]="c.activo" [class.status-badge--inactive]="!c.activo">
+                <span class="status-dot"></span>
+                {{ c.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="cell-muted">{{ c.fechaCreacion || '—' }}</td>
+            <td class="cell-actions">
+              <div class="action-btns">
+                <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(c)" title="Contactar por WhatsApp">
+                  <i class="fa fa-whatsapp"></i>
+                </button>
+                <button class="btn-icon btn-icon--view" (click)="verCliente(c)" title="Ver datos del cliente">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <button class="btn-icon" [class.btn-icon--historial]="c.activo" [class.btn-icon--delete]="!c.activo"
+                  (click)="toggleBloqueo(c)" [title]="c.activo ? 'Bloquear cliente' : 'Activar cliente'">
+                  <span class="material-symbols-outlined">{{ c.activo ? 'lock' : 'lock_open' }}</span>
+                </button>
+                <button class="btn-icon btn-icon--edit" (click)="editCliente(c)" title="Editar">
+                  <span class="material-symbols-outlined">edit</span>
+                </button>
+                <button class="btn-icon btn-icon--delete" (click)="confirmDelete(c)" title="Eliminar">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+                <button class="btn-icon btn-icon--historial" (click)="verHistorialCliente(c)" title="Ver historial">
+                  <span class="material-symbols-outlined">history</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="clientesFiltrados.length === 0">
+            <td colspan="7">
+              <div class="empty-state">
+                <span class="material-symbols-outlined">group</span>
+                <p>No se encontraron clientes/empresas.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer tabla -->
+    <div class="table-footer desktop-only" *ngIf="clientesFiltrados.length > 0">
+      <span>Mostrando {{ clientesFiltrados.length }} de {{ clientes.length }} {{ tipoFiltro === 'clientes' ? 'clientes' : tipoFiltro === 'empresas' ? 'empresas' : 'registrados' }}</span>
+    </div>
+
+    <!-- Cards mobile -->
+    <div class="mobile-only">
+      <div class="cliente-card" *ngFor="let c of clientesFiltrados">
+        <div class="card-top">
+          <div class="avatar">{{ iniciales(c.nombre) }}</div>
+          <div class="card-info">
+            <p class="cliente-nombre">{{ c.nombre }}</p>
+            <p class="cliente-email">{{ c.email }}</p>
+            <span class="status-badge" [class.status-badge--active]="c.activo" [class.status-badge--inactive]="!c.activo">
+              <span class="status-dot"></span>
+              {{ c.activo ? 'Activo' : 'Inactivo' }}
+            </span>
+          </div>
+        </div>
+        <div class="card-datos">
+          <div class="dato">
+            <span class="dato-label"><span class="material-symbols-outlined">phone</span> Teléfono</span>
+            <span class="dato-value">{{ c.telefono }}</span>
+          </div>
+          <div class="dato" *ngIf="c.domicilio">
+            <span class="dato-label"><span class="material-symbols-outlined">home</span> Domicilio</span>
+            <span class="dato-value">{{ c.domicilio }}</span>
+          </div>
+          <div class="dato" *ngIf="c.tipo === 'empresa' && c.email">
+            <span class="dato-label"><span class="material-symbols-outlined">email</span> Email</span>
+            <span class="dato-value">{{ c.email }}</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(c)" title="Contactar por WhatsApp">
+            <i class="fa fa-whatsapp"></i>
+          </button>
+          <button class="btn-icon btn-icon--view" (click)="verCliente(c)" title="Ver datos del cliente">
+            <span class="material-symbols-outlined">visibility</span>
+          </button>
+          <button class="btn-icon" [class.btn-icon--historial]="c.activo" [class.btn-icon--delete]="!c.activo"
+            (click)="toggleBloqueo(c)" [title]="c.activo ? 'Bloquear cliente' : 'Activar cliente'">
+            <span class="material-symbols-outlined">{{ c.activo ? 'lock' : 'lock_open' }}</span>
+          </button>
+          <button class="btn-icon btn-icon--edit" (click)="editCliente(c)" title="Editar">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button class="btn-icon btn-icon--delete" (click)="confirmDelete(c)" title="Eliminar">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+          <button class="btn-icon btn-icon--historial" (click)="verHistorialCliente(c)" title="Ver historial">
+            <span class="material-symbols-outlined">history</span>
+          </button>
+        </div>
+      </div>
+      <div class="empty-state" *ngIf="clientesFiltrados.length === 0">
+        <span class="material-symbols-outlined">group</span>
+        <p>No se encontraron clientes/empresas.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detalle del cliente/empresa -->
+  <div class="dialog-overlay" *ngIf="detalleVisible && clienteSeleccionado" (click)="cerrarDetalle()"></div>
+  <div class="dialog cliente-detalle" *ngIf="detalleVisible && clienteSeleccionado">
+    <div class="dialog-header">
+      <h3>{{ clienteSeleccionado.tipo === 'empresa' ? 'Empresa' : 'Cliente' }} · {{ clienteSeleccionado.nombre }}</h3>
+      <button type="button" class="dialog-close" (click)="cerrarDetalle()" title="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="dialog-body cliente-detalle__grid">
+      <div class="cliente-detalle__item">
+        <span class="detalle-label">{{ clienteSeleccionado.tipo === 'empresa' ? 'Razón Social' : 'Nombre' }}</span>
+        <strong>{{ clienteSeleccionado.razonSocial || clienteSeleccionado.nombre }}</strong>
+      </div>
+      <div class="cliente-detalle__item" *ngIf="clienteSeleccionado.contacto">
+        <span class="detalle-label">Contacto</span>
+        <strong>{{ clienteSeleccionado.contacto }}</strong>
+      </div>
+      <div class="cliente-detalle__item">
+        <span class="detalle-label">Teléfono</span>
+        <strong>{{ clienteSeleccionado.telefono || '—' }}</strong>
+      </div>
+      <div class="cliente-detalle__item">
+        <span class="detalle-label">Email</span>
+        <strong>{{ clienteSeleccionado.email || '—' }}</strong>
+      </div>
+      <div class="cliente-detalle__item">
+        <span class="detalle-label">Domicilio</span>
+        <strong>{{ clienteSeleccionado.domicilio || '—' }}</strong>
+      </div>
+      <div class="cliente-detalle__item" *ngIf="clienteSeleccionado.cuit">
+        <span class="detalle-label">CUIT</span>
+        <strong>{{ clienteSeleccionado.cuit }}</strong>
+      </div>
+      <div class="cliente-detalle__item">
+        <span class="detalle-label">Estado</span>
+        <strong>{{ clienteSeleccionado.activo ? 'Activo' : 'Inactivo / bloqueado' }}</strong>
+      </div>
+      <div class="cliente-detalle__item">
+        <span class="detalle-label">Alta</span>
+        <strong>{{ clienteSeleccionado.fechaCreacion || '—' }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog -->
+  <div class="dialog-overlay" *ngIf="dialogVisible" (click)="closeDialog()"></div>
+
+  <div class="dialog" *ngIf="dialogVisible">
+    <div class="dialog-header">
+      <h3>{{ editingCliente ? 'Editar cliente/empresa' : 'Nuevo cliente/empresa' }}</h3>
+      <button class="dialog-close" (click)="closeDialog()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <app-cliente-form
+        [cliente]="editingCliente"
+        (saved)="onClienteGuardado($event)"
+        (cancelled)="closeDialog()">
+      </app-cliente-form>
+    </div>
+  </div>
+
+</div>
