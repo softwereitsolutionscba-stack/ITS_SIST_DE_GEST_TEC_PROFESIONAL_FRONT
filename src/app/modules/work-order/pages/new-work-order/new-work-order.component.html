@@ -689,9 +689,24 @@
 
         <!-- Card: Presupuesto -->
         <div class="form-card form-card--presupuesto" *ngIf="userRole !== 'Técnico Externo' && estadoActual !== 'Cancelada' && estadoActual !== 'Sin Reparación' && estadoActual !== 'Abandonado'">
-          <div class="card-header">
+          <div class="card-header card-header--modo">
             <span class="material-symbols-outlined card-icon">request_quote</span>
-            <h3>Presupuesto</h3>
+            <div class="modo-presupuesto modo-presupuesto--header" role="radiogroup" aria-label="Modo de la orden">
+              <label class="checkbox-label">
+                <input type="radio" name="modoPresupuesto"
+                  [checked]="!!f['soloPresupuesto'].value"
+                  (change)="onSoloPresupuestoChange(true)" />
+                <span class="checkbox-box"></span>
+                Presupuesto
+              </label>
+              <label class="checkbox-label">
+                <input type="radio" name="modoPresupuesto"
+                  [checked]="!f['soloPresupuesto'].value"
+                  (change)="onSoloPresupuestoChange(false)" />
+                <span class="checkbox-box"></span>
+                Carga directa
+              </label>
+            </div>
             <span class="card-lock" *ngIf="equipoBloqueado">
               <span class="material-symbols-outlined">lock</span>
             </span>
@@ -722,23 +737,6 @@
                 <span>Recargo por urgencia</span><strong>$ {{ formatearImporte(recargoUrgencia) }}</strong>
               </div>
               <div class="urgencia-total"><span>Costo total</span><strong>$ {{ formatearImporte(totalFinal) }}</strong></div>
-            </div>
-
-            <div class="modo-presupuesto" role="radiogroup" aria-label="Modo de presupuesto">
-              <label class="checkbox-label">
-                <input type="radio" name="modoPresupuesto"
-                  [checked]="!!f['soloPresupuesto'].value"
-                  (change)="onSoloPresupuestoChange(true)" />
-                <span class="checkbox-box"></span>
-                Presupuesto
-              </label>
-              <label class="checkbox-label">
-                <input type="radio" name="modoPresupuesto"
-                  [checked]="!f['soloPresupuesto'].value"
-                  (change)="onSoloPresupuestoChange(false)" />
-                <span class="checkbox-box"></span>
-                Carga directa
-              </label>
             </div>
 
             <div class="costo-minimo-reparacion"
@@ -930,31 +928,14 @@
                   </div>
                 </div>
               </div>
-              <div class="field" *ngIf="!f['soloPresupuesto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
-                <label>Monto total{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
+              <div class="field field--full campo-total-pagar">
+                <label>Total a pagar</label>
                 <div class="input-prefix">
                   <span class="prefix">$</span>
                   <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
                 </div>
-                <small class="field-hint">Monto inicial (si se cobra) + Costo total − Seña recibida, más el recargo si es urgente.</small>
+                <small class="field-hint">Monto inicial (si se habilita) + Costo o valor del presupuesto − Seña recibida, más el recargo si es urgente; el presupuesto se descuenta si se acepta la reparación.</small>
               </div>
-              <div class="field" *ngIf="f['soloPresupuesto'].value && !f['sinCosto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
-                <label>Monto total{{ estadoActual === 'Presupuestada' ? ' *' : '' }}</label>
-                <div class="input-prefix">
-                  <span class="prefix">$</span>
-                  <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
-                </div>
-                <small class="field-hint">Monto inicial (si se cobra) + Costo total − Seña recibida, más el recargo si es urgente.</small>
-              </div>
-              <div class="field" *ngIf="f['soloPresupuesto'].value && f['sinCosto'].value && f['politicaPresupuesto'].value !== 'cobrar'">
-                <label>Monto total</label>
-                <div class="input-prefix">
-                  <span class="prefix">$</span>
-                  <input type="text" [value]="formatearImporteEntero(montoTotalCalculado) || '0'" disabled />
-                </div>
-                <small class="field-hint">Monto inicial (si se cobra) + Costo total − Seña recibida. Si es urgente, se suma el recargo configurado.</small>
-              </div>
-              <!-- Sin contenido: la fila de importes se muestra antes de "Monto total" -->
               <!-- 4) Vigencia y fecha de entrega -->
               <ng-container *ngIf="f['soloPresupuesto'].value">
                 <div class="field">

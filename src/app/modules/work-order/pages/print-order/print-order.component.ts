@@ -117,7 +117,7 @@ export class PrintOrderComponent implements OnInit {
   /** Monto del presupuesto que corresponde mostrar/descontar, si corresponde. */
   get valorPresupuestoMonto(): number | null {
     if (!this.cobraPresupuesto) return null;
-    const valor = Number(this.orden?.costoEstimado ?? 0);
+    const valor = Number(this.orden?.costoEstimado ?? this.orden?.costoTotalCalculado ?? 0);
     return Number.isFinite(valor) && valor > 0 ? valor : null;
   }
 

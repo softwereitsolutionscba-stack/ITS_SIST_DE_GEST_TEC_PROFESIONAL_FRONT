@@ -1593,6 +1593,31 @@ $nav-width:  280px;
     input:checked + .checkbox-box::after { display: block; }
   }
 
+  .card-header--modo {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+
+  .modo-presupuesto--header {
+    margin: 0;
+    gap: 8px 20px;
+
+    .checkbox-label {
+      font-size: 13px;
+      color: #00685f;
+    }
+  }
+
+  .campo-total-pagar {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0,104,95,.18);
+
+    label { color: #00685f; font-weight: 700; }
+    .input-prefix input { font-weight: 700; }
+  }
+
   .modo-costo-presupuesto {
     margin: 0 0 16px;
     gap: 8px 20px;

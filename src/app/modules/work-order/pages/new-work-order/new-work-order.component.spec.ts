@@ -658,6 +658,21 @@ describe('NewWorkOrderComponent', () => {
     expect(component.montoTotalCalculado).toBe(55000);
   });
 
+  it('no suma el monto inicial ni descuenta presupuesto si los checks están apagados', () => {
+    component.cobrarPresupuestoHabilitado = false;
+    component.form.patchValue({
+      cobrarCostoMinimo: false,
+      costoMinimoReparacion: 20000,
+      costoTotalManual: 35000,
+      costoEstimado: 35000,
+      sena: 10000,
+      politicaPresupuesto: 'cobrar'
+    });
+
+    expect(component.presupuestoDescontable).toBe(0);
+    expect(component.montoTotalCalculado).toBe(25000);
+  });
+
   it('suma el recargo por urgencia al total', () => {
     component.recargoUrgenciaTipo = 'porcentaje';
     component.recargoUrgenciaValor = 10;

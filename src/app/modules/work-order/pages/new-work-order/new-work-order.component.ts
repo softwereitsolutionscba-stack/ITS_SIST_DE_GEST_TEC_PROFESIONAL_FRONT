@@ -805,9 +805,10 @@ export class NewWorkOrderComponent implements OnInit {
   /** Valor del presupuesto que corresponde descontar al completar la reparación. */
   get presupuestoDescontable(): number {
     const fv = this.form?.getRawValue?.() ?? {};
-    // "No se cobra presupuesto" o "Sin costo": no se descuenta nada.
-    if (!fv || fv.politicaPresupuesto !== 'cobrar' || fv.sinCosto) return 0;
-    const valor = Number(fv.costoEstimado ?? 0);
+    // Solo se descuenta si el cobro del presupuesto está habilitado y la
+    // política indica que se descuenta al aceptar/consolidar la reparación.
+    if (!fv || !this.cobrarPresupuestoHabilitado || fv.politicaPresupuesto !== 'cobrar' || fv.sinCosto) return 0;
+    const valor = Number(fv.costoTotalManual ?? fv.costoEstimado ?? 0);
     return Number.isFinite(valor) && valor > 0 ? valor : 0;
   }
 
