@@ -172,7 +172,7 @@ $nav-width:  280px;
   &.prioridad--baja    { --prio-color: #64748b; }
   &.prioridad--normal  { --prio-color: #{$primary}; }
   &.prioridad--alta    { --prio-color: #d97706; }
-  &.prioridad--urgente { --prio-color: #00685f; }
+  &.prioridad--urgente { --prio-color: #ef4444; }
 }
 
 .prioridad-panel {
@@ -254,7 +254,7 @@ $nav-width:  280px;
   &.prioridad--baja    { --prio-color: #64748b; }
   &.prioridad--normal  { --prio-color: #{$primary}; }
   &.prioridad--alta    { --prio-color: #d97706; }
-  &.prioridad--urgente { --prio-color: #00685f; }
+  &.prioridad--urgente { --prio-color: #ef4444; }
 }
 
 .prioridad-backdrop {
