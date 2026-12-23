@@ -381,9 +381,9 @@
             <span class="cc__lbl">Seña:</span>
             <span class="cc__val">$ {{ formatearImporte(orden.sena) }}</span>
           </div>
-          <div class="cc__row">
-            <span class="cc__lbl">Saldo a abonar:</span>
-            <span class="cc__val">$ {{ formatearImporte(saldoPagarDirecto) }}</span>
+          <div class="cc__row cc__row--full">
+            <span class="cc__lbl">Saldo a abonar en caso de aceptar dicha reparación (se resta el valor del presupuesto):</span>
+            <span class="cc__val">$ {{ formatearImporte(saldoAbonarConDescuento) }}</span>
           </div>
         </div>
 

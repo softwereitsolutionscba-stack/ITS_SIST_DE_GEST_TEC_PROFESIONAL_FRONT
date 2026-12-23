@@ -232,6 +232,11 @@ export class PrintOrderComponent implements OnInit {
     return calcularSaldo(this.totalFinal, this.orden?.sena);
   }
 
+  /** Saldo a abonar si se acepta la reparación: ya incluye el descuento del presupuesto. */
+  get saldoAbonarConDescuento(): number {
+    return this.saldoPagarDirecto;
+  }
+
   formatearImporte(valor: number | string | null | undefined): string {
     return formatearImportes(valor);
   }
