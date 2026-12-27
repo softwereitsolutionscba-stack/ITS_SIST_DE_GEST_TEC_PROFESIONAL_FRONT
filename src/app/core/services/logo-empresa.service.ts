@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../datos/almacen';
+
 export type TipoLogoEmpresa = 'image/png' | 'image/jpeg';
 
 export interface LogoEmpresa {
@@ -9,19 +11,19 @@ export interface LogoEmpresa {
   actualizadoEn: string;
 }
 
-/** Logo de la empresa contratante, persistido en este navegador. */
+/** Logo de la empresa contratante. */
 @Injectable({ providedIn: 'root' })
 export class LogoEmpresaService {
-  private readonly storageKey = 'st_logo_empresa';
   private readonly maxBytes = 2 * 1024 * 1024;
   private readonly tipos: TipoLogoEmpresa[] = ['image/png', 'image/jpeg'];
   private readonly patronDataUrl = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=\s]+$/;
 
+  constructor(private readonly almacen: Almacen) {}
+
   get(): LogoEmpresa | null {
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      if (!raw) return null;
-      const logo = JSON.parse(raw) as Partial<LogoEmpresa>;
+      const logo = this.almacen.configuracion<Partial<LogoEmpresa>>('logo-empresa');
+      if (!logo) return null;
       const dataUrl = String(logo?.dataUrl ?? '');
       const tipo = this.tipoDe(dataUrl);
       if (!tipo || !this.patronDataUrl.test(dataUrl)) return null;
@@ -64,7 +66,7 @@ export class LogoEmpresaService {
     };
   }
 
-  guardar(logo: LogoEmpresa): LogoEmpresa {
+  async guardar(logo: LogoEmpresa): Promise<LogoEmpresa> {
     const dataUrl = String(logo?.dataUrl ?? '');
     const tipo = this.tipoDe(dataUrl);
     if (!tipo || !this.patronDataUrl.test(dataUrl)) {
@@ -78,16 +80,12 @@ export class LogoEmpresaService {
       actualizadoEn: String(logo?.actualizadoEn || new Date().toISOString()),
     };
 
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(normalizado));
-    } catch {
-      throw new Error('No hay espacio para guardar el logo. Probá con una imagen más chica.');
-    }
+    await this.almacen.guardarConfiguracion('logo-empresa', normalizado);
     return normalizado;
   }
 
-  quitar(): void {
-    localStorage.removeItem(this.storageKey);
+  quitar(): Promise<void> {
+    return this.almacen.quitarConfiguracion('logo-empresa');
   }
 
   private tipoDe(dataUrl: string): TipoLogoEmpresa | null {

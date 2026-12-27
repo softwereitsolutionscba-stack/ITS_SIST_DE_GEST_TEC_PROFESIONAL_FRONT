@@ -951,7 +951,7 @@ export class PresupuestoFormComponent implements OnInit {
     this.sincronizarCostoConItems();
   }
 
-  agregarItem(): void {
+  async agregarItem(): Promise<void> {
     const valor = this.itemForm.getRawValue();
     const precio = normalizarImporte(this.itemPrecioTexto);
     const esEquipo = valor.tipo === 'Equipo';
@@ -1008,7 +1008,7 @@ export class PresupuestoFormComponent implements OnInit {
         };
 
     if (esEquipo && equipo && !this.tiposEquipo.some(t => t.toLocaleLowerCase('es') === equipo.toLocaleLowerCase('es'))) {
-      this.tiposEquipo = this.tiposEquipoService.agregar(equipo);
+      this.tiposEquipo = await this.tiposEquipoService.agregar(equipo);
     }
 
     this.items.push(this.nuevoItemGroup(item));
@@ -1179,13 +1179,13 @@ export class PresupuestoFormComponent implements OnInit {
     (event.target as HTMLInputElement).value = texto;
   }
 
-  private compartirPorWhatsApp(presupuesto: Presupuesto): void {
+  private async compartirPorWhatsApp(presupuesto: Presupuesto): Promise<void> {
     const nombre = unirNombreApellido(presupuesto.nombre, presupuesto.apellido ?? '') || 'cliente';
     const base = `${window.location.protocol}//${window.location.host}`;
     const link = `${base}/presupuestos/${presupuesto.id}/imprimir`;
     const mensaje = `Hola ${nombre}, te compartimos el presupuesto #${presupuesto.nro} por ${presupuesto.dias} días. ` +
       `Podés verlo en: ${link}`;
-    this.service.registrarEvento(presupuesto.id, 'Enviado por WhatsApp');
+    await this.service.registrarEvento(presupuesto.id, 'Enviado por WhatsApp');
     window.open(linkWhatsApp(presupuesto.telefono, mensaje), '_blank');
   }
 
@@ -1199,7 +1199,7 @@ export class PresupuestoFormComponent implements OnInit {
       .join('; ');
   }
 
-  guardar(imprimir: boolean = false, compartir: boolean = false): void {
+  async guardar(imprimir: boolean = false, compartir: boolean = false): Promise<void> {
     this.mensaje = '';
     this.mensajeError = false;
 
@@ -1254,7 +1254,7 @@ export class PresupuestoFormComponent implements OnInit {
         this.f['telefono'].markAsTouched();
         return;
       }
-      const cliente = this.clientesService.create({
+      const cliente = await this.clientesService.create({
         nombre: unirNombreApellido(String(fv.nombre).trim(), String(fv.apellido ?? '').trim()),
         email: String(fv.email ?? '').trim(),
         telefono,
@@ -1262,6 +1262,9 @@ export class PresupuestoFormComponent implements OnInit {
         activo: true
       });
       clienteId = cliente.id;
+      // Si después falla el presupuesto, al reintentar no se vuelve a crear el cliente.
+      this.form.patchValue({ clienteId }, { emitEvent: false });
+      this.crearClienteNuevo = false;
       this.clientes = this.clientesService.getAll().filter(c => c.activo !== false);
     }
 
@@ -1296,17 +1299,17 @@ export class PresupuestoFormComponent implements OnInit {
 
     const esEdicion = !!this.id;
     const guardado = esEdicion
-      ? this.service.update(this.id!, datos)
-      : this.service.save(datos);
+      ? await this.service.update(this.id!, datos)
+      : await this.service.save(datos);
     if (esEdicion) {
-      this.service.registrarEvento(guardado.id, 'Presupuesto actualizado');
+      await this.service.registrarEvento(guardado.id, 'Presupuesto actualizado');
     }
     if (guardado.estado === 'Aceptado') {
-      this.presupuestoOrdenService.convertir(guardado);
+      await this.presupuestoOrdenService.convertir(guardado);
     }
 
     if (compartir) {
-      this.compartirPorWhatsApp(guardado);
+      await this.compartirPorWhatsApp(guardado);
     }
     if (imprimir || compartir) {
       this.router.navigate(

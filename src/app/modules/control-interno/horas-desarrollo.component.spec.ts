@@ -35,7 +35,7 @@ describe('HorasDesarrolloComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Valor estimativo');
   });
 
-  it('guarda una carga manual y la muestra en el historial', () => {
+  it('guarda una carga manual y la muestra en el historial', async () => {
     component.formulario.proyecto = 'Proyecto de prueba';
     component.formulario.modulo = 'Módulo de prueba';
     component.formulario.descripcion = 'Desarrollo del módulo';
@@ -44,7 +44,7 @@ describe('HorasDesarrolloComponent', () => {
     component.formulario.horas = 2;
     component.formulario.minutos = 30;
     component.calcularDesdeHorarios();
-    component.guardar();
+    await component.guardar();
     fixture.detectChanges();
 
     expect(component.mensajeError).toBeFalse();
@@ -53,38 +53,38 @@ describe('HorasDesarrolloComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Proyecto de prueba');
   });
 
-  it('inicia, pausa y finaliza una tarea con el cronómetro', () => {
+  it('inicia, pausa y finaliza una tarea con el cronómetro', async () => {
     component.formulario.proyecto = 'Tarea cronometrada';
     component.formulario.modulo = 'Pruebas generales del sistema';
     component.formulario.descripcion = 'Pruebas finales';
-    component.iniciarTarea('pruebas');
+    await component.iniciarTarea('pruebas');
     fixture.detectChanges();
 
     expect(component.cronometroActivo?.estado).toBe('En curso');
-    expect(servicio.getCronometroActivoId()).toBeTruthy();
+    expect(servicio.getCronometroActivo()).toBeTruthy();
 
-    component.pausar();
+    await component.pausar();
     expect(component.cronometroActivo?.cronometroPausado).toBeTrue();
-    component.reanudar();
+    await component.reanudar();
     expect(component.cronometroActivo?.cronometroPausado).toBeFalse();
 
-    component.finalizar();
+    await component.finalizar();
     expect(component.cronometroActivo).toBeUndefined();
     expect(component.modoEdicion).toBeTrue();
     expect(component.formulario.estado).toBe('Finalizado');
   });
 
-  it('activa la licencia final y guarda el valor de referencia', () => {
+  it('activa la licencia final y guarda el valor de referencia', async () => {
     component.seccion = 'licencia';
     fixture.detectChanges();
 
     component.usuarioActivacion = 'cliente-demo';
     component.contrasenaActivacion = 'DemoFinal2026!';
-    component.activarLicencia();
+    await component.activarLicencia();
     expect(component.licencia.modalidad).toBe('final');
 
     component.valorHora = 45000;
-    component.guardarConfiguracion();
+    await component.guardarConfiguracion();
     fixture.detectChanges();
     expect(component.estimado).toBe(0);
     expect(servicio.getConfiguracion()).toEqual({ valorHora: 45000, moneda: 'ARS' });

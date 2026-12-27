@@ -31,8 +31,8 @@ describe('ConfiguracionPresupuestoService', () => {
     });
   });
 
-  it('guarda, ordena y quita duplicados', () => {
-    const config = service.guardar([30, 7, 15, 30, 0], 15, 4999.5, false);
+  it('guarda, ordena y quita duplicados', async () => {
+    const config = await service.guardar([30, 7, 15, 30, 0], 15, 4999.5, false);
 
     expect(config).toEqual({
       dias: [7, 15, 30],
@@ -52,8 +52,8 @@ describe('ConfiguracionPresupuestoService', () => {
     expect(service.get()).toEqual(config);
   });
 
-  it('usa el primer día disponible y fuerza sin costo si no hay valor', () => {
-    const config = service.guardar([10, 20], 99, null, false);
+  it('usa el primer día disponible y fuerza sin costo si no hay valor', async () => {
+    const config = await service.guardar([10, 20], 99, null, false);
 
     expect(config).toEqual({
       dias: [10, 20],
@@ -64,6 +64,7 @@ describe('ConfiguracionPresupuestoService', () => {
       costoMinimoPresupuesto: 0,
       costoMinimoPorEquipoPresupuesto: {},
       valorPresupuestoPorEquipo: {},
+      costoPresupuestoGeneral: 0,
       recargoUrgenciaTipo: 'porcentaje',
       recargoUrgenciaValor: 0,
       sinCostoPresupuesto: true,
@@ -71,16 +72,16 @@ describe('ConfiguracionPresupuestoService', () => {
     });
   });
 
-  it('conserva el valor configurado aunque la modalidad sea sin costo', () => {
-    const config = service.guardar([30], 30, 1234, true);
+  it('conserva el valor configurado aunque la modalidad sea sin costo', async () => {
+    const config = await service.guardar([30], 30, 1234, true);
 
     expect(config.costoPresupuesto).toBe(1234);
     expect(config.sinCostoPresupuesto).toBeTrue();
     expect(service.get().costoPresupuesto).toBe(1234);
   });
 
-  it('interpreta coma decimal en el costo configurado', () => {
-    const config = service.guardar([30], 30, 0, false);
+  it('interpreta coma decimal en el costo configurado', async () => {
+    const config = await service.guardar([30], 30, 0, false);
     localStorage.setItem(storageKey, JSON.stringify({
       ...config,
       sinCostoPresupuesto: false,
@@ -98,8 +99,8 @@ describe('ConfiguracionPresupuestoService', () => {
     expect(service.get().sinCostoPresupuesto).toBeTrue();
   });
 
-  it('guarda y recupera el recargo por urgencia independiente', () => {
-    const config = service.guardar(
+  it('guarda y recupera el recargo por urgencia independiente', async () => {
+    const config = await service.guardar(
       [30], 30, null, true, false,
       0, {}, 0, {}, {},
       'importeFijo', 2500.5
@@ -111,8 +112,8 @@ describe('ConfiguracionPresupuestoService', () => {
     expect(service.get().recargoUrgenciaValor).toBe(2501);
   });
 
-  it('guarda y recupera la opción de cobrar presupuesto en carga directa', () => {
-    const config = service.guardar([30], 30, null, false, true);
+  it('guarda y recupera la opción de cobrar presupuesto en carga directa', async () => {
+    const config = await service.guardar([30], 30, null, false, true);
 
     expect(config.opcionCobrarCargaDirecta).toBeTrue();
     expect(service.get().opcionCobrarCargaDirecta).toBeTrue();

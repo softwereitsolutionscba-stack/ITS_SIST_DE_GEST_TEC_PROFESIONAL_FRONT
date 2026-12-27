@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
+import { skip } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { FechaEntregaPickerComponent } from '../../core/components/fecha-entrega-picker/fecha-entrega-picker.component';
 import { NombreEmpresaService } from '../../core/services/nombre-empresa.service';
@@ -22,6 +24,8 @@ import {
   ConfiguracionAvisosReportes,
   DestinatarioComunicacion,
   EstadoComunicacion,
+  ESTADOS_AVISO,
+  ESTADOS_REPORTE,
   estadosPara,
   NotificacionComunicacion,
   PrioridadComunicacion,
@@ -74,6 +78,7 @@ export class AvisosReportesComponent implements OnInit {
   // y un getter que devuelve un array nuevo en cada Ciclo provoca NG0103.
   prioridades: PrioridadComunicacion[] = ['Baja', 'Normal', 'Alta', 'Crítica'];
   prioridadDropdownOpen = false;
+  readonly estadosFiltro = [...new Set<EstadoComunicacion>([...ESTADOS_REPORTE, ...ESTADOS_AVISO])];
 
   /** Origen y destino fijos de toda comunicación: soporte del desarrollador. */
   readonly areaSoporte = 'Área de soporte: IT Solutions - Softwere';
@@ -106,6 +111,9 @@ export class AvisosReportesComponent implements OnInit {
   config: ConfiguracionAvisosReportes;
   tiposActualizacion = TIPOS_ACTUALIZACION;
 
+  private ultimoGuardado: Comunicacion | null = null;
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private service: AvisosReportesService,
     private auth: AuthService,
@@ -119,16 +127,22 @@ export class AvisosReportesComponent implements OnInit {
     this.actualizacionForm = this.actualizacionVacia();
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.recargarCatalogos();
-    const comunicacionId = this.route.snapshot.queryParamMap.get('comunicacion');
+    // Con el módulo ya abierto, la campana solo cambia los parámetros de la dirección.
+    this.route.queryParamMap.pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe(p => this.abrirSegunRuta(p));
+    await this.abrirSegunRuta(this.route.snapshot.queryParamMap);
+  }
+
+  private async abrirSegunRuta(parametros: ParamMap): Promise<void> {
+    const comunicacionId = parametros.get('comunicacion');
     if (comunicacionId) {
-      this.abrir(this.service.obtenerPorId(comunicacionId));
+      await this.abrir(this.service.obtenerPorId(comunicacionId));
       this.cambiarTab('recibidos');
     }
-    const actualizacionId = this.route.snapshot.queryParamMap.get('actualizacion');
+    const actualizacionId = parametros.get('actualizacion');
     if (actualizacionId) this.cambiarTab('actualizaciones');
-    const seccion = this.route.snapshot.queryParamMap.get('seccion');
+    const seccion = parametros.get('seccion');
     if (seccion === 'horas' && this.esAdmin) this.cambiarTab('horas');
   }
 
@@ -176,6 +190,35 @@ export class AvisosReportesComponent implements OnInit {
 
   cambiarTab(tab: TabModule): void {
     this.tab = tab;
+    this.actualizarListas();
+  }
+
+  /** Cambio de pestaña desde el menú: cierra el seguimiento y el mensaje anterior. */
+  irA(tab: TabModule): void {
+    this.seleccionada = null;
+    this.mensaje = '';
+    this.cambiarTab(tab);
+  }
+
+  get muestraSeguimiento(): boolean {
+    return ['recibidos', 'enviados', 'historial', 'panel'].includes(this.tab);
+  }
+
+  async verSeguimiento(com: Comunicacion | undefined): Promise<void> {
+    this.mensaje = '';
+    await this.abrir(com);
+    // El seguimiento se abre arriba de la lista: se vuelve al comienzo del área que se desplaza.
+    document.querySelector('.app-main')?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
+  }
+
+  async abrirDesdeNotificacion(notificacion: NotificacionComunicacion): Promise<void> {
+    this.cambiarTab('historial');
+    await this.verSeguimiento(this.service.obtenerPorId(notificacion.comunicacionId));
+  }
+
+  filtrar(campo: string, valor: string): void {
+    this.filtros[campo] = valor;
     this.actualizarListas();
   }
 
@@ -309,7 +352,7 @@ export class AvisosReportesComponent implements OnInit {
     this.form.adjuntos.splice(index, 1);
   }
 
-  guardar(fechaRegistro?: string): void {
+  async guardar(fechaRegistro?: string): Promise<void> {
     if (!this.form.titulo.trim() || !this.form.descripcion.trim()) {
       this.mostrarMensaje('Completá el título y el detalle del aviso/reporte antes de guardar y enviar.', true);
       return;
@@ -341,9 +384,10 @@ export class AvisosReportesComponent implements OnInit {
     };
 
     const guardado = this.tipoNuevo === 'Reporte'
-      ? this.service.crearReporte(request)
-      : this.service.crearAviso(request);
+      ? await this.service.crearReporte(request)
+      : await this.service.crearAviso(request);
 
+    this.ultimoGuardado = guardado;
     this.mostrarMensaje(`${this.tipoNuevo} ${guardado.numero} guardado correctamente en ${this.areaSoporte} el ${this.formatearFechaHoraRegistro(guardado.createdAt)}. La notificación queda pendiente hasta que se consulte.`);
     this.form = this.formVacia();
     this.recargarCatalogos();
@@ -354,7 +398,8 @@ export class AvisosReportesComponent implements OnInit {
    * soporte del desarrollador. El envío siempre lo confirma la persona en
    * WhatsApp; desde el sistema no se dispara ningún envío automático.
    */
-  enviarPorWhatsApp(): void {
+  async enviarPorWhatsApp(): Promise<void> {
+    this.ultimoGuardado = null;
     const tipo = this.tipoNuevo;
     const fechaRegistro = new Date().toISOString();
     this.form.fechaLimite = fechaRegistro;
@@ -363,11 +408,10 @@ export class AvisosReportesComponent implements OnInit {
       adjuntos: [...(this.form.adjuntos ?? [])],
     };
 
-    this.guardar(fechaRegistro);
+    await this.guardar(fechaRegistro);
     if (this.mensajeError) return;
 
-    const guardados = tipo === 'Reporte' ? this.service.getReportes() : this.service.getAvisos();
-    const creado = guardados[guardados.length - 1];
+    const creado = this.ultimoGuardado;
     if (!creado) return;
 
     const empresa = this.empresaService.get() || 'No especificada';
@@ -435,21 +479,21 @@ export class AvisosReportesComponent implements OnInit {
 
   // ── Bandejas ────────────────────────────────────────────────────────────
 
-  marcarNotificacionLeida(notificacion: NotificacionComunicacion): void {
-    this.service.marcarNotificacionLeida(notificacion.id);
+  async marcarNotificacionLeida(notificacion: NotificacionComunicacion): Promise<void> {
+    await this.service.marcarNotificacionLeida(notificacion.id);
     this.actualizarListas();
   }
 
-  marcarNotificacionPendiente(notificacion: NotificacionComunicacion): void {
-    this.service.marcarNotificacionPendiente(notificacion.id);
+  async marcarNotificacionPendiente(notificacion: NotificacionComunicacion): Promise<void> {
+    await this.service.marcarNotificacionPendiente(notificacion.id);
     this.actualizarListas();
   }
 
-  abrir(com: Comunicacion | null | undefined): void {
+  async abrir(com: Comunicacion | null | undefined): Promise<void> {
     if (!com) return;
     const actual = this.service.obtenerPorId(com.id);
     if (!actual) return;
-    this.service.marcarLeido(actual.id, this.uid);
+    await this.service.marcarLeido(actual.id);
     this.seleccionar(this.service.obtenerPorId(actual.id) ?? null);
     this.respuesta = '';
     this.observacionInterna = '';
@@ -458,50 +502,50 @@ export class AvisosReportesComponent implements OnInit {
     this.reasignarResponsableId = this.responsables[0]?.id ?? '';
   }
 
-  marcarPendiente(com: Comunicacion): void {
-    this.service.marcarPendiente(com.id);
+  async marcarPendiente(com: Comunicacion): Promise<void> {
+    await this.service.marcarPendiente(com.id);
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje('Comunicación marcada como pendiente.');
   }
 
-  confirmar(com: Comunicacion): void {
-    this.service.confirmarRecepcion(com.id);
+  async confirmar(com: Comunicacion): Promise<void> {
+    await this.service.confirmarRecepcion(com.id);
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje('Recepción confirmada y registrada en el historial.');
   }
 
-  resolver(com: Comunicacion): void {
-    this.cambiarEstado(com, com.tipo === 'Reporte' ? 'Solucionado' : 'Resuelto');
+  async resolver(com: Comunicacion): Promise<void> {
+    await this.cambiarEstado(com, com.tipo === 'Reporte' ? 'Solucionado' : 'Resuelto');
   }
 
-  responder(com: Comunicacion): void {
-    this.service.responder(com.id, this.respuesta);
+  async responder(com: Comunicacion): Promise<void> {
+    await this.service.responder(com.id, this.respuesta);
     this.respuesta = '';
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje('Respuesta agregada al historial.');
   }
 
-  cambiarEstado(com: Comunicacion, estado: string): void {
-    this.service.cambiarEstado(com.id, estado as EstadoComunicacion);
+  async cambiarEstado(com: Comunicacion, estado: string): Promise<void> {
+    await this.service.cambiarEstado(com.id, estado as EstadoComunicacion);
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje(`Estado actualizado a ${estado}.`);
   }
 
-  aplicarSolucion(com: Comunicacion): void {
-    this.service.registrarSolucion(com.id, this.solucion);
+  async aplicarSolucion(com: Comunicacion): Promise<void> {
+    await this.service.registrarSolucion(com.id, this.solucion);
     this.solucion = '';
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje('Solución registrada. La comunicación quedó resuelta.');
   }
 
-  agregarObservacion(com: Comunicacion): void {
-    this.service.agregarObservacionInterna(com.id, this.observacionInterna);
+  async agregarObservacion(com: Comunicacion): Promise<void> {
+    await this.service.agregarObservacionInterna(com.id, this.observacionInterna);
     this.observacionInterna = '';
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje('Observación interna registrada. No es visible para usuarios comunes.');
   }
 
-  reasignar(com: Comunicacion): void {
+  async reasignar(com: Comunicacion): Promise<void> {
     const opcion = this.opcionesReasignacion.find(o => o.id === this.reasignarDestinoId);
     const responsable = this.responsables.find(r => r.id === this.reasignarResponsableId);
     if (!opcion) {
@@ -517,7 +561,7 @@ export class AvisosReportesComponent implements OnInit {
       nombre: opcion.nombre,
       areaId: tipo === 'area' ? opcion.id : undefined,
     };
-    this.service.reasignar(com.id, destino, responsable);
+    await this.service.reasignar(com.id, destino, responsable);
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje('Reasignación registrada y notificación generada para el nuevo destinatario.');
   }
@@ -568,13 +612,13 @@ export class AvisosReportesComponent implements OnInit {
 
   // ── Actualizaciones del sistema ─────────────────────────────────────────
 
-  guardarActualizacion(): void {
+  async guardarActualizacion(): Promise<void> {
     const f = this.actualizacionForm;
     if (!f.sistema.trim() || !f.descripcionProblema.trim() || !f.solucionImplementada.trim()) {
       this.mostrarMensaje('Completá sistema, problema y solución antes de guardar.', true);
       return;
     }
-    const creada = this.service.crearActualizacion(f);
+    const creada = await this.service.crearActualizacion(f);
     if (!creada) {
       this.mostrarMensaje('No tenés permisos para registrar actualizaciones.', true);
       return;
@@ -584,27 +628,27 @@ export class AvisosReportesComponent implements OnInit {
     this.actualizarListas();
   }
 
-  publicar(actualizacion: ActualizacionSistema): void {
-    this.service.publicarActualizacion(actualizacion.id);
+  async publicar(actualizacion: ActualizacionSistema): Promise<void> {
+    await this.service.publicarActualizacion(actualizacion.id);
     this.mostrarMensaje(`Actualización ${actualizacion.numero} publicada. Se generó una notificación interna para los usuarios afectados.`);
     this.actualizarListas();
   }
 
   /** Envía recordatorios automáticos para todas las comunicaciones pendientes del panel. */
-  enviarRecordatoriosAutomaticos(): void {
-    const enviados = this.service.enviarRecordatoriosAutomaticos();
+  async enviarRecordatoriosAutomaticos(): Promise<void> {
+    const enviados = await this.service.enviarRecordatoriosAutomaticos();
     this.mostrarMensaje(`Se registraron ${enviados} recordatorio(s) automático(s) para comunicaciones pendientes.`);
     this.actualizarListas();
   }
 
   /** Registra la solución de una comunicación en un horario específico. */
-  resolverEnHorario(com: Comunicacion): void {
+  async resolverEnHorario(com: Comunicacion): Promise<void> {
     if (!this.solucion.trim()) {
       this.mostrarMensaje('Ingresá la solución antes de resolver en horario.', true);
       return;
     }
     const fechaHora = this.form.fechaLimite || new Date().toISOString();
-    this.service.resolverEnHorario(com.id, this.solucion, fechaHora);
+    await this.service.resolverEnHorario(com.id, this.solucion, fechaHora);
     this.solucion = '';
     this.seleccionar(this.service.obtenerPorId(com.id) ?? null);
     this.mostrarMensaje(`Solución registrada en horario para ${com.numero}.`);
@@ -612,19 +656,19 @@ export class AvisosReportesComponent implements OnInit {
 
   // ── Áreas, responsables y configuración ─────────────────────────────────
 
-  guardarArea(): void {
+  async guardarArea(): Promise<void> {
     if (!this.nuevaArea.trim()) {
       this.mostrarMensaje('Ingresá el nombre del área.', true);
       return;
     }
-    const area = this.service.guardarArea({ nombre: this.nuevaArea });
+    const area = await this.service.guardarArea({ nombre: this.nuevaArea });
     if (!area) {
       this.mostrarMensaje('No tenés permisos para configurar áreas.', true);
       return;
     }
     if (this.areaResponsableId) {
       const responsable = this.responsables.find(r => r.id === this.areaResponsableId);
-      if (responsable) this.service.asignarResponsable(area.id, responsable.id, responsable.nombre);
+      if (responsable) await this.service.asignarResponsable(area.id, responsable.id, responsable.nombre);
     }
     this.nuevaArea = '';
     this.areaResponsableId = '';
@@ -632,7 +676,7 @@ export class AvisosReportesComponent implements OnInit {
     this.mostrarMensaje(`Área ${area.nombre} guardada.`);
   }
 
-  asignarResponsable(area: AreaTrabajo): void {
+  async asignarResponsable(area: AreaTrabajo): Promise<void> {
     const selector = document.getElementById(`resp-${area.id}`) as HTMLSelectElement | null;
     const responsableId = selector?.value || area.responsableId;
     const responsable = this.responsables.find(r => r.id === responsableId);
@@ -640,25 +684,25 @@ export class AvisosReportesComponent implements OnInit {
       this.mostrarMensaje('Seleccioná un responsable válido.', true);
       return;
     }
-    this.service.asignarResponsable(area.id, responsable.id, responsable.nombre);
+    await this.service.asignarResponsable(area.id, responsable.id, responsable.nombre);
     this.recargarCatalogos();
     this.mostrarMensaje(`Responsable ${responsable.nombre} asignado a ${area.nombre}.`);
   }
 
-  crearResponsable(): void {
+  async crearResponsable(): Promise<void> {
     if (!this.responsableManual.trim()) {
       this.mostrarMensaje('Ingresá el nombre del responsable.', true);
       return;
     }
-    this.service.crearResponsable(this.responsableManual, this.responsableManualArea || undefined);
+    await this.service.crearResponsable(this.responsableManual, this.responsableManualArea || undefined);
     this.responsableManual = '';
     this.responsableManualArea = '';
     this.recargarCatalogos();
     this.mostrarMensaje('Responsable configurado.');
   }
 
-  guardarConfig(): void {
-    this.config = this.service.guardarConfig(this.config);
+  async guardarConfig(): Promise<void> {
+    this.config = await this.service.guardarConfig(this.config);
     this.mostrarMensaje('Configuración guardada. El envío automático de WhatsApp continúa deshabilitado.');
   }
 

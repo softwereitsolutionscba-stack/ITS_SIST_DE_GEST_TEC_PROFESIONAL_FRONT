@@ -2,10 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { WorkOrderService, WorkOrder } from '../../../../modules/work-order/work-order.service';
+import { WorkOrder } from '../../../../modules/work-order/work-order.service';
+import { ApiService, ErrorApi, mensajeDeError } from '../../../../core/datos/api.service';
 import { calcularSaldo, formatearImporte as formatearImportes } from '../../../../core/utils/importes.utils';
-import { linkWhatsApp } from '../../../../core/utils/whatsapp.utils';
+import { linkWhatsApp, TELEFONO_SOPORTE_DESARROLLADOR } from '../../../../core/utils/whatsapp.utils';
 import { APP_GESTION_TECNICA } from '../../../../core/version';
+
+/** Datos de la orden que el servidor muestra al público. */
+type OrdenSeguimiento = Omit<WorkOrder, 'id' | 'telefono' | 'apellido'>;
 
 interface EstadoInfo {
   label: string;
@@ -46,13 +50,14 @@ const ESTADO_INFO: Record<string, EstadoInfo> = {
 export class SeguimientoComponent implements OnInit {
   public readonly gestionTecnica = APP_GESTION_TECNICA;
 
-  private orden: WorkOrder | undefined;
-  ordenVisible: WorkOrder | undefined;
+  private id = 0;
+  consultando = false;
+  ordenVisible: OrdenSeguimiento | undefined;
   estadoInfo: EstadoInfo | undefined;
 
   notFound = false;
   validado = false;
-  errorValidacion = false;
+  errorValidacion = '';
   nroIngresado = '';
   porQr = false;
   modoManual = false;
@@ -60,7 +65,7 @@ export class SeguimientoComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private workOrderService: WorkOrderService
+    private api: ApiService
   ) {}
 
   formatearImporte(valor: number | string | null | undefined): string {
@@ -68,50 +73,46 @@ export class SeguimientoComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    this.orden = this.workOrderService.getById(id);
-    if (!this.orden) {
+    this.id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(this.id) || this.id <= 0) {
       this.notFound = true;
       return;
     }
     // El QR llega con el id, pero el cliente confirma el número antes de ver los datos.
     this.porQr = true;
     this.modoManual = true;
-    this.validado = false;
   }
 
-  validar(): void {
-    if (!this.orden) return;
-    const ingresado = Number(String(this.nroIngresado).trim());
-    if (ingresado === this.orden.nro) {
-      this.mostrarOrden(false);
-    } else {
-      this.errorValidacion = true;
+  async validar(): Promise<void> {
+    const nro = Number(String(this.nroIngresado).trim());
+    if (this.consultando || !Number.isInteger(nro) || nro <= 0) return;
+    this.consultando = true;
+    this.errorValidacion = '';
+    try {
+      this.mostrarOrden(await this.api.get<OrdenSeguimiento>(`/seguimiento/${this.id}?nro=${nro}`));
+    } catch (error) {
+      this.errorValidacion = error instanceof ErrorApi && error.estado === 404
+        ? 'Ese número no coincide. Revisá el comprobante y probá de nuevo.'
+        : mensajeDeError(error, 'No se pudo consultar la orden.');
+    } finally {
+      this.consultando = false;
     }
   }
 
   onNroChange(valor: string): void {
     this.nroIngresado = valor;
-    if (!this.orden) return;
-    const numero = Number(String(valor).trim());
-    const largo = String(valor).trim().length;
-    if (numero === this.orden.nro && largo >= String(this.orden.nro).length) {
-      this.validar();
-    }
+    this.errorValidacion = '';
   }
 
-  private mostrarOrden(desdeQr: boolean): void {
-    if (!this.orden) return;
-    this.validado = true;
-    this.errorValidacion = false;
-    this.ordenVisible = this.orden;
-    this.estadoInfo = ESTADO_INFO[this.orden.estado] ?? {
-      label: this.orden.estado,
+  private mostrarOrden(orden: OrdenSeguimiento): void {
+    this.ordenVisible = orden;
+    this.estadoInfo = ESTADO_INFO[orden.estado] ?? {
+      label: orden.estado,
       icon: 'fact_check',
       color: '#64748b',
       bg: '#f1f5f9'
     };
-    this.porQr = desdeQr || this.porQr;
+    this.validado = true;
     this.modoManual = false;
   }
 
@@ -119,13 +120,13 @@ export class SeguimientoComponent implements OnInit {
     this.notFound = false;
     this.modoManual = true;
     this.validado = false;
-    this.errorValidacion = false;
+    this.errorValidacion = '';
   }
 
   abrirWhatsApp(): void {
     if (!this.ordenVisible) return;
     const mensaje = `Hola, necesito consultar sobre mi orden #${this.ordenVisible.nro}.`;
-    window.open(linkWhatsApp(this.ordenVisible.telefono, mensaje), '_blank');
+    window.open(linkWhatsApp(TELEFONO_SOPORTE_DESARROLLADOR, mensaje), '_blank');
   }
 
   get pasoActual(): number {

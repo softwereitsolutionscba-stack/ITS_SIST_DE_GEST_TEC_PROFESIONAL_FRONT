@@ -7,7 +7,8 @@ export interface Usuario {
   nombreUsuario: string;
   nombre: string;
   email?: string;
-  password: string;
+  /** Solo al crear o cambiarla; el servidor nunca la devuelve. */
+  password?: string;
   rol: UserRole;
   /** Módulos habilitados para este usuario; si falta se usan los del rol. */
   permisos?: PermisoKey[];

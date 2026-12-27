@@ -5,6 +5,7 @@ import { PermisoKey, permisoDeUrl, permisosPorRol, urlInicial } from '../../modu
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly TOKEN_KEY   = 'soporte_token';
   private readonly SESSION_KEY = 'soporte_session';
   private readonly USER_KEY    = 'soporte_user';
   private readonly ROLE_KEY    = 'soporte_rol';
@@ -33,14 +34,27 @@ export class AuthService {
     }
   }
 
-  logout(): void {
-    [this.SESSION_KEY, this.USER_KEY, this.ROLE_KEY, this.UID_KEY, this.TEC_KEY, this.PERM_KEY]
+  /** Credencial emitida por el servidor; acompaña cada pedido a la API. */
+  setToken(token: string): void {
+    localStorage.setItem(this.TOKEN_KEY, token);
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  limpiarSesion(): void {
+    [this.TOKEN_KEY, this.SESSION_KEY, this.USER_KEY, this.ROLE_KEY, this.UID_KEY, this.TEC_KEY, this.PERM_KEY]
       .forEach(k => localStorage.removeItem(k));
+  }
+
+  logout(): void {
+    this.limpiarSesion();
     this.router.navigate(['/login']);
   }
 
   isLoggedIn(): boolean {
-    return !!localStorage.getItem(this.SESSION_KEY);
+    return !!this.getToken();
   }
 
   getCurrentUser(): string {

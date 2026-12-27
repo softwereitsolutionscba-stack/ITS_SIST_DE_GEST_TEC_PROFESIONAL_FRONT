@@ -40,13 +40,13 @@ describe('PresupuestoListComponent - buscador', () => {
     }).compileComponents();
 
     const service = TestBed.inject(PresupuestosService);
-    primero = service.save(base({
+    primero = await service.save(base({
       clienteId: 5,
       dni: '30111222',
       email: 'ana@example.com',
       ordenNro: 12
     }));
-    segundo = service.save(base({
+    segundo = await service.save(base({
       nombre: 'Lucas',
       apellido: 'Pérez',
       telefono: '3544444444',
@@ -112,9 +112,9 @@ describe('PresupuestoListComponent - buscador', () => {
     expect(component.filtrados.length).toBe(0);
   });
 
-  it('filtra solo los equipos a ensamblar cuando llega desde el inicio', () => {
+  it('filtra solo los equipos a ensamblar cuando llega desde el inicio', async () => {
     const service = TestBed.inject(PresupuestosService);
-    service.update(primero.id, { estado: 'Aceptado', estadoEnsamblaje: 'Pendiente' });
+    await service.update(primero.id, { estado: 'Aceptado', estadoEnsamblaje: 'Pendiente' });
     component.cargar();
 
     component.soloEnsamblaje = true;
@@ -122,49 +122,49 @@ describe('PresupuestoListComponent - buscador', () => {
     expect(component.filtrados.map(p => p.id)).toEqual([primero.id]);
   });
 
-  it('avanza el estado de ensamblaje del presupuesto desde el listado', () => {
+  it('avanza el estado de ensamblaje del presupuesto desde el listado', async () => {
     const service = TestBed.inject(PresupuestosService);
-    service.update(primero.id, { estado: 'Aceptado' });
+    await service.update(primero.id, { estado: 'Aceptado' });
     component.cargar();
     const presupuesto = component.presupuestos.find(p => p.id === primero.id)!;
 
     expect(component.accionEnsamblaje(presupuesto)).toBe('Mover a ensamblar');
     spyOn(window, 'confirm').and.returnValue(true);
-    component.moverAEnsamblar(presupuesto);
+    await component.moverAEnsamblar(presupuesto);
 
     expect(service.getById(primero.id)?.estadoEnsamblaje).toBe('Pendiente');
     const actualizado = component.presupuestos.find(p => p.id === primero.id)!;
     expect(component.accionEnsamblaje(actualizado)).toBe('Iniciar ensamblaje');
   });
 
-  it('mueve un presupuesto a confirmar desde el desplegable del listado', () => {
+  it('mueve un presupuesto a confirmar desde el desplegable del listado', async () => {
     const service = TestBed.inject(PresupuestosService);
     spyOn(window, 'confirm').and.returnValue(true);
     const presupuesto = component.presupuestos.find(p => p.id === primero.id)!;
 
     expect(component.opcionesMovimiento(presupuesto).map(op => op.valor)).toContain('confirmar');
-    component.moverA(presupuesto, 'confirmar');
+    await component.moverA(presupuesto, 'confirmar');
 
     expect(service.getById(primero.id)?.estado).toBe('Presupuesto a confirmar');
     expect(component.mensaje).toContain('Presupuesto a confirmar');
   });
 
-  it('mueve una venta de equipo a ensamblar desde el listado', () => {
+  it('mueve una venta de equipo a ensamblar desde el listado', async () => {
     const service = TestBed.inject(PresupuestosService);
-    service.update(segundo.id, { tipo: 'Venta de equipo nuevo', estado: 'Aceptado' });
+    await service.update(segundo.id, { tipo: 'Venta de equipo nuevo', estado: 'Aceptado' });
     component.cargar();
     spyOn(window, 'confirm').and.returnValue(true);
     const presupuesto = component.presupuestos.find(p => p.id === segundo.id)!;
 
     expect(component.esVentaEquipo(presupuesto)).toBeTrue();
     expect(component.opcionesMovimiento(presupuesto).map(op => op.valor)).toContain('ensamblar');
-    component.moverA(presupuesto, 'ensamblar');
+    await component.moverA(presupuesto, 'ensamblar');
 
     expect(service.getById(segundo.id)?.estado).toBe('Aceptado');
     expect(service.getById(segundo.id)?.estadoEnsamblaje).toBe('Pendiente');
   });
 
-  it('mueve una reparación aceptada a equipos a reparar creando su orden', () => {
+  it('mueve una reparación aceptada a equipos a reparar creando su orden', async () => {
     const service = TestBed.inject(PresupuestosService);
     const ordenes = TestBed.inject(WorkOrderService);
     spyOn(window, 'confirm').and.returnValue(true);
@@ -173,7 +173,7 @@ describe('PresupuestoListComponent - buscador', () => {
 
     expect(component.esReparacion(presupuesto)).toBeTrue();
     expect(component.opcionesMovimiento(presupuesto).map(op => op.valor)).toContain('reparar');
-    component.moverA(presupuesto, 'reparar');
+    await component.moverA(presupuesto, 'reparar');
 
     expect(service.getById(primero.id)?.estado).toBe('Aceptado');
     expect(service.getById(primero.id)?.ordenReparacionNro).toBeTruthy();

@@ -150,9 +150,9 @@ export class WorkOrderListComponent implements OnInit {
     this.editandoFechaId = null;
   }
 
-  guardarFecha(orden: WorkOrder): void {
+  async guardarFecha(orden: WorkOrder): Promise<void> {
     try {
-      this.service.update(orden.id, { fechaEntrega: this.fechaEditTemp || undefined });
+      await this.service.update(orden.id, { fechaEntrega: this.fechaEditTemp || undefined });
       this.editandoFechaId = null;
       this.loadOrdenes();
       this.showToast('success', `Fecha de entrega actualizada (#${orden.nro}).`);
@@ -208,14 +208,14 @@ export class WorkOrderListComponent implements OnInit {
     return this.clienteDeOrden(orden)?.activo === false;
   }
 
-  toggleBloqueoCliente(orden: WorkOrder): void {
+  async toggleBloqueoCliente(orden: WorkOrder): Promise<void> {
     const cliente = this.clienteDeOrden(orden);
     if (!cliente) {
       this.showToast('error', 'Esta orden no tiene un cliente registrado.');
       return;
     }
     try {
-      this.clientesService.update(cliente.id, { activo: !cliente.activo });
+      await this.clientesService.update(cliente.id, { activo: !cliente.activo });
       cliente.activo = !cliente.activo;
       this.clientes = this.clientesService.getAll();
       this.showToast('success', cliente.activo ? 'Cliente activado.' : 'Cliente bloqueado.');
@@ -225,10 +225,10 @@ export class WorkOrderListComponent implements OnInit {
     }
   }
 
-  confirmarEliminar(orden: WorkOrder): void {
+  async confirmarEliminar(orden: WorkOrder): Promise<void> {
     if (!confirm(`¿Eliminar la orden #${orden.nro} de "${orden.nombre}"?`)) return;
     try {
-      this.service.delete(orden.id);
+      await this.service.delete(orden.id);
       this.loadOrdenes();
       this.showToast('success', `Orden #${orden.nro} eliminada.`);
     } catch {

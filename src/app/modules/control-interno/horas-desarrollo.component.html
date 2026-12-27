@@ -40,7 +40,7 @@
           <div>
             <label for="hd-fecha">Fecha</label>
             <input id="hd-fecha" type="date" [(ngModel)]="formulario.fecha" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
-            <app-fecha-entrega-picker [value]="formulario.fecha" (valueChange)="formulario.fecha = $event"></app-fecha-entrega-picker>
+            <app-fecha-entrega-picker [permitirPasados]="true" [value]="formulario.fecha" (valueChange)="formulario.fecha = $event"></app-fecha-entrega-picker>
           </div>
           <div>
             <label for="hd-inicio">Hora de inicio</label>
@@ -226,12 +226,12 @@
           <div>
             <label for="f-desde">Desde</label>
             <input id="f-desde" type="date" [(ngModel)]="filtros.desde" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
-            <app-fecha-entrega-picker [value]="filtros.desde" (valueChange)="filtros.desde = $event"></app-fecha-entrega-picker>
+            <app-fecha-entrega-picker [permitirPasados]="true" [value]="filtros.desde" (valueChange)="filtros.desde = $event"></app-fecha-entrega-picker>
           </div>
           <div>
             <label for="f-hasta">Hasta</label>
             <input id="f-hasta" type="date" [(ngModel)]="filtros.hasta" class="fecha-native-hidden" tabindex="-1" aria-hidden="true" />
-            <app-fecha-entrega-picker [value]="filtros.hasta" (valueChange)="filtros.hasta = $event"></app-fecha-entrega-picker>
+            <app-fecha-entrega-picker [permitirPasados]="true" [value]="filtros.hasta" (valueChange)="filtros.hasta = $event"></app-fecha-entrega-picker>
           </div>
           <div>
             <label for="f-modulo">Módulo</label>

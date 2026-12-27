@@ -5,6 +5,7 @@ import { TecnicosService, TecnicoRequest } from '../tecnicos.service';
 import { WorkOrder, WorkOrderService } from '../../work-order/work-order.service';
 import { dividirNombreCompleto, unirNombreApellido } from '../../../core/utils/nombres.utils';
 import { linkWhatsApp } from '../../../core/utils/whatsapp.utils';
+import { mensajeDeError } from '../../../core/datos/api.service';
 type Filtro = 'todos' | 'activos' | 'inactivos';
 
 const ESTADOS_TERMINALES: WorkOrder['estado'][] = ['Entregada', 'Sin Reparación', 'Cancelada', 'Abandonado'];
@@ -137,11 +138,11 @@ export class TecnicosListComponent implements OnInit {
     return valor || null;
   }
 
-  crearEspecialidad(): void {
+  async crearEspecialidad(): Promise<void> {
     const valor = this.nuevaEspecialidad;
     if (!valor) return;
 
-    this.service.addEspecialidad(valor);
+    await this.service.addEspecialidad(valor);
     this.loadEspecialidades();
 
     const seleccionadas: string[] = [...(this.f['especialidades'].value || [])]
@@ -179,7 +180,7 @@ export class TecnicosListComponent implements OnInit {
     window.open(linkWhatsApp(tecnico.telefono, mensaje), '_blank', 'noopener');
   }
 
-  saveTecnico(): void {
+  async saveTecnico(): Promise<void> {
     if (this.tecnicoForm.invalid) {
       this.tecnicoForm.markAllAsTouched();
       return;
@@ -195,7 +196,7 @@ export class TecnicosListComponent implements OnInit {
     if (esps.includes('Otro') && fv.especialidadOtra?.trim()) {
       const nueva = fv.especialidadOtra.trim();
       esps = esps.map(e => e === 'Otro' ? nueva : e);
-      this.service.addEspecialidad(nueva);
+      await this.service.addEspecialidad(nueva);
       this.loadEspecialidades();
     }
     const request: TecnicoRequest = {
@@ -210,13 +211,13 @@ export class TecnicosListComponent implements OnInit {
     };
     const isNew = !this.editingId;
     try {
-      isNew ? this.service.create(request) : this.service.update(this.editingId!, request);
+      isNew ? await this.service.create(request) : await this.service.update(this.editingId!, request);
       this.loadTecnicos();
       this.dialogVisible = false;
       this.espDropdownOpen = false;
       this.showToast('success', isNew ? 'Técnico creado.' : 'Técnico actualizado.');
-    } catch {
-      this.showToast('error', 'No se pudo guardar el técnico.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo guardar el técnico.'));
     }
   }
 
@@ -230,28 +231,28 @@ export class TecnicosListComponent implements OnInit {
     this.tecnicoDetalle = null;
   }
 
-  toggleBloqueo(tecnico: Tecnico): void {
+  async toggleBloqueo(tecnico: Tecnico): Promise<void> {
     try {
       const { id, ...request } = tecnico;
       request.activo = !tecnico.activo;
-      this.service.update(id, request);
+      await this.service.update(id, request);
       tecnico.activo = request.activo;
       this.loadTecnicos();
       this.showToast('success', tecnico.activo ? 'Técnico activado.' : 'Técnico bloqueado.');
       this.cdr.detectChanges();
-    } catch {
-      this.showToast('error', 'No se pudo cambiar el estado del técnico.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo cambiar el estado del técnico.'));
     }
   }
 
-  confirmDelete(tecnico: Tecnico): void {
+  async confirmDelete(tecnico: Tecnico): Promise<void> {
     if (!confirm(`¿Eliminar al técnico "${tecnico.nombre}"?`)) return;
     try {
-      this.service.delete(tecnico.id);
+      await this.service.delete(tecnico.id);
       this.loadTecnicos();
       this.showToast('success', 'Técnico eliminado.');
-    } catch {
-      this.showToast('error', 'No se pudo eliminar el técnico.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo eliminar el técnico.'));
     }
   }
 

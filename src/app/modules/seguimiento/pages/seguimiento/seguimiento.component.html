@@ -39,7 +39,7 @@
       <span class="material-symbols-outlined sg-validate__icon">pin</span>
       <h2 class="sg-validate__title">Confirmá tu número de orden</h2>
       <p class="sg-validate__desc">
-        Lo encontrás en tu comprobante donde dice <strong>ORDEN N:</strong>. Cuando lo escribas, mostramos el estado automáticamente.
+        Lo encontrás en tu comprobante donde dice <strong>ORDEN N:</strong>.
       </p>
 
       <div class="sg-validate__field">
@@ -52,18 +52,18 @@
           placeholder="Ej: 22"
           [ngModel]="nroIngresado"
           (ngModelChange)="onNroChange($event)"
-          [class.is-error]="errorValidacion"
+          [class.is-error]="!!errorValidacion"
           (keydown.enter)="validar()"
         />
       </div>
 
       <div class="sg-validate__error" *ngIf="errorValidacion">
         <span class="material-symbols-outlined">error</span>
-        Ese número no coincide. Revisá el comprobante y probá de nuevo.
+        {{ errorValidacion }}
       </div>
 
-      <button class="sg-validate__btn" (click)="validar()" [disabled]="!nroIngresado">
-        Ver estado
+      <button class="sg-validate__btn" (click)="validar()" [disabled]="!nroIngresado || consultando">
+        {{ consultando ? 'Consultando…' : 'Ver estado' }}
       </button>
     </div>
 
@@ -184,7 +184,7 @@
 
       <button type="button" class="sg-contacto" (click)="abrirWhatsApp()">
         <span class="material-symbols-outlined">chat</span>
-        Compartir vía WhatsApp
+        Consultar por WhatsApp
       </button>
 
       <button type="button" class="sg-cambiar" *ngIf="porQr" (click)="abrirManual()">

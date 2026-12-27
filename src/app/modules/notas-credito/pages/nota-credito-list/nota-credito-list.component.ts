@@ -82,9 +82,9 @@ export class NotaCreditoListComponent implements OnInit {
     window.open(linkWhatsApp(n.telefono, mensaje), '_blank');
   }
 
-  eliminar(n: NotaCredito): void {
+  async eliminar(n: NotaCredito): Promise<void> {
     if (!confirm(`¿Eliminar la nota de crédito #${n.nro} de ${n.nombre}?`)) return;
-    this.service.delete(n.id);
+    await this.service.delete(n.id);
     this.cargar();
     this.mensaje = `Nota de crédito #${n.nro} eliminada.`;
   }

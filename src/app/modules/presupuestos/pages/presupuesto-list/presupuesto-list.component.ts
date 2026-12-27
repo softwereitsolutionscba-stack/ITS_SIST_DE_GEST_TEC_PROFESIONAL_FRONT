@@ -172,13 +172,13 @@ export class PresupuestoListComponent implements OnInit {
     return null;
   }
 
-  moverAEnsamblar(p: Presupuesto, confirmar: boolean = true): void {
+  async moverAEnsamblar(p: Presupuesto, confirmar: boolean = true): Promise<void> {
     const accion = this.accionEnsamblaje(p);
     if (!accion) return;
     const estado: EstadoEnsamblaje = !p.estadoEnsamblaje ? 'Pendiente'
       : p.estadoEnsamblaje === 'Pendiente' ? 'En ensamblaje' : 'Ensamblado';
     if (confirmar && !confirm(`¿${accion} del presupuesto #${p.nro}?`)) return;
-    this.service.moverAEnsamblar(p.id, estado);
+    await this.service.moverAEnsamblar(p.id, estado);
     this.cargar();
   }
 
@@ -231,7 +231,7 @@ export class PresupuestoListComponent implements OnInit {
     this.moverPresupuestoDropdownAbierto = this.moverPresupuestoDropdownAbierto === p.id ? null : p.id;
   }
 
-  moverA(p: Presupuesto, valor: MovimientoPresupuesto): void {
+  async moverA(p: Presupuesto, valor: MovimientoPresupuesto): Promise<void> {
     this.moverPresupuestoDropdownAbierto = null;
     if (!valor) return;
 
@@ -240,18 +240,18 @@ export class PresupuestoListComponent implements OnInit {
 
     this.mensaje = '';
     if (valor === 'ensamblar') {
-      this.moverAEnsamblar(p, false);
+      await this.moverAEnsamblar(p, false);
       this.mensaje = `Presupuesto #${p.nro} movido a equipos a ensamblar.`;
       return;
     }
     if (valor === 'reparar') {
       if (p.ordenReparacionId) {
-        this.moverOrdenA(p, 'En Reparación Interna');
+        await this.moverOrdenA(p, 'En Reparación Interna');
         this.mensaje = `Orden #${p.ordenReparacionNro} movida a reparación interna.`;
         return;
       }
-      this.service.cambiarEstado(p.id, 'Aceptado');
-      const orden = this.presupuestoOrdenService.convertir(this.service.getById(p.id)!);
+      await this.service.cambiarEstado(p.id, 'Aceptado');
+      const orden = await this.presupuestoOrdenService.convertir(this.service.getById(p.id)!);
       this.mensaje = orden
         ? `Presupuesto #${p.nro} movido a equipos a reparar (orden #${orden.nro}).`
         : `Presupuesto #${p.nro} aceptado para reparación.`;
@@ -261,9 +261,9 @@ export class PresupuestoListComponent implements OnInit {
 
     const estado: EstadoPresupuesto = valor === 'confirmar' ? 'Presupuesto a confirmar'
       : valor === 'aceptar' ? 'Aceptado' : 'Rechazado';
-    this.service.cambiarEstado(p.id, estado);
+    await this.service.cambiarEstado(p.id, estado);
     if (estado === 'Aceptado' && this.esReparacion(p)) {
-      this.presupuestoOrdenService.convertir(this.service.getById(p.id)!);
+      await this.presupuestoOrdenService.convertir(this.service.getById(p.id)!);
     }
     this.mensaje = `Presupuesto #${p.nro} movido a «${etiqueta}».`;
     this.cargar();
@@ -312,7 +312,7 @@ export class PresupuestoListComponent implements OnInit {
   }
 
   /** Mueve la orden de reparación vinculada a la tarjeta/estado elegido. */
-  moverOrdenA(p: Presupuesto, estado: WorkOrder['estado']): void {
+  async moverOrdenA(p: Presupuesto, estado: WorkOrder['estado']): Promise<void> {
     this.moverOrdenDropdownAbierto = null;
     if (!estado || !this.estadosOrden.includes(estado)) return;
 
@@ -325,14 +325,14 @@ export class PresupuestoListComponent implements OnInit {
     if (!confirm(`¿Mover la orden #${orden.nro} del presupuesto #${p.nro} a «${this.etiquetaEstadoOrden(estado)}»?`)) return;
 
     const ahora = new Date().toISOString();
-    this.ordenesService.update(orden.id, {
+    await this.ordenesService.update(orden.id, {
       estado,
       historial: [
         ...(orden.historial ?? []),
         { fecha: ahora, usuario: 'Sistema', de: orden.estado, a: estado }
       ]
     });
-    this.service.registrarEvento(
+    await this.service.registrarEvento(
       p.id,
       'Orden de reparación movida',
       `Orden #${orden.nro} → ${this.etiquetaEstadoOrden(estado)}`
@@ -361,16 +361,16 @@ export class PresupuestoListComponent implements OnInit {
     });
   }
 
-  convertirEnOrden(p: Presupuesto): void {
+  async convertirEnOrden(p: Presupuesto): Promise<void> {
     if (!confirm(`¿Convertir el presupuesto #${p.nro} en una orden de reparación?`)) return;
-    const orden = this.presupuestoOrdenService.convertir(p);
+    const orden = await this.presupuestoOrdenService.convertir(p);
     if (!orden) return;
     this.cargar();
     this.router.navigate(['/ordenes', orden.id, 'editar']);
   }
 
-  verImprimir(p: Presupuesto): void {
-    this.service.registrarEvento(p.id, 'Vista previa / impresión');
+  async verImprimir(p: Presupuesto): Promise<void> {
+    await this.service.registrarEvento(p.id, 'Vista previa / impresión');
     this.cargar();
     this.router.navigate(['/presupuestos', p.id, 'imprimir']);
   }
@@ -393,14 +393,14 @@ export class PresupuestoListComponent implements OnInit {
     return this.clienteDePresupuesto(p)?.activo === false;
   }
 
-  toggleBloqueoCliente(p: Presupuesto): void {
+  async toggleBloqueoCliente(p: Presupuesto): Promise<void> {
     const cliente = this.clienteDePresupuesto(p);
     if (!cliente) {
       this.mensaje = 'Este presupuesto no tiene un cliente registrado.';
       return;
     }
     try {
-      this.clientesService.update(cliente.id, { activo: !cliente.activo });
+      await this.clientesService.update(cliente.id, { activo: !cliente.activo });
       cliente.activo = !cliente.activo;
       this.clientes = this.clientesService.getAll();
       this.mensaje = cliente.activo ? 'Cliente activado.' : 'Cliente bloqueado.';
@@ -409,20 +409,20 @@ export class PresupuestoListComponent implements OnInit {
     }
   }
 
-  compartirWhatsApp(p: Presupuesto): void {
+  async compartirWhatsApp(p: Presupuesto): Promise<void> {
     const nombre = p.nombre?.trim() || 'cliente';
     const base = `${window.location.protocol}//${window.location.host}`;
     const link = `${base}/presupuestos/${p.id}/imprimir`;
     const mensaje = `Hola ${nombre}, te compartimos el presupuesto #${p.nro} por ${p.dias} días. ` +
       `Podés verlo en: ${link}`;
-    this.service.registrarEvento(p.id, 'Enviado por WhatsApp');
+    await this.service.registrarEvento(p.id, 'Enviado por WhatsApp');
     this.cargar();
     window.open(linkWhatsApp(p.telefono, mensaje), '_blank');
   }
 
-  eliminar(p: Presupuesto): void {
+  async eliminar(p: Presupuesto): Promise<void> {
     if (!confirm(`¿Eliminar el presupuesto #${p.nro} de ${p.nombre}?`)) return;
-    this.service.delete(p.id);
+    await this.service.delete(p.id);
     this.cargar();
   }
 }

@@ -21,7 +21,7 @@ describe('ClienteFormComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('reparte nombres y apellidos en sus casillas al crear un cliente', () => {
+  it('reparte nombres y apellidos en sus casillas al crear un cliente', async () => {
     component.nombreInicial = 'Ana Torres Ruiz';
     component.ngOnInit();
 
@@ -36,7 +36,7 @@ describe('ClienteFormComponent', () => {
       domicilio: 'Calle Falsa 123'
     });
     const emitSpy = spyOn(component.saved, 'emit');
-    component.onSubmit();
+    await component.onSubmit();
 
     const guardado = emitSpy.calls.mostRecent().args[0] as Cliente;
     expect(emitSpy).toHaveBeenCalled();

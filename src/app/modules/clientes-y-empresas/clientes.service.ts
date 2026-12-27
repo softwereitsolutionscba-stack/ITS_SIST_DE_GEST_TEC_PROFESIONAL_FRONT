@@ -1,13 +1,13 @@
 import { Injectable } from '@angular/core';
-import { Cliente, HistorialEquipo } from './cliente.model';
+import { Almacen } from '../../core/datos/almacen';
+import { Cliente } from './cliente.model';
 
 @Injectable({ providedIn: 'root' })
 export class ClientesYEmpresasService {
-  private readonly key = 'st_clientes-y-empresas';
+  constructor(private readonly almacen: Almacen) {}
 
   getAll(): Cliente[] {
-    const data = localStorage.getItem(this.key);
-    const lista: Cliente[] = data ? JSON.parse(data) : [];
+    const lista = this.almacen.lista<Cliente>('clientes');
 
     // Deduplicamos por nombre/razón social + teléfono para que no aparezcan
     // clientes repetidos en los desplegables (sin borrar nada de lo guardado).
@@ -23,39 +23,23 @@ export class ClientesYEmpresasService {
     });
   }
 
-  create(request: Partial<Cliente>): Cliente {
-    const list = this.getAll();
-    const nuevo: Cliente = {
-      id: Date.now(),
+  create(request: Partial<Cliente>): Promise<Cliente> {
+    return this.almacen.crear<Cliente>('clientes', {
+      ...request,
       nombre: request.nombre || '',
-      nombres: request.nombres || undefined,
-      apellido: request.apellido || undefined,
       email: request.email || '',
       telefono: request.telefono || '',
-      domicilio: request.domicilio,
       activo: request.activo ?? true,
       tipo: request.tipo || 'cliente',
-      razonSocial: request.razonSocial || undefined,
-      contacto: request.contacto || undefined,
-      cuit: request.cuit || undefined,
       fechaCreacion: new Date().toISOString().slice(0, 10)
-    };
-    list.push(nuevo);
-    localStorage.setItem(this.key, JSON.stringify(list));
-    return nuevo;
+    });
   }
 
-  update(id: number, request: Partial<Cliente>): Cliente {
-    const list = this.getAll();
-    const idx = list.findIndex(c => c.id === id);
-    if (idx === -1) throw new Error('Cliente/Empresa no encontrado');
-    list[idx] = { ...list[idx], ...request };
-    localStorage.setItem(this.key, JSON.stringify(list));
-    return list[idx];
+  update(id: number, request: Partial<Cliente>): Promise<Cliente> {
+    return this.almacen.actualizar<Cliente>('clientes', id, request);
   }
 
-  delete(id: number): void {
-    const list = this.getAll().filter(c => c.id !== id);
-    localStorage.setItem(this.key, JSON.stringify(list));
+  delete(id: number): Promise<void> {
+    return this.almacen.borrar('clientes', id);
   }
 }

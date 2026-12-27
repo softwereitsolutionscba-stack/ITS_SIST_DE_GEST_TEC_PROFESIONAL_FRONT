@@ -31,6 +31,7 @@ import {
 } from '../../../../core/utils/recargo-urgencia.utils';
 import { dividirNombreCompleto, dividirNombreParaAlta, nombresDePila, unirNombreApellido } from '../../../../core/utils/nombres.utils';
 import { separarAccesorios } from '../../../../core/utils/accesorios.utils';
+import { mensajeDeError } from '../../../../core/datos/api.service';
 
 const ESTADOS_TERMINALES: WorkOrder['estado'][] = ['Entregada', 'Sin Reparación', 'Cancelada', 'Abandonado'];
 
@@ -488,9 +489,9 @@ export class NewWorkOrderComponent implements OnInit {
   }
 
   /** Termina de escribir con Enter y carga la marca con el mismo sistema que el equipo. */
-  onMarcaEnter(event: Event): void {
+  async onMarcaEnter(event: Event): Promise<void> {
     event.preventDefault();
-    this.cargarNuevaMarca();
+    await this.cargarNuevaMarca();
   }
 
   seleccionarMarca(marca: string): void {
@@ -502,12 +503,12 @@ export class NewWorkOrderComponent implements OnInit {
   }
 
   /** El texto escrito se carga al hacer clic, igual que «Cargar nuevo equipo». */
-  cargarNuevaMarca(): void {
+  async cargarNuevaMarca(): Promise<void> {
     const valor = this.marcaNueva;
     if (!valor) return;
     const tipo = String(this.f['tipoEquipo']?.value ?? '').trim();
 
-    this.catalogo.agregarMarca(tipo, valor);
+    await this.catalogo.agregarMarca(tipo, valor);
     this.form.patchValue({ marca: valor, modelo: '' });
     this.marcaDropdownOpen = false;
     this.sincronizarCatalogo();
@@ -554,13 +555,13 @@ export class NewWorkOrderComponent implements OnInit {
     this.modeloDropdownOpen = false;
   }
 
-  cargarNuevoModelo(): void {
+  async cargarNuevoModelo(): Promise<void> {
     const valor = this.modeloNuevo;
     if (!valor) return;
     const tipo = String(this.f['tipoEquipo']?.value ?? '').trim();
     const marca = String(this.f['marca']?.value ?? '').trim();
 
-    this.catalogo.agregarModelo(tipo, marca, valor);
+    await this.catalogo.agregarModelo(tipo, marca, valor);
     this.form.patchValue({ modelo: valor });
     this.modeloDropdownOpen = false;
     this.sincronizarCatalogo();
@@ -614,10 +615,10 @@ export class NewWorkOrderComponent implements OnInit {
   }
 
   /** Termina de escribir con Enter y carga el equipo si todavía no existe. */
-  onTipoEquipoEnter(event: Event): void {
+  async onTipoEquipoEnter(event: Event): Promise<void> {
     event.preventDefault();
     if (this.tipoEquipoNuevoBuscado) {
-      this.cargarNuevoEquipo();
+      await this.cargarNuevoEquipo();
       return;
     }
     if (this.tiposEquipoFiltrados.length === 1) {
@@ -641,22 +642,22 @@ export class NewWorkOrderComponent implements OnInit {
     return valor || null;
   }
 
-  crearTipoEquipo(): void {
+  async crearTipoEquipo(): Promise<void> {
     const valor = this.tipoEquipoNuevo;
     if (!valor) return;
 
-    this.tiposEquipo = this.tiposEquipoService.agregar(valor);
+    this.tiposEquipo = await this.tiposEquipoService.agregar(valor);
     this.form.patchValue({ tipoEquipo: valor, tipoEquipoOtro: '' });
     this.onTipoEquipoChange();
     this.showToast('success', `Tipo "${valor}" creado correctamente.`);
   }
 
   /** El texto buscado se carga directamente, sin pedirlo otra vez. */
-  cargarNuevoEquipo(): void {
+  async cargarNuevoEquipo(): Promise<void> {
     const valor = this.tipoEquipoNuevoBuscado;
     if (!valor) return;
 
-    this.tiposEquipo = this.tiposEquipoService.agregar(valor);
+    this.tiposEquipo = await this.tiposEquipoService.agregar(valor);
     this.form.patchValue({ tipoEquipo: valor, tipoEquipoOtro: '' });
     this.tipoEquipoBusqueda = '';
     this.tipoEquipoDropdownOpen = false;
@@ -679,11 +680,11 @@ export class NewWorkOrderComponent implements OnInit {
     this.onTipoEquipoChange();
   }
 
-  cargarNuevoEquipoCostoMinimo(): void {
+  async cargarNuevoEquipoCostoMinimo(): Promise<void> {
     const valor = this.costoMinimoTipoEquipoNuevoBuscado;
     if (!valor) return;
 
-    this.tiposEquipo = this.tiposEquipoService.agregar(valor);
+    this.tiposEquipo = await this.tiposEquipoService.agregar(valor);
     this.form.patchValue({ tipoEquipo: valor, tipoEquipoOtro: '' });
     this.costoMinimoTipoEquipoBusqueda = '';
     this.costoMinimoTipoEquipoDropdownOpen = false;
@@ -691,10 +692,10 @@ export class NewWorkOrderComponent implements OnInit {
     this.showToast('success', `Equipo "${valor}" cargado correctamente.`);
   }
 
-  onCostoMinimoTipoEquipoEnter(event: Event): void {
+  async onCostoMinimoTipoEquipoEnter(event: Event): Promise<void> {
     event.preventDefault();
     if (this.costoMinimoTipoEquipoNuevoBuscado) {
-      this.cargarNuevoEquipoCostoMinimo();
+      await this.cargarNuevoEquipoCostoMinimo();
       return;
     }
     if (this.costoMinimoTiposEquipoFiltrados.length === 1) {
@@ -1036,7 +1037,7 @@ export class NewWorkOrderComponent implements OnInit {
     return texto.length;
   }
 
-  onImporteBlur(event: Event, control: ImporteControl): void {
+  async onImporteBlur(event: Event, control: ImporteControl): Promise<void> {
     let valor = this.f[control].value;
     if ((control === 'costoMinimoReparacion' || control === 'costoTotalManual') &&
         (valor === null || valor === undefined || valor === '')) {
@@ -1049,14 +1050,16 @@ export class NewWorkOrderComponent implements OnInit {
     (event.target as HTMLInputElement).value = texto;
 
     // Grabamos el mínimo por tipo de equipo para poder editarlo luego en Configuración.
+    // Los precios del taller no los define un técnico externo.
+    if (this.authService.getCurrentUserRole() === 'Técnico Externo') return;
     if (control === 'costoMinimoReparacion' && this.importesTocados.has(control)) {
-      this.guardarCostoMinimoPorEquipo();
+      await this.guardarCostoMinimoPorEquipo();
     }
     // Grabamos el VALOR del presupuesto por equipo (distinto del costo mínimo).
     // Aplica en Presupuesto y en Orden directa cuando se eligió "Sí se cobra".
     if (control === 'costoEstimado' && this.importesTocados.has(control) &&
         (!!this.f['soloPresupuesto']?.value || this.f['politicaPresupuesto']?.value === 'cobrar')) {
-      this.guardarValorPresupuestoPorEquipo();
+      await this.guardarValorPresupuestoPorEquipo();
     }
   }
 
@@ -1066,19 +1069,19 @@ export class NewWorkOrderComponent implements OnInit {
   }
 
   /** Persiste el valor del presupuesto escrito, asociado al tipo de equipo. */
-  private guardarValorPresupuestoPorEquipo(): void {
+  private async guardarValorPresupuestoPorEquipo(): Promise<void> {
     const equipo = this.equipoCostoMinimo;
     if (!equipo) return;
     const valor = Number(this.f['costoEstimado']?.value ?? 0);
     if (!Number.isFinite(valor) || valor < 0) return;
 
-    const config = this.configuracionPresupuestoService.guardarValorPresupuestoPorEquipo(equipo, valor);
+    const config = await this.configuracionPresupuestoService.guardarValorPresupuestoPorEquipo(equipo, valor);
     this.valorPresupuestoPorEquipo = { ...config.valorPresupuestoPorEquipo };
     this.showToast('success', `Valor del presupuesto guardado para ${equipo}. Podés editarlo en Configuración.`);
   }
 
   /** Persiste el costo mínimo escrito asociado al tipo de equipo y a la modalidad. */
-  private guardarCostoMinimoPorEquipo(): void {
+  private async guardarCostoMinimoPorEquipo(): Promise<void> {
     const tipoEquipo = String(this.f['tipoEquipo']?.value ?? '').trim();
     const equipo = tipoEquipo === 'Otro'
       ? String(this.f['tipoEquipoOtro']?.value ?? '').trim() || 'Otro'
@@ -1089,7 +1092,7 @@ export class NewWorkOrderComponent implements OnInit {
     if (!Number.isFinite(valor) || valor < 0) return;
 
     const presupuesto = !!this.f['soloPresupuesto']?.value;
-    const config = this.configuracionPresupuestoService.guardarMinimoPorEquipo(equipo, valor, presupuesto);
+    const config = await this.configuracionPresupuestoService.guardarMinimoPorEquipo(equipo, valor, presupuesto);
     if (presupuesto) this.costosMinimosPorEquipoPresupuesto = { ...config.costoMinimoPorEquipoPresupuesto };
     else this.costosMinimosPorEquipo = { ...config.costoMinimoPorEquipo };
 
@@ -1593,8 +1596,8 @@ export class NewWorkOrderComponent implements OnInit {
 
   // ── Submit ────────────────────────────────────────────────
 
-  onSubmit(): void {
-    this.guardarOrden();
+  async onSubmit(): Promise<void> {
+    await this.guardarOrden();
   }
 
   private controlesObligatoriosFaltantes(): string[] {
@@ -1607,7 +1610,7 @@ export class NewWorkOrderComponent implements OnInit {
     return Object.keys(etiquetas).filter(nombre => this.form.get(nombre)?.invalid).map(nombre => etiquetas[nombre]);
   }
 
-  private guardarOrden(abrirPdf = false): void {
+  private async guardarOrden(abrirPdf = false): Promise<void> {
     if (this.guardando) return;
     if (this.ordenBloqueada) return;
     this.formatearAccesorios();
@@ -1677,10 +1680,10 @@ export class NewWorkOrderComponent implements OnInit {
 
     const tipoActual = String(fv.tipoEquipo === 'Otro' ? fv.tipoEquipoOtro : fv.tipoEquipo ?? '').trim();
     if (this.marcaBuscada) {
-      this.catalogo.agregarMarca(tipoActual, this.marcaBuscada);
+      await this.catalogo.agregarMarca(tipoActual, this.marcaBuscada);
     }
     if (this.modeloBuscado) {
-      this.catalogo.agregarModelo(tipoActual, this.marcaBuscada, this.modeloBuscado);
+      await this.catalogo.agregarModelo(tipoActual, this.marcaBuscada, this.modeloBuscado);
     }
     this.sincronizarCatalogo();
 
@@ -1697,7 +1700,7 @@ export class NewWorkOrderComponent implements OnInit {
       ? (fv.tipoEquipoOtro?.trim() || 'Otro')
       : fv.tipoEquipo;
     if (tipoEquipoFinal && tipoEquipoFinal !== 'Otro') {
-      this.tiposEquipo = this.tiposEquipoService.agregar(tipoEquipoFinal);
+      this.tiposEquipo = await this.tiposEquipoService.agregar(tipoEquipoFinal);
     }
 
     // Si el equipo se deriva a un técnico externo queda registrado para el
@@ -1809,10 +1812,10 @@ export class NewWorkOrderComponent implements OnInit {
     try {
       let idGuardado = this.ordenId;
       if (this.modoEdicion && this.ordenId !== null) {
-        this.service.update(this.ordenId, data);
+        await this.service.update(this.ordenId, data);
         this.showToast('success', 'Orden actualizada correctamente.');
       } else {
-        idGuardado = this.service.save(data).id;
+        idGuardado = (await this.service.save(data)).id;
         this.showToast('success', 'Orden creada correctamente.');
       }
       // Después de guardar se abre el remito si se registró el retiro; si no, la orden.
@@ -1825,9 +1828,9 @@ export class NewWorkOrderComponent implements OnInit {
           : (abrirPdf ? { pdf: '1' } : { preview: '1', guardado: '1' });
         this.router.navigate(['/ordenes', idGuardado, destino], { queryParams });
       }, 600);
-    } catch {
+    } catch (error) {
       this.guardando = false;
-      this.showToast('error', 'No se pudo guardar la orden.');
+      this.showToast('error', mensajeDeError(error, 'No se pudo guardar la orden.'));
     }
   }
 
@@ -1835,18 +1838,18 @@ export class NewWorkOrderComponent implements OnInit {
     this.router.navigate(['/ordenes']);
   }
 
-  imprimirOrden(): void {
+  async imprimirOrden(): Promise<void> {
     // En una orden nueva todavía no hay id: primero se guarda para poder ver el comprobante.
     if (!this.modoEdicion || this.ordenId == null) {
-      this.guardarOrden();
+      await this.guardarOrden();
       return;
     }
     this.router.navigate(['/ordenes', this.ordenId, 'imprimir']);
   }
 
-  guardarComoPDF(): void {
+  async guardarComoPDF(): Promise<void> {
     if (!this.modoEdicion || this.ordenId == null) {
-      this.guardarOrden(true);
+      await this.guardarOrden(true);
       return;
     }
     this.router.navigate(['/ordenes', this.ordenId, 'imprimir'], { queryParams: { pdf: '1' } });

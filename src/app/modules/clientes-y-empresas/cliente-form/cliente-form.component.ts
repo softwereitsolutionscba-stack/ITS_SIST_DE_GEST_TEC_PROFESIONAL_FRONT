@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Cliente } from '../cliente.model';
 import { ClientesYEmpresasService } from '../clientes.service';
 import { dividirNombreCompleto, dividirNombreParaAlta, unirNombreApellido } from '../../../core/utils/nombres.utils';
+import { mensajeDeError } from '../../../core/datos/api.service';
 
 @Component({
   standalone: false,
@@ -100,7 +101,7 @@ export class ClienteFormComponent implements OnInit {
     });
   }
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     this.error = '';
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -125,11 +126,11 @@ export class ClienteFormComponent implements OnInit {
     };
     try {
       const result = this.esEdicion
-        ? this.service.update(this.cliente!.id, request)
-        : this.service.create(request);
+        ? await this.service.update(this.cliente!.id, request)
+        : await this.service.create(request);
       this.saved.emit(result);
-    } catch {
-      this.error = 'No se pudo guardar el cliente/empresa.';
+    } catch (error) {
+      this.error = mensajeDeError(error, 'No se pudo guardar el cliente/empresa.');
     }
   }
 

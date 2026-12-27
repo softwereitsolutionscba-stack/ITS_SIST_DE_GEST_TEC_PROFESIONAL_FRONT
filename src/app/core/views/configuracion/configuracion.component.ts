@@ -18,6 +18,7 @@ import { NombreEmpresaService } from '../../services/nombre-empresa.service';
 import { HorasDesarrolloService } from '../../../modules/control-interno/horas-desarrollo.service';
 import { PoliticaGarantiaService } from '../../services/politica-garantia.service';
 import { ConfiguracionCompraventaService, DatosEmpresaCompraventa } from '../../services/configuracion-compraventa.service';
+import { ImportarDatosComponent } from './importar-datos.component';
 import { ConfiguracionRecepcionService } from '../../services/configuracion-recepcion.service';
 
 interface ReglaConfigurable {
@@ -33,7 +34,7 @@ interface ReglaConfigurable {
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ImportarDatosComponent],
   template: `
     <div class="config-page">
       <div class="page-actions" style="justify-content: flex-end; margin-bottom: 16px;">
@@ -42,6 +43,8 @@ interface ReglaConfigurable {
           Volver al inicio
         </button>
       </div>
+      <app-importar-datos></app-importar-datos>
+
       <div class="config-card config-card--logo" *ngIf="licenciaFinal">
         <div class="config-header">
           <span class="material-symbols-outlined">business</span>
@@ -80,7 +83,7 @@ interface ReglaConfigurable {
           </div>
 
           <small *ngIf="logoPendiente">Seleccionado: {{ logoPendiente.nombre }}. Guardalo para aplicarlo.</small>
-          <small>PNG o JPG de hasta 2 MB. Se guarda en este navegador.</small>
+          <small>PNG o JPG de hasta 2 MB.</small>
           <span class="config-mensaje" [class.error]="logoError">{{ logoMensaje }}</span>
 
           <div class="nombre-empresa">
@@ -841,38 +844,38 @@ export class ConfiguracionComponent implements OnInit {
     this.mensajeRecepcion = '';
   }
 
-  guardarConfiguracionRecepcion(): void {
-    this.configuracionRecepcionService.guardar(this.permitirTecnicosRecibir);
+  async guardarConfiguracionRecepcion(): Promise<void> {
+    await this.configuracionRecepcionService.guardar(this.permitirTecnicosRecibir);
     this.mensajeRecepcion = this.permitirTecnicosRecibir
       ? 'Los técnicos activos ya pueden recibir equipos.'
       : 'Solo el personal de mostrador puede recibir equipos.';
   }
 
-  guardarPoliticaGarantia(): void {
-    this.politicaGarantiaService.setPolitica(this.politicaGarantia);
+  async guardarPoliticaGarantia(): Promise<void> {
+    await this.politicaGarantiaService.setPolitica(this.politicaGarantia);
     this.politicaGarantiaMensaje = 'Política de garantía guardada.';
   }
 
-  restablecerPoliticaGarantia(): void {
-    this.politicaGarantiaService.restablecer();
+  async restablecerPoliticaGarantia(): Promise<void> {
+    await this.politicaGarantiaService.restablecer();
     this.politicaGarantia = this.politicaGarantiaService.getPolitica();
     this.politicaGarantiaMensaje = 'Política restablecida.';
   }
 
-  guardarPoliticaCompraventa(): void {
-    this.configuracionCompraventaService.guardar(this.politicaCompraventa);
+  async guardarPoliticaCompraventa(): Promise<void> {
+    await this.configuracionCompraventaService.guardar(this.politicaCompraventa);
     this.politicaCompraventa = this.configuracionCompraventaService.get().politica;
     this.politicaCompraventaMensaje = 'Política de compra-venta guardada.';
   }
 
-  restablecerPoliticaCompraventa(): void {
-    this.configuracionCompraventaService.guardar('');
+  async restablecerPoliticaCompraventa(): Promise<void> {
+    await this.configuracionCompraventaService.guardar('');
     this.politicaCompraventa = this.configuracionCompraventaService.get().politica;
     this.politicaCompraventaMensaje = 'Política de compra-venta restablecida.';
   }
 
-  guardarDatosEmpresa(): void {
-    this.configuracionCompraventaService.guardar(this.politicaCompraventa, this.empresaCompraventa);
+  async guardarDatosEmpresa(): Promise<void> {
+    await this.configuracionCompraventaService.guardar(this.politicaCompraventa, this.empresaCompraventa);
     this.empresaCompraventa = { ...this.configuracionCompraventaService.get().empresa };
     this.empresaMensaje = 'Datos de la empresa guardados. Se cargarán automáticamente en remitos y notas de crédito.';
   }
@@ -1018,10 +1021,10 @@ export class ConfiguracionComponent implements OnInit {
     }
   }
 
-  guardarLogo(): void {
+  async guardarLogo(): Promise<void> {
     if (!this.logoPendiente) return;
     try {
-      this.logoActual = this.logoService.guardar(this.logoPendiente);
+      this.logoActual = await this.logoService.guardar(this.logoPendiente);
       this.logoPendiente = null;
       this.logoMensaje = 'Logo guardado correctamente.';
       this.logoError = false;
@@ -1031,17 +1034,17 @@ export class ConfiguracionComponent implements OnInit {
     }
   }
 
-  quitarLogo(): void {
-    this.logoService.quitar();
+  async quitarLogo(): Promise<void> {
+    await this.logoService.quitar();
     this.logoActual = null;
     this.logoPendiente = null;
     this.logoMensaje = 'Logo quitado.';
     this.logoError = false;
   }
 
-  guardarNombreEmpresa(): void {
+  async guardarNombreEmpresa(): Promise<void> {
     try {
-      this.nombreEmpresaGuardado = this.nombreEmpresaService.guardar(this.nombreEmpresa);
+      this.nombreEmpresaGuardado = await this.nombreEmpresaService.guardar(this.nombreEmpresa);
       this.nombreEmpresa = this.nombreEmpresaGuardado;
       this.nombreMensaje = 'Nombre de la empresa guardado.';
       this.nombreError = false;
@@ -1051,15 +1054,15 @@ export class ConfiguracionComponent implements OnInit {
     }
   }
 
-  quitarNombreEmpresa(): void {
-    this.nombreEmpresaService.quitar();
+  async quitarNombreEmpresa(): Promise<void> {
+    await this.nombreEmpresaService.quitar();
     this.nombreEmpresa = '';
     this.nombreEmpresaGuardado = '';
     this.nombreMensaje = 'Nombre de la empresa quitado.';
     this.nombreError = false;
   }
 
-  guardar(): void {
+  async guardar(): Promise<void> {
     this.mensaje = '';
     this.mensajeError = false;
     if (!this.dias.length) {
@@ -1120,7 +1123,7 @@ export class ConfiguracionComponent implements OnInit {
       return;
     }
 
-    const config = this.configService.guardar(
+    const config = await this.configService.guardar(
       this.dias,
       this.diasPorDefecto,
       costo,
@@ -1159,17 +1162,17 @@ export class ConfiguracionComponent implements OnInit {
     this.mensajeError = false;
   }
 
-  guardarNotificaciones(): void {
+  async guardarNotificaciones(): Promise<void> {
     const config = {} as ConfiguracionNotificaciones;
     this.reglas.forEach(regla => { config[regla.clave] = regla.valor; });
-    const guardado = this.notificacionesService.guardar(config);
+    const guardado = await this.notificacionesService.guardar(config);
     this.cargarReglasNotificaciones(guardado);
     this.mensajeNotificaciones = 'Notificaciones guardadas correctamente.';
     this.mensajeNotificacionesError = false;
   }
 
-  restablecerNotificaciones(): void {
-    const config = this.notificacionesService.restablecer();
+  async restablecerNotificaciones(): Promise<void> {
+    const config = await this.notificacionesService.restablecer();
     this.cargarReglasNotificaciones(config);
     this.mensajeNotificaciones = 'Valores de notificaciones restablecidos.';
     this.mensajeNotificacionesError = false;

@@ -17,7 +17,7 @@ export class PresupuestoOrdenService {
     private ordenes: WorkOrderService
   ) {}
 
-  convertir(presupuesto: Presupuesto): WorkOrder | undefined {
+  async convertir(presupuesto: Presupuesto): Promise<WorkOrder | undefined> {
     if (presupuesto.estado !== 'Aceptado') return undefined;
 
     const existente = presupuesto.ordenReparacionId
@@ -39,7 +39,7 @@ export class PresupuestoOrdenService {
       || 'Reparación presupuestada';
 
     const ahora = new Date().toISOString();
-    const orden = this.ordenes.save({
+    const orden = await this.ordenes.save({
       estado: 'En Reparación Interna',
       prioridad: 'Normal',
       fecha: this.presupuestos.hoy(),
@@ -73,12 +73,9 @@ export class PresupuestoOrdenService {
       historial: [{ fecha: ahora, usuario: 'Sistema', de: null, a: 'En Reparación Interna' }]
     });
 
-    this.presupuestos.update(presupuesto.id, {
-      ordenReparacionId: orden.id,
-      ordenReparacionNro: orden.nro
-    });
-    this.presupuestos.registrarEvento(
+    await this.presupuestos.actualizarConEvento(
       presupuesto.id,
+      { ordenReparacionId: orden.id, ordenReparacionNro: orden.nro },
       'Convertido a orden directa',
       `Orden #${orden.nro}`
     );

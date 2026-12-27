@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { EMPTY } from 'rxjs';
 import { AvisosReportesComponent } from './avisos-reportes.component';
 import { AvisosReportesService } from './avisos-reportes.service';
 
@@ -47,7 +48,7 @@ describe('AvisosReportesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AvisosReportesComponent],
       providers: [
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) }, queryParamMap: EMPTY } },
         { provide: Router, useValue: { navigate: () => {}, navigateByUrl: () => {} } },
       ]
     }).compileComponents();
@@ -69,7 +70,7 @@ describe('AvisosReportesComponent', () => {
     expect(texto).not.toContain('Enviar mensaje');
   });
 
-  it('guarda un reporte con número único desde el formulario', () => {
+  it('guarda un reporte con número único desde el formulario', async () => {
     component.tipoNuevo = 'Reporte';
     component.form.titulo = 'Error al guardar';
     component.form.descripcion = 'El sistema no guarda el presupuesto.';
@@ -78,7 +79,7 @@ describe('AvisosReportesComponent', () => {
     component.form.destinoId = 'administrador';
     component.form.modulo = 'Presupuestos';
     component.form.tipoInconveniente = 'Error al guardar';
-    component.guardar();
+    await component.guardar();
 
     const reportes = service.getReportes();
     expect(reportes.length).toBe(1);
@@ -135,7 +136,7 @@ describe('AvisosReportesComponent', () => {
     expect(botones[0].querySelector('.fa-whatsapp')).toBeTruthy();
   });
 
-  it('prepara un reporte para WhatsApp de soporte con empresa, fecha, hora y prioridad', () => {
+  it('prepara un reporte para WhatsApp de soporte con empresa, fecha, hora y prioridad', async () => {
     localStorage.setItem('st_nombre_empresa', 'Talleres del Sur');
     component.tipoNuevo = 'Reporte';
     component.form.titulo = 'Error al guardar';
@@ -147,7 +148,7 @@ describe('AvisosReportesComponent', () => {
     component.form.tipoInconveniente = 'Error al guardar';
     const abrir = spyOn(window, 'open').and.returnValue(null);
 
-    component.enviarPorWhatsApp();
+    await component.enviarPorWhatsApp();
 
     expect(service.getReportes().length).toBe(1);
     expect(abrir).toHaveBeenCalled();
@@ -169,7 +170,7 @@ describe('AvisosReportesComponent', () => {
     expect(texto).toContain(`Registrado el ${new Intl.DateTimeFormat('es-AR', { weekday: 'long' }).format(new Date(reporte.createdAt))}`);
   });
 
-  it('deja el historial de reportes visible después de guardar y enviar', () => {
+  it('deja el historial de reportes visible después de guardar y enviar', async () => {
     component.tipoNuevo = 'Reporte';
     component.form.titulo = 'Falla de impresión';
     component.form.descripcion = 'La impresora no responde.';
@@ -179,7 +180,7 @@ describe('AvisosReportesComponent', () => {
     fixture.detectChanges();
     spyOn(window, 'open').and.returnValue(null);
 
-    component.enviarPorWhatsApp();
+    await component.enviarPorWhatsApp();
     fixture.detectChanges();
 
     expect(component.tab).toBe('historial');
@@ -191,7 +192,7 @@ describe('AvisosReportesComponent', () => {
     expect(texto).toContain('no se borran al enviarlos por WhatsApp');
   });
 
-  it('guarda y abre WhatsApp al pulsar Guardar y enviar', () => {
+  it('guarda y abre WhatsApp al pulsar Guardar y enviar', async () => {
     component.tipoNuevo = 'Reporte';
     component.form.titulo = 'Falla de impresión';
     component.form.descripcion = 'La impresora no responde.';
@@ -203,10 +204,39 @@ describe('AvisosReportesComponent', () => {
     const boton = fixture.nativeElement.querySelector('.ar-actions button') as HTMLButtonElement;
 
     boton.click();
+    await fixture.whenStable();
 
     expect(service.getReportes().length).toBe(1);
     expect(service.getReportes()[0].areaOrigenNombre).toBe('Área de soporte: IT Solutions - Softwere');
     expect(abrir).toHaveBeenCalled();
+  });
+
+  it('muestra el contenido de cada pestaña', () => {
+    const contenido: [string, string][] = [
+      ['Recibidos', 'dirigidos a vos'], ['Enviados', 'que cargaste'], ['Historial', 'Historial de avisos y reportes'],
+      ['Notificaciones', 'Quedan guardadas'], ['panel de mesa de ayuda', 'Críticos abiertos'],
+      ['Actualizaciones', 'Solución implementada'], ['Áreas y responsables', 'Nueva área'], ['Configuración', 'Guardar configuración'],
+    ];
+    const pestanas = Array.from(fixture.nativeElement.querySelectorAll('.ar-tabs button')) as HTMLButtonElement[];
+    for (const [pestana, texto] of contenido) {
+      pestanas.find(b => b.textContent!.trim() === pestana)!.click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('section').textContent).withContext(pestana).toContain(texto);
+    }
+  });
+
+  it('abre el seguimiento desde el historial', async () => {
+    component.form.titulo = 'Falta papel';
+    component.form.descripcion = 'Comprar resmas.';
+    await component.guardar();
+    component.irA('historial');
+    await component.verSeguimiento(component.listaBandeja[0]);
+    fixture.detectChanges();
+
+    const detalle = fixture.nativeElement.querySelector('#ar-seguimiento') as HTMLElement;
+    expect(detalle.textContent).toContain('Falta papel');
+    expect(detalle.textContent).toContain('Confirmar recepción');
+    expect(detalle.textContent).toContain('Observaciones internas');
   });
 
   it('oculta el panel administrativo a un técnico sin permiso de control interno', () => {

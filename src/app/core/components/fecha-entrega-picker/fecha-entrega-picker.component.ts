@@ -23,6 +23,8 @@ const DIAS_SEMANA = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 })
 export class FechaEntregaPickerComponent implements OnChanges {
   @Input() value = '';
+  /** Para filtros y registros de algo que ya ocurrió. */
+  @Input() permitirPasados = false;
   @Input() placeholder = 'Seleccioná una fecha';
   @Output() readonly valueChange = new EventEmitter<string>();
 
@@ -123,7 +125,7 @@ export class FechaEntregaPickerComponent implements OnChanges {
     }
     for (let numero = 1; numero <= total; numero++) {
       const iso = this.iso(new Date(anio, mes, numero));
-      dias.push({ numero, iso, pasado: iso < this.fechaHoy });
+      dias.push({ numero, iso, pasado: !this.permitirPasados && iso < this.fechaHoy });
     }
     this.dias = dias;
   }

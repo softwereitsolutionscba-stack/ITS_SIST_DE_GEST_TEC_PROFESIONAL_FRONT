@@ -150,7 +150,7 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   }
 
-  guardar(): void {
+  async guardar(): Promise<void> {
     const candidato = this.comoRegistro();
     const error = validarHoraDesarrollo(candidato);
     if (error) return this.aviso(error, true);
@@ -161,11 +161,14 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
     const mensaje = this.editandoId && this.servicio.getById(this.editandoId)
       ? 'Registro actualizado correctamente.'
       : 'Registro guardado correctamente.';
-    if (this.editandoId && this.servicio.getById(this.editandoId)) {
-      this.servicio.guardar(candidato);
-    } else {
-      const creado = this.servicio.crearRegistro({ ...this.formulario, estado: candidato.estado });
-      this.servicio.guardar({ ...candidato, id: creado.id, createdAt: creado.createdAt });
+    try {
+      if (this.editandoId && this.servicio.getById(this.editandoId)) {
+        await this.servicio.guardar(candidato);
+      } else {
+        await this.servicio.crearRegistro({ ...this.formulario, horaFin: candidato.horaFin, estado: candidato.estado });
+      }
+    } catch (error) {
+      return this.aviso((error as Error).message, true);
     }
     this.nuevoRegistro();
     this.recargar();
@@ -214,7 +217,7 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
 
   // ── Cronómetro ─────────────────────────────────────────────
 
-  iniciarTarea(tipo?: 'pruebas' | 'actualizaciones'): void {
+  async iniciarTarea(tipo?: 'pruebas' | 'actualizaciones'): Promise<void> {
     if (tipo === 'pruebas') {
       this.formulario.modulo = 'Pruebas generales del sistema';
       this.formulario.actividad = 'Mantenimiento';
@@ -224,7 +227,7 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
       this.formulario.actividad = 'Actualización';
     }
     try {
-      this.servicio.iniciarCronometro(this.formulario);
+      await this.servicio.iniciarCronometro(this.formulario);
       this.aviso('Tarea iniciada. El cronómetro quedó guardado.');
       this.recargar();
     } catch (error) {
@@ -232,23 +235,23 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
     }
   }
 
-  pausar(): void {
+  async pausar(): Promise<void> {
     if (!this.cronometroActivo) return;
-    this.servicio.pausarCronometro(this.cronometroActivo.id);
+    await this.servicio.pausarCronometro(this.cronometroActivo.id);
     this.recargar();
     this.aviso('Cronómetro pausado.');
   }
 
-  reanudar(): void {
+  async reanudar(): Promise<void> {
     if (!this.cronometroActivo) return;
-    this.servicio.reanudarCronometro(this.cronometroActivo.id);
+    await this.servicio.reanudarCronometro(this.cronometroActivo.id);
     this.recargar();
     this.aviso('Cronómetro reanudado.');
   }
 
-  finalizar(): void {
+  async finalizar(): Promise<void> {
     if (!this.cronometroActivo) return;
-    const finalizado = this.servicio.finalizarCronometro(this.cronometroActivo.id);
+    const finalizado = await this.servicio.finalizarCronometro(this.cronometroActivo.id);
     this.recargar();
     this.editar(finalizado);
     this.aviso('Tarea finalizada. Revisá la duración antes de guardar.');
@@ -300,16 +303,16 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
     this.filtros = { proyecto: '', desde: '', hasta: '', modulo: '', actividad: '' };
   }
 
-  eliminar(registro: RegistroHoraDesarrollo): void {
+  async eliminar(registro: RegistroHoraDesarrollo): Promise<void> {
     if (!confirm(`¿Eliminar el registro del ${registro.fecha} de ${registro.proyecto}?`)) return;
-    this.servicio.eliminar(registro.id);
+    await this.servicio.eliminar(registro.id);
     if (this.editandoId === registro.id) this.nuevoRegistro();
     this.recargar();
     this.aviso('Registro eliminado.');
   }
 
-  guardarConfiguracion(): void {
-    const config = this.servicio.guardarConfiguracion(this.valorHora, this.moneda);
+  async guardarConfiguracion(): Promise<void> {
+    const config = await this.servicio.guardarConfiguracion(this.valorHora, this.moneda);
     this.valorHora = config.valorHora;
     this.moneda = config.moneda;
     this.aviso('Valor de referencia guardado.');
@@ -317,9 +320,9 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
 
   // ── Licencia ───────────────────────────────────────────────
 
-  crearCredencial(): void {
+  async crearCredencial(): Promise<void> {
     try {
-      this.servicio.crearCredencial(this.credencialUsuario, this.contrasenaNueva);
+      await this.servicio.crearCredencial(this.credencialUsuario, this.contrasenaNueva);
       this.contrasenaNueva = '';
       this.licencia = this.servicio.getLicencia();
       this.aviso('Credencial guardada. La licencia sigue en modo demo hasta activarla.');
@@ -328,8 +331,8 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
     }
   }
 
-  activarLicencia(): void {
-    if (this.servicio.activarLicencia(this.usuarioActivacion, this.contrasenaActivacion)) {
+  async activarLicencia(): Promise<void> {
+    if (await this.servicio.activarLicencia(this.usuarioActivacion, this.contrasenaActivacion)) {
       this.contrasenaActivacion = '';
       this.licencia = this.servicio.getLicencia();
       this.aviso('Licencia final activada correctamente.');

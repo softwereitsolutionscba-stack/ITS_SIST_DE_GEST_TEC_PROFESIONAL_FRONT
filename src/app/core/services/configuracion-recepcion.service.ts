@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../datos/almacen';
+
 export interface ConfiguracionRecepcion {
   /** Permite que los técnicos activos figuren como "Recibido por" en las órdenes de trabajo. */
   permitirTecnicosRecibir: boolean;
@@ -8,15 +10,16 @@ export interface ConfiguracionRecepcion {
 /** Configuración general de la recepción de equipos. */
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionRecepcionService {
-  private readonly storageKey = 'st_config_recepcion';
 
   private readonly valoresPorDefecto: ConfiguracionRecepcion = {
     permitirTecnicosRecibir: true
   };
 
+  constructor(private readonly almacen: Almacen) {}
+
   get(): ConfiguracionRecepcion {
     try {
-      const data = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
+      const data = this.almacen.configuracion<any>('recepcion');
       if (!data || typeof data !== 'object') return { ...this.valoresPorDefecto };
       return {
         permitirTecnicosRecibir: data.permitirTecnicosRecibir === true
@@ -26,11 +29,11 @@ export class ConfiguracionRecepcionService {
     }
   }
 
-  guardar(permitirTecnicosRecibir: boolean): ConfiguracionRecepcion {
+  async guardar(permitirTecnicosRecibir: boolean): Promise<ConfiguracionRecepcion> {
     const config: ConfiguracionRecepcion = {
       permitirTecnicosRecibir: permitirTecnicosRecibir === true
     };
-    localStorage.setItem(this.storageKey, JSON.stringify(config));
+    await this.almacen.guardarConfiguracion('recepcion', config);
     return config;
   }
 }

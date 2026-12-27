@@ -13,28 +13,521 @@
   </header>
 
   <nav class='ar-tabs' aria-label='Secciones del módulo'>
-    <button type='button' [class.activo]='tab === "nuevo"' (click)='cambiarTab("nuevo")'>Nuevo aviso / reporte</button>
-    <button type='button' [class.activo]='tab === "recibidos"' (click)='cambiarTab("recibidos")'>Recibidos</button>
-    <button type='button' [class.activo]='tab === "enviados"' (click)='cambiarTab("enviados")'>Enviados</button>
-    <button type='button' [class.activo]='tab === "historial"' (click)='cambiarTab("historial")'>Historial</button>
-    <button type='button' [class.activo]='tab === "notificaciones"' (click)='cambiarTab("notificaciones")'>Notificaciones</button>
-    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "panel"' (click)='cambiarTab("panel")'>panel de mesa de ayuda</button>
-    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "actualizaciones"' (click)='cambiarTab("actualizaciones")'>Actualizaciones</button>
-    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "areas"' (click)='cambiarTab("areas")'>Áreas y responsables</button>
-    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "config"' (click)='cambiarTab("config")'>Configuración</button>
-    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "horas"' (click)='cambiarTab("horas")'>Registro de horas y licencia</button>
+    <button type='button' [class.activo]='tab === "nuevo"' (click)='irA("nuevo")'>Nuevo aviso / reporte</button>
+    <button type='button' [class.activo]='tab === "recibidos"' (click)='irA("recibidos")'>Recibidos</button>
+    <button type='button' [class.activo]='tab === "enviados"' (click)='irA("enviados")'>Enviados</button>
+    <button type='button' [class.activo]='tab === "historial"' (click)='irA("historial")'>Historial</button>
+    <button type='button' [class.activo]='tab === "notificaciones"' (click)='irA("notificaciones")'>Notificaciones</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "panel"' (click)='irA("panel")'>panel de mesa de ayuda</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "actualizaciones"' (click)='irA("actualizaciones")'>Actualizaciones</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "areas"' (click)='irA("areas")'>Áreas y responsables</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "config"' (click)='irA("config")'>Configuración</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "horas"' (click)='irA("horas")'>Registro de horas y licencia</button>
   </nav>
 
-  <div class='ar-grid ar-filtros'>
-    <label class='ar-field'>
-      <span>Desde</span>
-      <app-fecha-entrega-picker [value]="filtros.desde" (valueChange)="filtros.desde = $event"></app-fecha-entrega-picker>
-    </label>
-    <label class='ar-field'>
-      <span>Hasta</span>
-      <app-fecha-entrega-picker [value]="filtros.hasta" (valueChange)="filtros.hasta = $event"></app-fecha-entrega-picker>
-    </label>
-    <label class='ar-field'><span>Generado por</span><input type='text' [(ngModel)]='filtros.generador' (ngModelChange)='actualizarListas()' /></label>
-    <label class='ar-field'><span>Destinatario</span><input type='text' [(ngModel)]='filtros.destinatario' (ngModelChange)='actualizarListas()' /></label>
-  </div>
+  <p class='ar-mensaje' *ngIf='mensaje' [class.ar-mensaje--error]='mensajeError' role='status'>{{ mensaje }}</p>
+
+  <!-- Alta -->
+  <section class='ar-card' *ngIf='tab === "nuevo"'>
+    <div class='ar-card__header'>
+      <span class='material-symbols-outlined'>campaign</span>
+      <div>
+        <h2>Nuevo aviso / reporte</h2>
+        <p>Se guarda en el historial con su número y se prepara el envío por WhatsApp a soporte.</p>
+      </div>
+    </div>
+
+    <div class='ar-tipo-selector'>
+      <button type='button' [class.seleccionado]='tipoNuevo === "Aviso"' [attr.aria-pressed]='tipoNuevo === "Aviso"' (click)='tipoNuevo = "Aviso"'>
+        <span class='material-symbols-outlined'>notifications</span>
+        <strong>AVISO</strong>
+        <small>Para comunicar una novedad o un pedido.</small>
+      </button>
+      <button type='button' [class.seleccionado]='tipoNuevo === "Reporte"' [attr.aria-pressed]='tipoNuevo === "Reporte"' (click)='tipoNuevo = "Reporte"'>
+        <span class='material-symbols-outlined'>bug_report</span>
+        <strong>REPORTE</strong>
+        <small>Para informar un problema del sistema.</small>
+      </button>
+    </div>
+
+    <div class='ar-grid'>
+      <label class='ar-field ar-field--full'>
+        <span>Título *</span>
+        <input type='text' name='titulo' [(ngModel)]='form.titulo' placeholder='Resumen en pocas palabras' />
+      </label>
+      <label class='ar-field ar-field--full'>
+        <span>Detalle del aviso/reporte *</span>
+        <textarea name='descripcion' rows='5' [(ngModel)]='form.descripcion' placeholder='Contá qué pasa y desde cuándo'></textarea>
+      </label>
+      <ng-container *ngIf='tipoNuevo === "Reporte"'>
+        <label class='ar-field'>
+          <span>Modalidad en la que ocurre el problema que describe</span>
+          <input type='text' name='modulo' [(ngModel)]='form.modulo' placeholder='Ej: Presupuestos' />
+        </label>
+        <label class='ar-field'>
+          <span>Tipo de inconveniente</span>
+          <input type='text' name='tipoInconveniente' [(ngModel)]='form.tipoInconveniente' placeholder='Ej: Error al guardar' />
+        </label>
+      </ng-container>
+
+      <div class='ar-field ar-area-fija'>
+        <span>Origen y destino fijos</span>
+        <div class='ar-area-fija__valor'>
+          <span class='material-symbols-outlined'>support_agent</span>
+          <strong>{{ areaSoporte }}</strong>
+        </div>
+      </div>
+      <div class='ar-field ar-fecha-fija'>
+        <span>Fecha y hora</span>
+        <div class='ar-fecha-fija__valor'>
+          <span class='material-symbols-outlined'>schedule</span>
+          <strong>{{ fechaHoraRegistroTexto }}</strong>
+        </div>
+        <small>Se registra el momento exacto en que guardás.</small>
+      </div>
+
+      <div class='prioridad-field'>
+        <span class='prioridad-label'>Prioridad</span>
+        <button type='button' class='prioridad-trigger' [ngClass]='prioridadClass(form.prioridad)' (click)='togglePrioridadDropdown()'
+          aria-haspopup='listbox' [attr.aria-expanded]='prioridadDropdownOpen' aria-label='Prioridad del aviso o reporte'>
+          <span class='prioridad-dot' aria-hidden='true'></span>
+          <span class='prioridad-value'>{{ form.prioridad }}</span>
+          <span class='prioridad-chevron' [class.prioridad-chevron--open]='prioridadDropdownOpen' aria-hidden='true'></span>
+        </button>
+        <div class='prioridad-panel' *ngIf='prioridadDropdownOpen' role='listbox' aria-label='Prioridad'>
+          <div class='prioridad-panel__header'>Seleccionar prioridad</div>
+          <button type='button' class='prioridad-option' *ngFor='let p of prioridades' role='option'
+            [ngClass]='prioridadClass(p)' [class.prioridad-option--activo]='p === form.prioridad'
+            [attr.aria-selected]='p === form.prioridad' (click)='seleccionarPrioridad(p)'>
+            <span class='prioridad-option__dot' aria-hidden='true'></span>
+            <span class='prioridad-option__text'>
+              <span class='prioridad-option__name'>{{ p }}</span>
+              <span class='prioridad-option__desc'>{{ prioridadDescripcion(p) }}</span>
+            </span>
+            <span class='material-symbols-outlined prioridad-option__check' *ngIf='p === form.prioridad'>check</span>
+          </button>
+        </div>
+        <div class='prioridad-backdrop' *ngIf='prioridadDropdownOpen' (click)='prioridadDropdownOpen = false'></div>
+      </div>
+    </div>
+
+    <div class='ar-actions'>
+      <button type='button' class='ar-btn ar-btn--whatsapp' (click)='enviarPorWhatsApp()'>
+        <i class='fa fa-whatsapp' aria-hidden='true'></i>
+        Guardar y enviar
+      </button>
+    </div>
+  </section>
+
+  <!-- Seguimiento de la comunicación abierta -->
+  <section class='ar-card ar-detalle' *ngIf='seleccionada && muestraSeguimiento' id='ar-seguimiento'>
+    <ng-container *ngIf='seleccionada as com'>
+      <div class='ar-card__header'>
+        <span class='material-symbols-outlined'>forum</span>
+        <div>
+          <h2>{{ com.numero }} · {{ com.titulo }}</h2>
+          <p>{{ com.tipo }} de {{ com.autorNombre }}</p>
+        </div>
+        <button type='button' class='ar-btn ar-btn--danger ar-btn--sm ar-cerrar' (click)='seleccionada = null'>Cerrar</button>
+      </div>
+
+      <p class='ar-detalle__descripcion'>{{ com.descripcion }}</p>
+
+      <div class='ar-detalle__grid'>
+        <div><strong>Estado</strong><span>{{ com.estado }}</span></div>
+        <div><strong>Prioridad</strong><span>{{ com.prioridad }}</span></div>
+        <div><strong>Fecha y hora</strong><span>{{ com.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</span></div>
+        <div><strong>Destinatario</strong><span><ng-container *ngFor='let d of com.destinatarios; let ultimo = last'>{{ d.nombre }}{{ ultimo ? '' : ', ' }}</ng-container></span></div>
+        <div><strong>Responsable</strong><span>{{ com.responsableNombre || 'Sin asignar' }}</span></div>
+        <div><strong>Lectura</strong><span>{{ (com.fechaLectura | date:'dd/MM/yyyy HH:mm') || 'Sin leer' }}</span></div>
+        <div><strong>Confirmación</strong><span>{{ (com.fechaConfirmacion | date:'dd/MM/yyyy HH:mm') || 'Sin confirmar' }}</span></div>
+        <div><strong>Finalización</strong><span>{{ (com.fechaFinalizacion | date:'dd/MM/yyyy HH:mm') || 'En curso' }}</span></div>
+        <ng-container *ngIf='com.tipo === "Reporte"'>
+          <div><strong>Modalidad</strong><span>{{ com.modulo }}</span></div>
+          <div><strong>Inconveniente</strong><span>{{ com.tipoInconveniente }}</span></div>
+        </ng-container>
+      </div>
+
+      <div class='ar-detalle__acciones'>
+        <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='!com.fechaConfirmacion' (click)='confirmar(com)'>Confirmar recepción</button>
+        <button type='button' class='ar-btn ar-btn--sistema ar-btn--sm' *ngIf='com.estado !== "Pendiente"' (click)='marcarPendiente(com)'>Marcar pendiente</button>
+        <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='!com.fechaFinalizacion' (click)='resolver(com)'>Marcar como resuelto</button>
+      </div>
+
+      <div class='ar-detalle__bloque' *ngIf='com.solucion'>
+        <h3>Solución aplicada</h3>
+        <p class='ar-detalle__descripcion'>{{ com.solucion }}</p>
+      </div>
+
+      <div class='ar-detalle__bloque'>
+        <h3>Responder</h3>
+        <label class='ar-field'>
+          <textarea name='respuesta' rows='3' [(ngModel)]='respuesta' aria-label='Respuesta' placeholder='Escribí una respuesta'></textarea>
+        </label>
+        <div class='ar-actions ar-actions--inline'>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' [disabled]='!respuesta.trim()' (click)='responder(com)'>Agregar respuesta</button>
+        </div>
+      </div>
+
+      <ng-container *ngIf='esAdmin'>
+        <div class='ar-detalle__bloque'>
+          <h3>Gestión</h3>
+          <div class='ar-detalle__acciones'>
+            <label class='ar-field'>
+              <span>Estado</span>
+              <select name='estado' [ngModel]='com.estado' (ngModelChange)='cambiarEstado(com, $event)'>
+                <option *ngFor='let e of estadosSeleccion' [ngValue]='e'>{{ e }}</option>
+              </select>
+            </label>
+          </div>
+          <div class='ar-detalle__acciones'>
+            <label class='ar-field'>
+              <span>Reasignar a</span>
+              <select name='reasignarDestino' [(ngModel)]='reasignarDestinoId'>
+                <option *ngFor='let o of opcionesReasignacion' [ngValue]='o.id'>{{ o.nombre }} · {{ o.detalle }}</option>
+              </select>
+            </label>
+            <label class='ar-field'>
+              <span>Responsable</span>
+              <select name='reasignarResponsable' [(ngModel)]='reasignarResponsableId'>
+                <option ngValue=''>Sin responsable</option>
+                <option *ngFor='let r of responsables' [ngValue]='r.id'>{{ r.nombre }}</option>
+              </select>
+            </label>
+            <button type='button' class='ar-btn ar-btn--primary' (click)='reasignar(com)'>Reasignar</button>
+          </div>
+        </div>
+
+        <div class='ar-detalle__bloque'>
+          <h3>Registrar solución</h3>
+          <label class='ar-field'>
+            <textarea name='solucion' rows='3' [(ngModel)]='solucion' aria-label='Solución' placeholder='Qué se hizo para resolverlo'></textarea>
+          </label>
+          <div class='ar-actions ar-actions--inline'>
+            <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' [disabled]='!solucion.trim()' (click)='aplicarSolucion(com)'>Registrar solución</button>
+          </div>
+        </div>
+
+        <div class='ar-detalle__bloque'>
+          <h3>Observaciones internas</h3>
+          <p class='ar-detalle__descripcion' *ngFor='let o of com.observacionesInternas'>{{ o }}</p>
+          <label class='ar-field'>
+            <textarea name='observacion' rows='2' [(ngModel)]='observacionInterna' aria-label='Observación interna' placeholder='Solo la ven los administradores'></textarea>
+          </label>
+          <div class='ar-actions ar-actions--inline'>
+            <button type='button' class='ar-btn ar-btn--sistema ar-btn--sm' [disabled]='!observacionInterna.trim()' (click)='agregarObservacion(com)'>Agregar observación</button>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class='ar-detalle__bloque'>
+        <h3>Historial de seguimiento</h3>
+        <ul class='ar-timeline'>
+          <li *ngFor='let h of historialSeleccionada'>
+            <strong>{{ h.accion }}</strong>
+            <span>{{ h.detalle }}</span>
+            <small>{{ h.usuarioNombre }} · {{ h.fecha | date:'dd/MM/yyyy HH:mm:ss' }}</small>
+          </li>
+        </ul>
+      </div>
+    </ng-container>
+  </section>
+
+  <!-- Recibidos, enviados e historial -->
+  <section class='ar-card' *ngIf='tab === "recibidos" || tab === "enviados" || tab === "historial"'>
+    <div class='ar-card__header'>
+      <span class='material-symbols-outlined'>{{ tab === 'recibidos' ? 'inbox' : tab === 'enviados' ? 'outbox' : 'history' }}</span>
+      <div>
+        <h2>{{ tab === 'recibidos' ? 'Recibidos' : tab === 'enviados' ? 'Enviados' : 'Historial de avisos y reportes' }}</h2>
+        <p *ngIf='tab === "recibidos"'>Avisos y reportes dirigidos a vos.</p>
+        <p *ngIf='tab === "enviados"'>Avisos y reportes que cargaste.</p>
+        <p *ngIf='tab === "historial"'>Los avisos y reportes quedan guardados: no se borran al enviarlos por WhatsApp.</p>
+      </div>
+    </div>
+
+    <div class='ar-list'>
+      <article class='ar-item' *ngFor='let com of listaBandeja'>
+        <div class='ar-item__top'>
+          <span class='ar-badge' [class.ar-badge--reporte]='com.tipo === "Reporte"'>{{ com.tipo }}</span>
+          <span class='ar-badge ar-badge--prioridad' [class.ar-badge--critica]='com.prioridad === "Crítica"'>{{ com.prioridad }}</span>
+          <span class='ar-badge ar-badge--estado'>{{ com.estado }}</span>
+          <span class='ar-numero'>{{ com.numero }}</span>
+        </div>
+        <h3>{{ com.titulo }}</h3>
+        <p>{{ com.descripcion }}</p>
+        <div class='ar-item__meta'>
+          <span>Fecha y hora: {{ com.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+          <span>Generado por: {{ com.autorNombre }}</span>
+          <span *ngIf='com.responsableNombre'>Responsable: {{ com.responsableNombre }}</span>
+        </div>
+        <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' (click)='verSeguimiento(com)'>Ver seguimiento</button>
+      </article>
+      <p class='ar-empty' *ngIf='!listaBandeja.length'>Todavía no hay avisos ni reportes.</p>
+    </div>
+  </section>
+
+  <!-- Notificaciones -->
+  <section class='ar-card' *ngIf='tab === "notificaciones"'>
+    <div class='ar-card__header'>
+      <span class='material-symbols-outlined'>notifications</span>
+      <div>
+        <h2>Notificaciones</h2>
+        <p>Quedan guardadas aunque cierres sesión. Marcarlas como leídas no las borra.</p>
+      </div>
+    </div>
+    <div class='ar-list'>
+      <article class='ar-item ar-item--notif' *ngFor='let n of notificacionesLista' [class.leida]='n.leida'>
+        <div class='ar-item__top'>
+          <span class='ar-badge' [class.ar-badge--reporte]='n.tipo === "Reporte"'>{{ n.tipo }}</span>
+          <span class='ar-badge ar-badge--prioridad' [class.ar-badge--critica]='n.prioridad === "Crítica"'>{{ n.prioridad }}</span>
+          <span class='ar-badge ar-badge--estado'>{{ n.leida ? 'Leída' : 'Pendiente' }}</span>
+        </div>
+        <h3>{{ n.titulo }}</h3>
+        <p>{{ n.detalle }}</p>
+        <div class='ar-item__meta'>
+          <span>{{ n.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+          <span>De: {{ n.autorNombre }}</span>
+        </div>
+        <div class='ar-actions ar-actions--inline'>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='!n.leida' (click)='marcarNotificacionLeida(n)'>Marcar leída</button>
+          <button type='button' class='ar-btn ar-btn--sistema ar-btn--sm' *ngIf='n.leida' (click)='marcarNotificacionPendiente(n)'>Marcar pendiente</button>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='n.tipo !== "Actualización"' (click)='abrirDesdeNotificacion(n)'>Ver seguimiento</button>
+        </div>
+      </article>
+      <p class='ar-empty' *ngIf='!notificacionesLista.length'>No tenés notificaciones.</p>
+    </div>
+  </section>
+
+  <ng-container *ngIf='esAdmin'>
+    <!-- Panel -->
+    <section class='ar-card' *ngIf='tab === "panel"'>
+      <div class='ar-card__header'>
+        <span class='material-symbols-outlined'>support_agent</span>
+        <div>
+          <h2>Panel de mesa de ayuda</h2>
+          <p>Estado general, filtros y gestión de todas las comunicaciones.</p>
+        </div>
+      </div>
+
+      <div class='ar-stats'>
+        <div><strong>{{ totalPendientes }}</strong><span>Pendientes</span></div>
+        <div><strong>{{ totalCriticos }}</strong><span>Críticos abiertos</span></div>
+        <div><strong>{{ totalDesarrollo }}</strong><span>En desarrollo</span></div>
+        <div><strong>{{ totalSolucionados }}</strong><span>Solucionados</span></div>
+        <div><strong>{{ totalAvisosNoLeidos }}</strong><span>Avisos sin leer</span></div>
+      </div>
+
+      <div class='ar-grid ar-filtros'>
+        <div class='ar-field'>
+          <span>Desde</span>
+          <app-fecha-entrega-picker [permitirPasados]='true' [value]='filtros["desde"]' (valueChange)='filtrar("desde", $event)'></app-fecha-entrega-picker>
+        </div>
+        <div class='ar-field'>
+          <span>Hasta</span>
+          <app-fecha-entrega-picker [permitirPasados]='true' [value]='filtros["hasta"]' (valueChange)='filtrar("hasta", $event)'></app-fecha-entrega-picker>
+        </div>
+        <label class='ar-field'><span>Generado por</span><input type='text' name='fGenerador' [ngModel]='filtros["generador"]' (ngModelChange)='filtrar("generador", $event)' /></label>
+        <label class='ar-field'><span>Destinatario</span><input type='text' name='fDestinatario' [ngModel]='filtros["destinatario"]' (ngModelChange)='filtrar("destinatario", $event)' /></label>
+        <label class='ar-field'><span>Área</span><input type='text' name='fArea' [ngModel]='filtros["area"]' (ngModelChange)='filtrar("area", $event)' /></label>
+        <label class='ar-field'>
+          <span>Tipo</span>
+          <select name='fTipo' [ngModel]='filtros["tipo"]' (ngModelChange)='filtrar("tipo", $event)'>
+            <option value=''>Todos</option>
+            <option value='Aviso'>Aviso</option>
+            <option value='Reporte'>Reporte</option>
+          </select>
+        </label>
+        <label class='ar-field'>
+          <span>Prioridad</span>
+          <select name='fPrioridad' [ngModel]='filtros["prioridad"]' (ngModelChange)='filtrar("prioridad", $event)'>
+            <option value=''>Todas</option>
+            <option *ngFor='let p of prioridades' [value]='p'>{{ p }}</option>
+          </select>
+        </label>
+        <label class='ar-field'>
+          <span>Estado</span>
+          <select name='fEstado' [ngModel]='filtros["estado"]' (ngModelChange)='filtrar("estado", $event)'>
+            <option value=''>Todos</option>
+            <option *ngFor='let e of estadosFiltro' [value]='e'>{{ e }}</option>
+          </select>
+        </label>
+      </div>
+      <div class='ar-actions ar-actions--inline'>
+        <button type='button' class='ar-btn ar-btn--danger ar-btn--sm' (click)='limpiarFiltros()'>Limpiar filtros</button>
+        <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' (click)='enviarRecordatoriosAutomaticos()'>Registrar recordatorios de pendientes</button>
+      </div>
+
+      <div class='ar-table-wrap'>
+        <table class='ar-table'>
+          <thead>
+            <tr><th>Número</th><th>Tipo</th><th>Título</th><th>Generado por</th><th>Destinatario</th><th>Prioridad</th><th>Estado</th><th>Fecha y hora</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor='let com of comunicacionesFiltradasLista'>
+              <td><strong>{{ com.numero }}</strong></td>
+              <td>{{ com.tipo }}</td>
+              <td>{{ com.titulo }}</td>
+              <td>{{ com.autorNombre }}</td>
+              <td>{{ com.responsableNombre || com.destinatarios[0]?.nombre }}</td>
+              <td>{{ com.prioridad }}</td>
+              <td>{{ com.estado }}</td>
+              <td>{{ com.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><button type='button' class='ar-btn ar-btn--primary ar-btn--sm' (click)='verSeguimiento(com)'>Gestionar</button></td>
+            </tr>
+            <tr *ngIf='!comunicacionesFiltradasLista.length'><td colspan='9'>No hay comunicaciones con esos filtros.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Actualizaciones -->
+    <section class='ar-card' *ngIf='tab === "actualizaciones"'>
+      <div class='ar-card__header'>
+        <span class='material-symbols-outlined'>system_update</span>
+        <div>
+          <h2>Actualizaciones del sistema</h2>
+          <p>Registrá cada intervención. Publicarla avisa a los usuarios; no instala ni despliega nada.</p>
+        </div>
+      </div>
+
+      <div class='ar-grid'>
+        <label class='ar-field'>
+          <span>Tipo</span>
+          <select name='aTipo' [(ngModel)]='actualizacionForm.tipo'>
+            <option *ngFor='let t of tiposActualizacion' [ngValue]='t'>{{ t }}</option>
+          </select>
+        </label>
+        <div class='ar-field'>
+          <span>Fecha de intervención</span>
+          <app-fecha-entrega-picker [permitirPasados]='true' [value]='actualizacionForm.fechaIntervencion' (valueChange)='actualizacionForm.fechaIntervencion = $event'></app-fecha-entrega-picker>
+        </div>
+        <label class='ar-field'><span>Sistema *</span><input type='text' name='aSistema' [(ngModel)]='actualizacionForm.sistema' /></label>
+        <label class='ar-field'><span>Cliente o instalación</span><input type='text' name='aCliente' [(ngModel)]='actualizacionForm.clienteInstalacion' /></label>
+        <label class='ar-field'><span>Módulo</span><input type='text' name='aModulo' [(ngModel)]='actualizacionForm.modulo' /></label>
+        <label class='ar-field'><span>Responsable</span><input type='text' name='aResponsable' [(ngModel)]='actualizacionForm.responsable' /></label>
+        <label class='ar-field'><span>Versión anterior</span><input type='text' name='aAnterior' [(ngModel)]='actualizacionForm.versionAnterior' /></label>
+        <label class='ar-field'><span>Versión nueva</span><input type='text' name='aNueva' [(ngModel)]='actualizacionForm.versionNueva' /></label>
+        <label class='ar-field ar-field--full'><span>Commit Git</span><input type='text' name='aCommit' [(ngModel)]='actualizacionForm.commitGit' /></label>
+        <label class='ar-field ar-field--full'><span>Problema *</span><textarea name='aProblema' rows='3' [(ngModel)]='actualizacionForm.descripcionProblema'></textarea></label>
+        <label class='ar-field ar-field--full'><span>Solución implementada *</span><textarea name='aSolucion' rows='3' [(ngModel)]='actualizacionForm.solucionImplementada'></textarea></label>
+        <label class='ar-field ar-field--full'><span>Observaciones técnicas</span><textarea name='aObservaciones' rows='2' [(ngModel)]='actualizacionForm.observacionesTecnicas'></textarea></label>
+      </div>
+      <div class='ar-actions'>
+        <button type='button' class='ar-btn ar-btn--primary' (click)='guardarActualizacion()'>Guardar actualización</button>
+      </div>
+
+      <div class='ar-list ar-lista-separada'>
+        <article class='ar-item' *ngFor='let a of actualizacionesLista'>
+          <div class='ar-item__top'>
+            <span class='ar-badge'>{{ a.tipo }}</span>
+            <span class='ar-badge ar-badge--estado'>{{ a.estado }}</span>
+            <span class='ar-numero'>{{ a.numero }}</span>
+          </div>
+          <h3>{{ a.sistema }}<ng-container *ngIf='a.modulo'> · {{ a.modulo }}</ng-container></h3>
+          <p><strong>Problema:</strong> {{ a.descripcionProblema }}</p>
+          <p><strong>Solución:</strong> {{ a.solucionImplementada }}</p>
+          <div class='ar-item__meta'>
+            <span>Fecha: {{ a.fechaIntervencion | date:'dd/MM/yyyy' }}</span>
+            <span *ngIf='a.versionNueva'>Versión: {{ a.versionAnterior || '—' }} → {{ a.versionNueva }}</span>
+            <span *ngIf='a.responsable'>Responsable: {{ a.responsable }}</span>
+            <span *ngIf='a.clienteInstalacion'>Instalación: {{ a.clienteInstalacion }}</span>
+            <span *ngIf='a.commitGit'>Commit: {{ a.commitGit }}</span>
+          </div>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='a.estado !== "Publicada"' (click)='publicar(a)'>Publicar y notificar</button>
+        </article>
+        <p class='ar-empty' *ngIf='!actualizacionesLista.length'>Todavía no hay actualizaciones registradas.</p>
+      </div>
+    </section>
+
+    <!-- Áreas y responsables -->
+    <section class='ar-card' *ngIf='tab === "areas"'>
+      <div class='ar-card__header'>
+        <span class='material-symbols-outlined'>groups</span>
+        <div>
+          <h2>Áreas y responsables</h2>
+          <p>Si un área no tiene responsable, sus avisos llegan a los administradores.</p>
+        </div>
+      </div>
+
+      <div class='ar-grid'>
+        <label class='ar-field'><span>Nueva área</span><input type='text' name='nuevaArea' [(ngModel)]='nuevaArea' placeholder='Nombre del área' /></label>
+        <label class='ar-field'>
+          <span>Responsable del área</span>
+          <select name='areaResponsable' [(ngModel)]='areaResponsableId'>
+            <option value=''>Sin responsable</option>
+            <option *ngFor='let r of responsables' [value]='r.id'>{{ r.nombre }}</option>
+          </select>
+        </label>
+      </div>
+      <div class='ar-actions ar-actions--inline'>
+        <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' (click)='guardarArea()'>Guardar área</button>
+      </div>
+
+      <div class='ar-grid ar-lista-separada'>
+        <label class='ar-field'><span>Nuevo responsable</span><input type='text' name='responsableManual' [(ngModel)]='responsableManual' placeholder='Persona que no es usuario ni técnico' /></label>
+        <label class='ar-field'>
+          <span>Área del responsable</span>
+          <select name='responsableArea' [(ngModel)]='responsableManualArea'>
+            <option value=''>Sin área</option>
+            <option *ngFor='let a of areas' [value]='a.id'>{{ a.nombre }}</option>
+          </select>
+        </label>
+      </div>
+      <div class='ar-actions ar-actions--inline'>
+        <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' (click)='crearResponsable()'>Agregar responsable</button>
+      </div>
+
+      <ul class='ar-areas'>
+        <li *ngFor='let a of areas'>
+          <div>
+            <strong>{{ a.nombre }}</strong>
+            <small>{{ a.responsableNombre ? 'Responsable: ' + a.responsableNombre : 'Sin responsable asignado' }}</small>
+          </div>
+          <label class='ar-field'>
+            <select [id]='"resp-" + a.id' [attr.aria-label]='"Responsable de " + a.nombre'>
+              <option value=''>Seleccionar responsable</option>
+              <option *ngFor='let r of responsables' [value]='r.id' [selected]='r.id === a.responsableId'>{{ r.nombre }}</option>
+            </select>
+          </label>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' (click)='asignarResponsable(a)'>Asignar</button>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Configuración -->
+    <section class='ar-card' *ngIf='tab === "config"'>
+      <div class='ar-card__header'>
+        <span class='material-symbols-outlined'>settings</span>
+        <div>
+          <h2>Configuración de WhatsApp</h2>
+          <p>Datos del proveedor para un futuro envío automático.</p>
+        </div>
+      </div>
+      <div class='ar-callout'>
+        <i class='fa fa-whatsapp' aria-hidden='true'></i>
+        <div>
+          <strong>Envío automático deshabilitado</strong>
+          <p>{{ config.whatsapp.estado }}</p>
+          <p>Mientras tanto, «Guardar y enviar» abre WhatsApp con el texto listo y vos confirmás el envío.</p>
+        </div>
+      </div>
+      <div class='ar-grid'>
+        <label class='ar-field'><span>Proveedor</span><input type='text' name='cProveedor' [(ngModel)]='config.whatsapp.proveedor' /></label>
+        <label class='ar-field'><span>Dirección del servicio</span><input type='text' name='cEndpoint' [(ngModel)]='config.whatsapp.endpoint' placeholder='https://' /></label>
+        <label class='ar-check'>
+          <input type='checkbox' name='cCredencial' [(ngModel)]='config.whatsapp.credencialEnServidor' />
+          La credencial está guardada en el servidor (no la escribas acá)
+        </label>
+      </div>
+      <div class='ar-actions'>
+        <button type='button' class='ar-btn ar-btn--primary' (click)='guardarConfig()'>Guardar configuración</button>
+        <button type='button' class='ar-btn ar-btn--danger' routerLink='/dashboard'>Salir</button>
+      </div>
+    </section>
+
+    <!-- Horas y licencia -->
+    <div class='ar-horas-integradas' *ngIf='tab === "horas"'>
+      <app-horas-desarrollo></app-horas-desarrollo>
+    </div>
+  </ng-container>
 </div>

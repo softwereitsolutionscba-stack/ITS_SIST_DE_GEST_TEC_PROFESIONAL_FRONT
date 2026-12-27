@@ -73,6 +73,14 @@ describe('FechaEntregaPickerComponent', () => {
     expect(emitido).toEqual(['']);
   });
 
+  it('permite días pasados cuando se pide', () => {
+    component.permitirPasados = true;
+    component.toggle();
+    component.mesAnterior();
+    component.elegirDia(component.dias.find(d => d.numero === 1)!);
+    expect(component.dias.some(d => d.numero > 0 && d.pasado)).toBeFalse();
+  });
+
   it('deshabilita los días pasados', () => {
     component.toggle();
     fixture.detectChanges();

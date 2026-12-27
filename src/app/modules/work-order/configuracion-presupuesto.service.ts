@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Almacen } from '../../core/datos/almacen';
 import { normalizarImporte } from '../../core/utils/importes.utils';
 import { RecargoUrgenciaTipo } from '../../core/utils/recargo-urgencia.utils';
 
@@ -28,7 +29,7 @@ export interface ConfiguracionPresupuesto {
 /** Días, valor y modalidad de los presupuestos emitidos. */
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionPresupuestoService {
-  private readonly storageKey = 'st_config_presupuesto';
+  constructor(private readonly almacen: Almacen) {}
 
   private readonly valoresPorDefecto: ConfiguracionPresupuesto = {
     dias: [7, 15, 30, 45, 60],
@@ -48,7 +49,7 @@ export class ConfiguracionPresupuestoService {
 
   get(): ConfiguracionPresupuesto {
     try {
-      const data = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
+      const data = this.almacen.configuracion<any>('presupuesto');
       if (!data || !Array.isArray(data.dias)) return this.copiaPorDefecto();
 
       const dias = this.sanitizar(data.dias);
@@ -81,7 +82,7 @@ export class ConfiguracionPresupuestoService {
     }
   }
 
-  guardar(
+  async guardar(
     dias: number[],
     diasPorDefecto: number,
     costoPresupuesto: number | null,
@@ -95,7 +96,7 @@ export class ConfiguracionPresupuestoService {
     recargoUrgenciaTipo: RecargoUrgenciaTipo = 'porcentaje',
     recargoUrgenciaValor: number = 0,
     costoPresupuestoGeneral: number | null = 0
-  ): ConfiguracionPresupuesto {
+  ): Promise<ConfiguracionPresupuesto> {
     const lista = this.sanitizar(dias);
     const costo = this.sanitizarCosto(costoPresupuesto);
     const sinCosto = sinCostoPresupuesto === true || costo === null || costo <= 0;
@@ -118,7 +119,7 @@ export class ConfiguracionPresupuestoService {
       sinCostoPresupuesto: sinCosto,
       opcionCobrarCargaDirecta: opcionCobrarCargaDirecta === true,
     };
-    localStorage.setItem(this.storageKey, JSON.stringify(config));
+    await this.almacen.guardarConfiguracion('presupuesto', config);
     return config;
   }
 
@@ -126,7 +127,7 @@ export class ConfiguracionPresupuestoService {
    * Guarda el costo mínimo de un tipo de equipo sin tocar el resto de la configuración.
    * Así el valor cargado desde una orden queda disponible para editarlo en Configuración.
    */
-  guardarMinimoPorEquipo(equipo: string, valor: number, presupuesto: boolean): ConfiguracionPresupuesto {
+  guardarMinimoPorEquipo(equipo: string, valor: number, presupuesto: boolean): Promise<ConfiguracionPresupuesto> {
     const config = this.get();
     const minimos = presupuesto
       ? { ...config.costoMinimoPorEquipoPresupuesto }
@@ -155,7 +156,7 @@ export class ConfiguracionPresupuestoService {
    * Guarda el VALOR del presupuesto de un tipo de equipo sin tocar el resto de la configuración.
    * Es distinto del costo mínimo de reparación y se puede editar en Configuración.
    */
-  guardarValorPresupuestoPorEquipo(equipo: string, valor: number): ConfiguracionPresupuesto {
+  guardarValorPresupuestoPorEquipo(equipo: string, valor: number): Promise<ConfiguracionPresupuesto> {
     const config = this.get();
     const valores = { ...config.valorPresupuestoPorEquipo };
     const numero = this.sanitizarCosto(valor);

@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { AlmacenApi } from '../../core/datos/almacen-api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Usuario, UserRole } from './usuario.model';
 import { PermisoKey, permisosPorRol } from './permisos.model';
 
@@ -11,114 +13,45 @@ export interface UsuarioRequest {
   permisos?: PermisoKey[];
   tecnicoId?: number;
   activo: boolean;
-  passwordLastChange?: string;
-  loginAttempts?: number;
-  lockedUntil?: string;
 }
+
+/** Largo mínimo que exige el servidor. */
+export const LARGO_MINIMO_PASSWORD = 8;
 
 @Injectable({ providedIn: 'root' })
 export class UsuariosService {
-  private readonly key = 'st_usuarios';
-
-  constructor() {
-    this.seed();
-  }
-
-  private seed(): void {
-    const list = this.getAll();
-    const admin = list.find(u => u.nombreUsuario?.trim().toLowerCase() === 'admin');
-
-    if (!admin) {
-      list.unshift({
-        id: 1,
-        nombreUsuario: 'admin',
-        nombre: 'Administrador',
-        email: 'admin@soporte.com',
-        password: 'admin123',
-        rol: 'Administrador' as UserRole,
-        permisos: permisosPorRol('Administrador'),
-        activo: true,
-        fechaCreacion: new Date().toISOString().slice(0, 10)
-      });
-      localStorage.setItem(this.key, JSON.stringify(list));
-      return;
-    }
-
-    // El administrador siempre debe poder ingresar con las credenciales por defecto.
-    const permisosAdmin = permisosPorRol('Administrador');
-    const permisosCompletos = !!admin.permisos
-      && permisosAdmin.every(p => admin.permisos!.includes(p));
-    const necesitaReparacion = admin.password !== 'admin123'
-      || admin.activo !== true
-      || admin.rol !== 'Administrador'
-      || !permisosCompletos;
-
-    if (necesitaReparacion) {
-      admin.password = 'admin123';
-      admin.activo = true;
-      admin.rol = 'Administrador' as UserRole;
-      admin.nombre = 'Administrador';
-      admin.email = admin.email || 'admin@soporte.com';
-      admin.permisos = permisosAdmin;
-      localStorage.setItem(this.key, JSON.stringify(list));
-    }
-  }
+  constructor(private readonly almacen: AlmacenApi, private readonly auth: AuthService) {}
 
   getAll(): Usuario[] {
-    const data = localStorage.getItem(this.key);
-    return data ? JSON.parse(data) : [];
+    return structuredClone(this.almacen.datos.usuarios);
   }
 
-  authenticate(nombreUsuario: string, password: string): Usuario | null {
-    const usuarioIngresado = (nombreUsuario ?? '').trim().toLowerCase();
-    return this.getAll().find(u =>
-      (u.nombreUsuario ?? '').trim().toLowerCase() === usuarioIngresado &&
-      u.password === password &&
-      u.activo
-    ) ?? null;
+  /** Valida las credenciales en el servidor, abre la sesión y carga los datos. */
+  async iniciarSesion(nombreUsuario: string, password: string): Promise<void> {
+    const { token } = await this.almacen.api.post<{ token: string }>('/auth/login', { nombreUsuario, password });
+    this.auth.setToken(token);
+    try {
+      await this.almacen.cargar();
+    } catch (error) {
+      this.auth.limpiarSesion();
+      throw error;
+    }
   }
 
-  create(request: UsuarioRequest): Usuario {
-    const list = this.getAll();
-    const nuevo: Usuario = {
-      id: Date.now(),
-      nombreUsuario: request.nombreUsuario,
-      nombre: request.nombre,
-      email: request.email,
-      password: request.password!,
-      rol: request.rol,
-      permisos: request.permisos ?? permisosPorRol(request.rol),
-      tecnicoId: request.tecnicoId,
-      activo: request.activo,
-      fechaCreacion: new Date().toISOString().slice(0, 10)
-    };
-    list.push(nuevo);
-    localStorage.setItem(this.key, JSON.stringify(list));
-    return nuevo;
+  create(request: UsuarioRequest): Promise<Usuario> {
+    return this.almacen.escribir(this.almacen.api.post<Usuario>('/usuarios', this.cuerpo(request)), u => {
+      this.almacen.datos.usuarios.push(u);
+    });
   }
 
-  update(id: number, request: UsuarioRequest): Usuario {
-    const list = this.getAll();
-    const idx = list.findIndex(u => u.id === id);
-    if (idx === -1) throw new Error('Usuario no encontrado');
-    list[idx] = {
-      ...list[idx],
-      nombre: request.nombre,
-      nombreUsuario: request.nombreUsuario,
-      email: request.email,
-      rol: request.rol,
-      permisos: request.permisos ?? permisosPorRol(request.rol),
-      tecnicoId: request.tecnicoId ?? undefined,
-      activo: request.activo,
-      ...(request.password ? { password: request.password } : {})
-    };
-    localStorage.setItem(this.key, JSON.stringify(list));
-    return list[idx];
+  update(id: number, request: UsuarioRequest): Promise<Usuario> {
+    return this.almacen.escribir(this.almacen.api.put<Usuario>(`/usuarios/${id}`, this.cuerpo(request)), u => this.reemplazar(u));
   }
 
-  delete(id: number): void {
-    const list = this.getAll().filter(u => u.id !== id);
-    localStorage.setItem(this.key, JSON.stringify(list));
+  delete(id: number): Promise<void> {
+    return this.almacen.escribir(this.almacen.api.delete(`/usuarios/${id}`), () => {
+      this.almacen.datos.usuarios = this.almacen.datos.usuarios.filter(u => u.id !== id);
+    });
   }
 
   /** Verifica si un usuario está bloqueado temporalmente */
@@ -128,55 +61,25 @@ export class UsuariosService {
   }
 
   /** Reinicia los intentos y desbloquea al usuario */
-  desbloquear(id: number): Usuario | null {
-    const list = this.getAll();
-    const idx = list.findIndex(u => u.id === id);
-    if (idx === -1) return null;
-    list[idx].loginAttempts = 0;
-    list[idx].lockedUntil = undefined;
-    this.setAll(list);
-    return list[idx];
+  desbloquear(id: number): Promise<Usuario> {
+    return this.almacen.escribir(this.almacen.api.post<Usuario>(`/usuarios/${id}/desbloquear`), u => this.reemplazar(u));
   }
 
-  /** Autenticación con bloqueo integrado */
-  autenticarConBloqueo(nombreUsuario: string, password: string): {
-    usuario: Usuario | null;
-    bloqueado: boolean;
-    intentosRestantes: number;
-  } {
-    const usuario = this.authenticate(nombreUsuario, password);
-    if (usuario) {
-      this.desbloquear(usuario.id!);
-      return { usuario, bloqueado: false, intentosRestantes: 0 };
-    }
-    const list = this.getAll();
-    const u = list.find(u => u.nombreUsuario?.trim().toLowerCase() === nombreUsuario.trim().toLowerCase());
-    const intentosRestantes = Math.max(0, 3 - (u?.loginAttempts ?? 0));
-    if (this.estaBloqueado(u!)) {
-      return { usuario: null, bloqueado: true, intentosRestantes };
-    }
-    const res = this.registrarIntentoFallido(nombreUsuario);
-    const restantes = Math.max(0, 3 - (res.usuario?.loginAttempts ?? 0));
-    return { usuario: null, bloqueado: res.bloqueado, intentosRestantes: restantes };
+  private reemplazar(usuario: Usuario): void {
+    this.almacen.datos.usuarios = this.almacen.datos.usuarios.map(u => u.id === usuario.id ? usuario : u);
   }
 
-  private registrarIntentoFallido(nombreUsuario: string): { bloqueado: boolean; usuario: Usuario } {
-    const list = this.getAll();
-    const idx = list.findIndex(u => u.nombreUsuario?.trim().toLowerCase() === nombreUsuario.trim().toLowerCase());
-    if (idx === -1) return { bloqueado: false, usuario: null };
-    const user = { ...list[idx] };
-    user.loginAttempts = (user.loginAttempts ?? 0) + 1;
-    if (user.loginAttempts >= 3) {
-      user.lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-      user.password = '';
-      this.setAll(list);
-      return { bloqueado: true, usuario: user };
-    }
-    this.setAll(list);
-    return { bloqueado: false, usuario: user };
-  }
-
-  private setAll(list: Usuario[]): void {
-    localStorage.setItem(this.key, JSON.stringify(list));
+  /** Solo lo que se puede editar: los intentos, bloqueos y fechas los lleva el servidor. */
+  private cuerpo(r: UsuarioRequest): object {
+    return {
+      nombre: r.nombre,
+      nombreUsuario: r.nombreUsuario,
+      email: r.email,
+      rol: r.rol,
+      permisos: r.permisos ?? permisosPorRol(r.rol),
+      tecnicoId: r.tecnicoId,
+      activo: r.activo,
+      ...(r.password ? { password: r.password } : {})
+    };
   }
 }

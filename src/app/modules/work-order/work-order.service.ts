@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../../core/datos/almacen';
+
 export interface HistorialEntry {
   fecha: string;
   usuario: string;
@@ -109,68 +111,30 @@ export interface WorkOrder {
   providedIn: 'root'
 })
 export class WorkOrderService {
-  private storageKey = 'work_orders';
+  constructor(private readonly almacen: Almacen) {}
 
   getAll(): WorkOrder[] {
-    const data = localStorage.getItem(this.storageKey);
-    const orders: WorkOrder[] = data ? JSON.parse(data) : [];
-    let migrated = false;
-    orders.forEach(o => {
-      if ((o.estado as string) === 'En Reparación') {
-        o.estado = 'En Reparación Interna';
-        migrated = true;
-      }
-      if ((o.estado as string) === 'Lista') {
-        o.estado = 'Lista para entregar';
-        migrated = true;
-      }
-      if ((o.estado as string) === 'Confirmada') {
-        o.estado = 'Aceptada';
-        migrated = true;
-      }
-      (o.historial ?? []).forEach(h => {
-        if (h.de === 'Confirmada') h.de = 'Aceptada';
-        if (h.a === 'Confirmada') h.a = 'Aceptada';
-      });
-    });
-    if (migrated) localStorage.setItem(this.storageKey, JSON.stringify(orders));
-    return orders;
+    return this.almacen.lista<WorkOrder>('ordenes');
   }
 
   getById(id: number): WorkOrder | undefined {
     return this.getAll().find(o => o.id === id);
   }
 
-  save(order: Omit<WorkOrder, 'id' | 'nro'>): WorkOrder {
-    const orders = this.getAll();
-    const maxNro = orders.reduce((max, o) => (o.nro > max ? o.nro : max), 0);
-    const newOrder: WorkOrder = {
-      id: Date.now(),
-      nro: maxNro + 1,
-      ...order
-    };
-    orders.push(newOrder);
-    localStorage.setItem(this.storageKey, JSON.stringify(orders));
-    return newOrder;
+  save(order: Omit<WorkOrder, 'id' | 'nro'>): Promise<WorkOrder> {
+    return this.almacen.crear<WorkOrder>('ordenes', order);
   }
 
-  update(id: number, data: Partial<Omit<WorkOrder, 'id'>>): WorkOrder {
-    const orders = this.getAll();
-    const idx = orders.findIndex(o => o.id === id);
-    if (idx === -1) throw new Error(`WorkOrder ${id} not found`);
-    orders[idx] = { ...orders[idx], ...data };
-    localStorage.setItem(this.storageKey, JSON.stringify(orders));
-    return orders[idx];
+  update(id: number, data: Partial<Omit<WorkOrder, 'id'>>): Promise<WorkOrder> {
+    return this.almacen.actualizar<WorkOrder>('ordenes', id, data);
   }
 
-  delete(id: number): void {
-    const orders = this.getAll().filter(o => o.id !== id);
-    localStorage.setItem(this.storageKey, JSON.stringify(orders));
+  delete(id: number): Promise<void> {
+    return this.almacen.borrar('ordenes', id);
   }
 
+  /** Próximo número estimado; el definitivo lo asigna el servidor al guardar. */
   getNextNumber(): number {
-    const orders = this.getAll();
-    if (orders.length === 0) return 1;
-    return Math.max(...orders.map(o => o.nro)) + 1;
+    return this.getAll().reduce((max, o) => Math.max(max, o.nro), 0) + 1;
   }
 }

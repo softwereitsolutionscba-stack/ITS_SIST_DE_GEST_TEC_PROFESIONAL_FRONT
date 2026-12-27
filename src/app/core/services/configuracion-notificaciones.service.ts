@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../datos/almacen';
+
 export type CanalNotificacion = 'Interno' | 'WhatsApp' | 'Email' | 'Llamada';
 
 export interface ReglaNotificacion {
@@ -77,10 +79,10 @@ const CONFIG_BASE: ConfiguracionNotificaciones = {
 
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionNotificacionesService {
-  private readonly storageKey = 'st_config_notificaciones';
+  constructor(private readonly almacen: Almacen) {}
 
   get(): ConfiguracionNotificaciones {
-    const datos = this.leer();
+    const datos = this.almacen.configuracion<Partial<ConfiguracionNotificaciones>>('notificaciones');
     const resultado = {} as ConfiguracionNotificaciones;
 
     (Object.keys(CONFIG_BASE) as ClaveReglaNotificacion[]).forEach(clave => {
@@ -101,7 +103,7 @@ export class ConfiguracionNotificacionesService {
     return resultado;
   }
 
-  guardar(config: ConfiguracionNotificaciones): ConfiguracionNotificaciones {
+  async guardar(config: ConfiguracionNotificaciones): Promise<ConfiguracionNotificaciones> {
     const normalizado = {} as ConfiguracionNotificaciones;
     (Object.keys(CONFIG_BASE) as ClaveReglaNotificacion[]).forEach(clave => {
       const regla = config?.[clave];
@@ -114,23 +116,13 @@ export class ConfiguracionNotificacionesService {
       };
     });
 
-    localStorage.setItem(this.storageKey, JSON.stringify(normalizado));
+    await this.almacen.guardarConfiguracion('notificaciones', normalizado);
     return normalizado;
   }
 
-  restablecer(): ConfiguracionNotificaciones {
-    localStorage.removeItem(this.storageKey);
+  async restablecer(): Promise<ConfiguracionNotificaciones> {
+    await this.almacen.quitarConfiguracion('notificaciones');
     return this.get();
-  }
-
-  private leer(): Partial<ConfiguracionNotificaciones> | null {
-    try {
-      const raw = localStorage.getItem(this.storageKey);
-      const datos = raw ? JSON.parse(raw) : null;
-      return datos && typeof datos === 'object' ? datos : null;
-    } catch {
-      return null;
-    }
   }
 
   private sanitizarParametro(valor: unknown, porDefecto?: number): number | undefined {

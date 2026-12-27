@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { mensajeDeError } from '../../datos/api.service';
 import { AuthService } from '../../services/auth.service';
 import { UsuariosService } from '../../../modules/usuarios/usuarios.service';
 import { linkWhatsApp, TELEFONO_SOPORTE_DESARROLLADOR } from '../../utils/whatsapp.utils';
@@ -42,31 +43,21 @@ export class LoginComponent implements OnInit {
     );
   }
 
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
+    if (this.loading) return;
     this.loginError = '';
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     this.loading = true;
-    setTimeout(() => {
+    try {
+      await this.usuariosService.iniciarSesion(this.f['usuario'].value, this.f['password'].value);
+      await this.router.navigate([this.authService.moduloInicialUrl()]);
+    } catch (error) {
+      this.loginError = mensajeDeError(error, 'No se pudo iniciar sesión.');
+    } finally {
       this.loading = false;
-      const resultado = this.usuariosService.autenticarConBloqueo(
-        this.f['usuario'].value,
-        this.f['password'].value
-      );
-      if (resultado.bloqueado) {
-        this.loginError = 'Usuario bloqueado temporalmente por intentos fallidos. Intente más tarde.';
-        return;
-      }
-      const user = resultado.usuario;
-      if (!user) {
-        this.loginError = 'Usuario o contraseña incorrectos.';
-        return;
-      }
-      this.authService.setSession(user.nombre, user.rol, user.id, user.tecnicoId, user.permisos);
-      const destino = this.authService.moduloInicialUrl();
-      this.router.navigate([destino]);
-    }, 400);
+    }
   }
 }

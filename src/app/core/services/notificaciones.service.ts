@@ -227,13 +227,13 @@ export class NotificacionesService {
   }
 
   /** Marca la notificación persistente como leída sin borrarla del historial. */
-  marcarLeidaSiCorresponde(notificacion: NotificacionTaller): void {
+  async marcarLeidaSiCorresponde(notificacion: NotificacionTaller): Promise<void> {
     if (notificacion.comunicacionId) {
-      this.avisosReportesService.marcarNotificacionLeida(notificacion.id);
+      await this.avisosReportesService.marcarNotificacionLeida(notificacion.id);
     }
   }
 
-  marcarAbandonado(ordenId: number): void {
+  async marcarAbandonado(ordenId: number): Promise<void> {
     const orden = this.workOrderService.getById(ordenId);
     if (!orden) return;
 
@@ -244,7 +244,7 @@ export class NotificacionesService {
       a: 'Abandonado',
     }];
 
-    this.workOrderService.update(ordenId, {
+    await this.workOrderService.update(ordenId, {
       estado: 'Abandonado',
       motivoCierre: orden.motivoCierre || MOTIVO_ABANDONO_AUTOMATICO,
       historial,

@@ -291,7 +291,7 @@ export class NotaCreditoFormComponent implements OnInit {
     control?.setValue(valor, { emitEvent: false });
   }
 
-  guardar(): void {
+  async guardar(): Promise<void> {
     this.mensaje = '';
     this.mensajeError = false;
 
@@ -319,9 +319,9 @@ export class NotaCreditoFormComponent implements OnInit {
     };
 
     if (this.modoEdicion && this.id) {
-      this.service.update(this.id, datos);
+      await this.service.update(this.id, datos);
     } else {
-      this.service.save(datos);
+      await this.service.save(datos);
     }
 
     this.router.navigate(['/notas-credito']);

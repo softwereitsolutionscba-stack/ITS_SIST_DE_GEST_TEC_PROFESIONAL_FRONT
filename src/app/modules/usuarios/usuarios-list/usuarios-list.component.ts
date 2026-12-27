@@ -2,9 +2,10 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Usuario, UserRole } from '../usuario.model';
 import { PermisoKey, PERMISOS, permisosPorRol } from '../permisos.model';
-import { UsuariosService, UsuarioRequest } from '../usuarios.service';
+import { LARGO_MINIMO_PASSWORD, UsuariosService, UsuarioRequest } from '../usuarios.service';
 import { TecnicosService } from '../../tecnicos/tecnicos.service';
 import { Tecnico } from '../../tecnicos/tecnico.model';
+import { mensajeDeError } from '../../../core/datos/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { dividirNombreCompleto, unirNombreApellido } from '../../../core/utils/nombres.utils';
 
@@ -162,12 +163,12 @@ export class UsuariosListComponent implements OnInit {
       apellido:         [nombre.apellido, Validators.required],
       nombreUsuario:    [usuario?.nombreUsuario    ?? '', Validators.required],
       email:            [usuario?.email            ?? ''],
-      password:         [usuario?.password         ?? (isNew ? '' : undefined),
-        isNew ? [Validators.required, Validators.minLength(4)] : [Validators.minLength(4)]],
+      password:         ['', isNew
+        ? [Validators.required, Validators.minLength(LARGO_MINIMO_PASSWORD)]
+        : [Validators.minLength(LARGO_MINIMO_PASSWORD)]],
       rol:              [rolInicial, Validators.required],
       tecnicoId:        [usuario?.tecnicoId        ?? null],
-      activo:           [usuario?.activo           ?? true],
-      passwordLastChange: [usuario?.passwordLastChange ?? undefined]
+      activo:           [usuario?.activo           ?? true]
     });
   }
 
@@ -183,7 +184,7 @@ export class UsuariosListComponent implements OnInit {
     this.dialogVisible = true;
   }
 
-  saveUsuario(): void {
+  async saveUsuario(): Promise<void> {
     if (this.usuarioForm.invalid) {
       this.usuarioForm.markAllAsTouched();
       return;
@@ -200,14 +201,13 @@ export class UsuariosListComponent implements OnInit {
       rol:           fv.rol,
       permisos,
       tecnicoId:     fv.rol === 'Técnico Externo' ? (fv.tecnicoId ?? undefined) : undefined,
-      activo:        fv.activo,
-      passwordLastChange: fv.passwordLastChange
+      activo:        fv.activo
     };
     if (fv.password) request.password = fv.password;
 
     const isNew = !this.editingId;
     try {
-      isNew ? this.service.create(request) : this.service.update(this.editingId!, request);
+      isNew ? await this.service.create(request) : await this.service.update(this.editingId!, request);
       // Si el usuario se editó a sí mismo, la sesión refleja los permisos al instante.
       if (!isNew && this.editingId === this.currentUserId) {
         this.authService.setSession(
@@ -221,23 +221,23 @@ export class UsuariosListComponent implements OnInit {
       this.loadUsuarios();
       this.dialogVisible = false;
       this.showToast('success', isNew ? 'Usuario creado.' : 'Usuario actualizado.');
-    } catch {
-      this.showToast('error', 'No se pudo guardar el usuario.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo guardar el usuario.'));
     }
   }
 
-  confirmDelete(usuario: Usuario): void {
+  async confirmDelete(usuario: Usuario): Promise<void> {
     if (usuario.id === this.currentUserId) {
       this.showToast('error', 'No podés eliminar tu propio usuario.');
       return;
     }
     if (!confirm(`¿Eliminar al usuario "${usuario.nombre}"?`)) return;
     try {
-      this.service.delete(usuario.id);
+      await this.service.delete(usuario.id);
       this.loadUsuarios();
       this.showToast('success', 'Usuario eliminado.');
-    } catch {
-      this.showToast('error', 'No se pudo eliminar el usuario.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo eliminar el usuario.'));
     }
   }
 
@@ -251,7 +251,7 @@ export class UsuariosListComponent implements OnInit {
     this.usuarioDetalle = null;
   }
 
-  toggleBloqueo(usuario: Usuario): void {
+  async toggleBloqueo(usuario: Usuario): Promise<void> {
     if (!this.esAdmin) {
       this.showToast('error', 'Solo el administrador puede bloquear/desbloquear usuarios.');
       return;
@@ -261,17 +261,16 @@ export class UsuariosListComponent implements OnInit {
       return;
     }
     const nuevoEstado = !usuario.activo;
-    this.service.update(usuario.id!, {
+    await this.service.update(usuario.id!, {
       ...usuario,
-      activo: nuevoEstado,
-      loginAttempts: 0,
-      lockedUntil: undefined
+      activo: nuevoEstado
     });
+    if (usuario.lockedUntil) await this.service.desbloquear(usuario.id);
     this.loadUsuarios();
-    this.showToast('success', `Usuario ${nuevoEstado ? 'bloqueado' : 'desbloqueado'} correctamente.`);
+    this.showToast('success', `Usuario ${nuevoEstado ? 'desbloqueado' : 'bloqueado'} correctamente.`);
   }
 
-  cambiarPassword(usuario: Usuario): void {
+  async cambiarPassword(usuario: Usuario): Promise<void> {
     if (!this.esAdmin) {
       this.showToast('error', 'Solo el administrador puede cambiar contraseñas.');
       return;
@@ -281,17 +280,15 @@ export class UsuariosListComponent implements OnInit {
       return;
     }
     const nuevaPassword = prompt(`Ingresá la nueva contraseña para "${usuario.nombre}":`);
-    if (!nuevaPassword || nuevaPassword.trim().length < 4) {
-      this.showToast('error', 'La contraseña debe tener al menos 4 caracteres.');
+    if (!nuevaPassword || nuevaPassword.trim().length < LARGO_MINIMO_PASSWORD) {
+      this.showToast('error', `La contraseña debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres.`);
       return;
     }
-    this.service.update(usuario.id!, {
+    await this.service.update(usuario.id!, {
       ...usuario,
-      password: nuevaPassword.trim(),
-      loginAttempts: 0,
-      lockedUntil: undefined,
-      passwordLastChange: new Date().toISOString().slice(0, 10)
+      password: nuevaPassword.trim()
     });
+    if (usuario.lockedUntil) await this.service.desbloquear(usuario.id);
     this.loadUsuarios();
     this.showToast('success', `Contraseña de "${usuario.nombre}" actualizada.`);
   }

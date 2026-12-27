@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../datos/almacen';
+
 /** Preferencias de la barra lateral (sidebar). */
 export interface ConfiguracionSidebar {
   /** Sonido suave al pasar el puntero por el menú lateral. */
@@ -10,17 +12,17 @@ export interface ConfiguracionSidebar {
 
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionSidebarService {
-  private readonly storageKey = 'st_config_sidebar';
 
   private readonly porDefecto: ConfiguracionSidebar = {
     sonidoHover: true,
     barraFija: false
   };
 
+  constructor(private readonly almacen: Almacen) {}
+
   get(): ConfiguracionSidebar {
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      const parsed = raw ? JSON.parse(raw) : null;
+      const parsed = this.almacen.configuracion<any>('sidebar');
       return {
         sonidoHover: typeof parsed?.sonidoHover === 'boolean' ? parsed.sonidoHover : this.porDefecto.sonidoHover,
         barraFija: typeof parsed?.barraFija === 'boolean' ? parsed.barraFija : this.porDefecto.barraFija
@@ -30,10 +32,8 @@ export class ConfiguracionSidebarService {
     }
   }
 
-  guardar(config: ConfiguracionSidebar): ConfiguracionSidebar {
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(config));
-    } catch { /* almacenamiento no disponible */ }
+  async guardar(config: ConfiguracionSidebar): Promise<ConfiguracionSidebar> {
+    await this.almacen.guardarConfiguracion('sidebar', config);
     return config;
   }
 }

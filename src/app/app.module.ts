@@ -1,6 +1,7 @@
 import { BrowserModule } from '@angular/platform-browser';
-import { NgModule, LOCALE_ID, APP_INITIALIZER } from '@angular/core';
+import { ErrorHandler, NgModule, LOCALE_ID, APP_INITIALIZER } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ReactiveFormsModule } from '@angular/forms';
 import localeEs from '@angular/common/locales/es';
@@ -14,6 +15,10 @@ import { P404Component } from './core/views/error/404.component';
 import { LoginComponent } from './core/views/login/login.component';
 
 import { AppRoutingModule } from './app.routing';
+import { Almacen } from './core/datos/almacen';
+import { AlmacenApi } from './core/datos/almacen-api.service';
+import { apiInterceptor, evitarDobleEnvio } from './core/datos/api.interceptor';
+import { ManejadorErrores } from './core/datos/manejador-errores';
 import { inicializarMayusculasGlobales } from './core/services/global-uppercase.service';
 
 @NgModule({
@@ -32,6 +37,10 @@ import { inicializarMayusculasGlobales } from './core/services/global-uppercase.
   providers: [
     { provide: LOCALE_ID, useValue: 'es' },
     { provide: APP_INITIALIZER, useFactory: inicializarMayusculasGlobales, multi: true },
+    { provide: APP_INITIALIZER, useFactory: evitarDobleEnvio, multi: true },
+    { provide: Almacen, useExisting: AlmacenApi },
+    { provide: ErrorHandler, useClass: ManejadorErrores },
+    provideHttpClient(withInterceptors([apiInterceptor])),
   ],
   bootstrap: [ AppComponent ]
 })

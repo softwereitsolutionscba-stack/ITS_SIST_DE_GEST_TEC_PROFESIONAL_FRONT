@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
+import { AlmacenApi, DatosMesa } from '../../core/datos/almacen-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { TecnicosService } from '../tecnicos/tecnicos.service';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import {
   ActualizacionSistema,
-  AREAS_BASE,
   AreaTrabajo,
   Aviso,
   Comunicacion,
@@ -13,7 +13,6 @@ import {
   CONFIG_AVISOS_REPORTES_BASE,
   DestinatarioComunicacion,
   EstadoComunicacion,
-  estadosPara,
   nivelPrioridad,
   NotificacionComunicacion,
   PrioridadComunicacion,
@@ -21,8 +20,6 @@ import {
   ResponsableArea,
   TipoActualizacion,
   TipoComunicacion,
-  TipoDestinatario,
-  TipoNotificacionComunicacion,
 } from './avisos-reportes.model';
 
 export interface ComunicacionRequest {
@@ -57,46 +54,41 @@ export interface ActualizacionRequest {
 }
 
 /**
- * Persistencia del módulo AVISOS – REPORTES – MESA DE AYUDA.
+ * Avisos, reportes, notificaciones y actualizaciones de la mesa de ayuda.
  *
- * Hoy usa localStorage, igual que el resto del sistema. Las operaciones están
- * concentradas aquí para poder reemplazar este repositorio por Firestore sin
- * cambiar los componentes ni los modelos.
+ * La numeración, el historial y el reparto de notificaciones los resuelve el
+ * servidor. Después de cada acción se vuelve a pedir el estado del módulo.
  */
 @Injectable({ providedIn: 'root' })
 export class AvisosReportesService {
-  private readonly KEY_AVISOS = 'st_avisos_reportes_avisos';
-  private readonly KEY_REPORTES = 'st_avisos_reportes_reportes';
-  private readonly KEY_NOTIFICACIONES = 'st_avisos_reportes_notificaciones';
-  private readonly KEY_AREAS = 'st_avisos_reportes_areas';
-  private readonly KEY_RESPONSABLES = 'st_avisos_reportes_responsables';
-  private readonly KEY_ACTUALIZACIONES = 'st_avisos_reportes_actualizaciones';
-  private readonly KEY_CONFIG = 'st_avisos_reportes_config';
+  private readonly ruta = '/avisos-reportes';
 
   constructor(
     private auth: AuthService,
     private usuariosService: UsuariosService,
-    private tecnicosService: TecnicosService
-  ) {
-    this.seedAreas();
-    this.seedConfig();
+    private tecnicosService: TecnicosService,
+    private almacen: AlmacenApi
+  ) {}
+
+  private get mesa(): DatosMesa {
+    return this.almacen.datos.mesa;
   }
 
-  // ── Lectura / escritura ──────────────────────────────────────────────────
-
-  private leer<T>(key: string, fallback: T): T {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    try {
-      const valor = JSON.parse(raw);
-      return (valor ?? fallback) as T;
-    } catch {
-      return fallback;
-    }
+  private async ejecutar<T>(pedido: Promise<T>): Promise<T> {
+    const resultado = await this.almacen.escribir(pedido);
+    await this.refrescar();
+    return resultado;
   }
 
-  private escribir<T>(key: string, valor: T): void {
-    localStorage.setItem(key, JSON.stringify(valor));
+  private async refrescar(): Promise<void> {
+    await this.almacen.escribir(
+      this.almacen.api.get<DatosMesa>(`${this.ruta}/resumen`),
+      mesa => { this.almacen.datos.mesa = mesa; }
+    );
+  }
+
+  private async accion(id: string, nombre: string, cuerpo: object = {}): Promise<void> {
+    await this.ejecutar(this.almacen.api.post(`${this.ruta}/${encodeURIComponent(id)}/${nombre}`, cuerpo));
   }
 
   private uidActual(): string {
@@ -109,90 +101,31 @@ export class AvisosReportesService {
       || this.auth.tienePermiso?.('controlInterno') === true;
   }
 
-  private ahora(): string {
-    return new Date().toISOString();
-  }
-
-  private nuevoId(prefix: string): string {
-    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  }
-
   // ── Catálogos: áreas y responsables ─────────────────────────────────────
 
-  private seedAreas(): void {
-    const raw = localStorage.getItem(this.KEY_AREAS);
-    if (raw != null) return;
-    const ahora = this.ahora();
-    const areas: AreaTrabajo[] = AREAS_BASE.map((nombre, index) => ({
-      id: `area-${index + 1}`,
-      nombre,
-      activo: true,
-      createdAt: ahora,
-    }));
-    this.escribir(this.KEY_AREAS, areas);
-  }
-
   getAreas(): AreaTrabajo[] {
-    this.seedAreas();
-    return this.leer<AreaTrabajo[]>(this.KEY_AREAS, []).filter(a => a.activo !== false);
+    return structuredClone(this.mesa.areas);
   }
 
-  guardarArea(area: Partial<AreaTrabajo> & { nombre: string }): AreaTrabajo | null {
+  async guardarArea(area: Partial<AreaTrabajo> & { nombre: string }): Promise<AreaTrabajo | null> {
     if (!this.puedeAdministrar()) return null;
-    const areas = this.leer<AreaTrabajo[]>(this.KEY_AREAS, []);
-    const nombre = area.nombre.trim();
-    const existente = areas.find(a => a.nombre.trim().toLowerCase() === nombre.toLowerCase());
-    if (existente) return existente;
-
-    const nueva: AreaTrabajo = {
-      id: area.id || this.nuevoId('area'),
-      nombre,
-      responsableId: area.responsableId,
-      responsableNombre: area.responsableNombre,
-      activo: area.activo !== false,
-      createdAt: area.createdAt || this.ahora(),
-    };
-    areas.push(nueva);
-    this.escribir(this.KEY_AREAS, areas);
-    return nueva;
+    const { nombre, responsableId, responsableNombre } = area;
+    return this.ejecutar(this.almacen.api.post<AreaTrabajo>(`${this.ruta}/areas`, { nombre, responsableId, responsableNombre }));
   }
 
-  asignarResponsable(areaId: string, responsableId: string, responsableNombre: string): AreaTrabajo | null {
+  async asignarResponsable(areaId: string, responsableId: string, responsableNombre: string): Promise<AreaTrabajo | null> {
     if (!this.puedeAdministrar()) return null;
-    const areas = this.leer<AreaTrabajo[]>(this.KEY_AREAS, []);
-    const index = areas.findIndex(a => a.id === areaId);
-    if (index === -1) return null;
-    areas[index] = { ...areas[index], responsableId, responsableNombre };
-    this.escribir(this.KEY_AREAS, areas);
-    return areas[index];
+    return this.ejecutar(this.almacen.api.put<AreaTrabajo>(
+      `${this.ruta}/areas/${encodeURIComponent(areaId)}/responsable`, { responsableId, responsableNombre }));
   }
 
   getResponsables(): ResponsableArea[] {
-    const derivados: ResponsableArea[] = [
-      ...this.usuariosService.getAll()
-        .filter(u => u.activo !== false)
-        .map(u => ({ id: `user-${u.id}`, nombre: u.nombre, origen: 'usuario' as const, referenciaId: String(u.id) })),
-      ...this.tecnicosService.getAll()
-        .filter(t => t.activo !== false)
-        .map(t => ({ id: `tecnico-${t.id}`, nombre: t.nombre, origen: 'tecnico' as const, referenciaId: String(t.id) })),
-    ];
-    const manuales = this.leer<ResponsableArea[]>(this.KEY_RESPONSABLES, []);
-    const todos = [...derivados, ...manuales];
-    return todos.filter((r, i) => todos.findIndex(x => x.id === r.id) === i);
+    return structuredClone(this.mesa.responsables);
   }
 
-  crearResponsable(nombre: string, areaId?: string): ResponsableArea | null {
+  async crearResponsable(nombre: string, areaId?: string): Promise<ResponsableArea | null> {
     if (!this.puedeAdministrar()) return null;
-    const responsable: ResponsableArea = {
-      id: this.nuevoId('responsable'),
-      nombre: nombre.trim(),
-      origen: 'manual',
-      areaId,
-    };
-    const actuales = this.leer<ResponsableArea[]>(this.KEY_RESPONSABLES, []);
-    actuales.push(responsable);
-    this.escribir(this.KEY_RESPONSABLES, actuales);
-    return responsable;
+    return this.ejecutar(this.almacen.api.post<ResponsableArea>(`${this.ruta}/responsables`, { nombre, areaId }));
   }
 
   private resolverDestinatarios(destinatarios: DestinatarioComunicacion[]): Array<{ uid: string; nombre: string }> {
@@ -234,205 +167,54 @@ export class AvisosReportesService {
 
   // ── Altas ───────────────────────────────────────────────────────────────
 
-  private siguienteNumero(tipo: TipoComunicacion): string {
-    // La numeración es independiente por tipo: el primer reporte es REP-000001
-    // aunque ya existan avisos con numeración AVI.
-    const lista = tipo === 'Reporte'
-      ? this.leer<Reporte[]>(this.KEY_REPORTES, [])
-      : this.leer<Aviso[]>(this.KEY_AVISOS, []);
-    const prefijo = tipo === 'Reporte' ? 'REP' : 'AVI';
-    const mayor = lista.reduce((max, item) => {
-      const match = /(\d+)$/.exec(item.numero || '');
-      return match ? Math.max(max, Number(match[1])) : max;
-    }, 0);
-    return `${prefijo}-${String(mayor + 1).padStart(6, '0')}`;
+  crearAviso(request: ComunicacionRequest): Promise<Aviso> {
+    return this.crearComunicacion('Aviso', request) as Promise<Aviso>;
   }
 
-  private registrarNotificaciones(com: Comunicacion | ActualizacionSistema, tipo: TipoNotificacionComunicacion): void {
-    const notificaciones = this.leer<NotificacionComunicacion[]>(this.KEY_NOTIFICACIONES, []);
-    const ahora = this.ahora();
-
-    const crear = (uid: string, nombre: string, titulo: string, detalle: string, prioridad: PrioridadComunicacion) => {
-      const id = `${com.id}::${uid}`;
-      if (notificaciones.some(n => n.id === id)) return;
-      notificaciones.push({
-        id,
-        comunicacionId: com.id,
-        tipo,
-        titulo,
-        detalle,
-        autorNombre: 'autorNombre' in com ? com.autorNombre : 'IT Solutions',
-        destinatarioUid: uid,
-        destinatarioNombre: nombre,
-        estado: 'estado' in com ? com.estado : 'Publicada',
-        prioridad,
-        leida: false,
-        createdAt: ahora,
-        ruta: `/avisos-reportes?${tipo === 'Actualización' ? 'actualizacion' : 'comunicacion'}=${com.id}`,
-      });
-    };
-
-    if (tipo === 'Actualización') {
-      const actualizacion = com as ActualizacionSistema;
-      this.usuariosService.getAll().filter(u => u.activo !== false).forEach(u => {
-        crear(
-          `user-${u.id}`,
-          u.nombre,
-          'ACTUALIZACIÓN DISPONIBLE',
-          `${actualizacion.descripcionProblema || 'Actualización del sistema'} — Versión: ${actualizacion.versionNueva || '—'}. Estado: Implementada y verificada.`,
-          'Normal'
-        );
-      });
-    } else {
-      const comunicacion = com as Comunicacion;
-      const titulo = comunicacion.tipo === 'Reporte' ? 'REPORTE ASIGNADO' : 'AVISO RECIBIDO';
-      const detalle = `De: ${comunicacion.autorNombre}. Para: ${comunicacion.destinatarios.map(d => d.nombre).join(', ') || 'Área asignada'}. Asunto: ${comunicacion.titulo}. Estado: ${comunicacion.estado}.`;
-      this.resolverDestinatarios(comunicacion.destinatarios).forEach(d => crear(d.uid, d.nombre, titulo, detalle, comunicacion.prioridad));
-    }
-
-    this.escribir(this.KEY_NOTIFICACIONES, notificaciones);
+  crearReporte(request: ComunicacionRequest): Promise<Reporte> {
+    return this.crearComunicacion('Reporte', request) as Promise<Reporte>;
   }
 
-  crearAviso(request: ComunicacionRequest): Aviso {
-    return this.crearComunicacion('Aviso', request) as Aviso;
-  }
-
-  crearReporte(request: ComunicacionRequest): Reporte {
-    return this.crearComunicacion('Reporte', request) as Reporte;
-  }
-
-  private crearComunicacion(tipo: TipoComunicacion, request: ComunicacionRequest): Comunicacion {
-    const ahora = request.fechaRegistro || this.ahora();
-    const numero = this.siguienteNumero(tipo);
-    const base: ComunicacionBase = {
-      id: this.nuevoId(tipo === 'Reporte' ? 'rep' : 'avi'),
-      numero,
+  private crearComunicacion(tipo: TipoComunicacion, r: ComunicacionRequest): Promise<Comunicacion> {
+    return this.ejecutar(this.almacen.api.post<Comunicacion>(this.ruta, {
       tipo,
-      titulo: request.titulo.trim(),
-      descripcion: request.descripcion.trim(),
-      autorUid: this.uidActual(),
-      autorNombre: this.auth.getCurrentUser(),
-      areaOrigenId: request.areaOrigenId,
-      areaOrigenNombre: request.areaOrigenNombre,
-      destinatarios: request.destinatarios ?? [],
-      areaDestinoId: request.areaDestinoId,
-      areaDestinoNombre: request.areaDestinoNombre,
-      responsableId: undefined,
-      responsableNombre: undefined,
-      prioridad: request.prioridad || 'Normal',
-      fechaLimite: request.fechaLimite || request.fechaRegistro || undefined,
-      adjuntos: request.adjuntos ?? [],
-      estado: tipo === 'Reporte' ? 'Pendiente' : 'Pendiente',
-      createdAt: ahora,
-      updatedAt: ahora,
-      observacionesInternas: [],
-      historial: [{
-        id: this.nuevoId('int'),
-        fecha: ahora,
-        usuarioUid: this.uidActual(),
-        usuarioNombre: this.auth.getCurrentUser(),
-        accion: 'creación',
-        detalle: `${tipo} ${numero} creado por ${this.auth.getCurrentUser()}.`,
-      }],
-    };
-
-    const com: Comunicacion = tipo === 'Reporte'
-      ? {
-          ...base,
-          tipo: 'Reporte',
-          estado: 'Pendiente',
-          modulo: request.modulo || 'No especificado',
-          tipoInconveniente: request.tipoInconveniente || 'No especificado',
-        } as Reporte
-      : { ...base, tipo: 'Aviso', estado: 'Pendiente' } as Aviso;
-
-    this.guardarComunicacion(com);
-    this.registrarNotificaciones(com, tipo);
-    return com;
+      titulo: r.titulo,
+      descripcion: r.descripcion,
+      areaOrigenId: r.areaOrigenId,
+      areaOrigenNombre: r.areaOrigenNombre,
+      destinatarios: r.destinatarios,
+      areaDestinoId: r.areaDestinoId,
+      areaDestinoNombre: r.areaDestinoNombre,
+      prioridad: r.prioridad || undefined,
+      fechaLimite: r.fechaLimite || undefined,
+      fechaRegistro: r.fechaRegistro || undefined,
+      adjuntos: r.adjuntos,
+      modulo: r.modulo || undefined,
+      tipoInconveniente: r.tipoInconveniente || undefined
+    }));
   }
 
-  private guardarComunicacion(com: Comunicacion): void {
-    const key = com.tipo === 'Reporte' ? this.KEY_REPORTES : this.KEY_AVISOS;
-    const lista = this.leer<Comunicacion[]>(key, []);
-    const index = lista.findIndex(c => c.id === com.id);
-    if (index === -1) {
-      lista.push(com);
-    } else {
-      lista[index] = com;
-    }
-    this.escribir(key, lista);
-  }
-
-  private actualizarComunicacion(id: string, fn: (com: Comunicacion) => void): Comunicacion | undefined {
-    const com = this.obtenerPorId(id);
-    if (!com) return undefined;
-    fn(com);
-    com.updatedAt = this.ahora();
-    this.guardarComunicacion(com);
-    return com;
-  }
-
-  private registrarIntervencion(
-    com: Comunicacion,
-    accion: string,
-    detalle: string,
-    extra: Record<string, string> = {}
-  ): void {
-    com.historial = [...(com.historial ?? []), {
-      id: this.nuevoId('int'),
-      fecha: this.ahora(),
-      usuarioUid: this.uidActual(),
-      usuarioNombre: this.auth.getCurrentUser(),
-      accion,
-      detalle,
-      ...extra,
-    }];
-  }
-
-  // ── Recordatorios automáticos ───────────────────────────────────────────
+  // ── Recordatorios ───────────────────────────────────────────────────────
 
   /** Envía un recordatorio para una comunicación pendiente (aviso/reporte). */
-  enviarRecordatorio(id: string): void {
-    const com = this.obtenerPorId(id);
-    if (!com) return;
-    const estadosFinales = ['Cerrado', 'Solucionado', 'Resuelto'];
-    if (estadosFinales.includes(com.estado)) return;
-    const notificaciones = this.leer<NotificacionComunicacion[]>(this.KEY_NOTIFICACIONES, []);
-    const uid = this.uidActual();
-    const yaExistente = notificaciones.some(
-      n => n.comunicacionId === com.id && n.destinatarioUid === uid && n.id === `${com.id}::${uid}::recordatorio`
-    );
-    if (yaExistente) return;
-    notificaciones.push({
-      id: `${com.id}::${uid}::recordatorio`,
-      comunicacionId: com.id,
-      tipo: com.tipo,
-      titulo: com.tipo === 'Reporte' ? 'REPORTE EN ESPERA DE RESOLUCIÓN' : 'AVISO EN ESPERA DE RESOLUCIÓN',
-      detalle: `Recordatorio: ${com.tipo} ${com.numero} — ${com.titulo}. Estado actual: ${com.estado}.`,
-      autorNombre: 'Sistema',
-      destinatarioUid: uid,
-      destinatarioNombre: this.auth.getCurrentUser(),
-      estado: com.estado,
-      prioridad: com.prioridad,
-      leida: false,
-      createdAt: this.ahora(),
-      ruta: `/avisos-reportes?comunicacion=${com.id}`,
-    });
-    this.escribir(this.KEY_NOTIFICACIONES, notificaciones);
+  enviarRecordatorio(id: string): Promise<void> {
+    return this.accion(id, 'recordatorio');
   }
 
-  /** Envía recordatorios automáticos para todas las comunicaciones pendientes. */
-  enviarRecordatoriosAutomaticos(): number {
+  /** Envía recordatorios para todas las comunicaciones pendientes. */
+  async enviarRecordatoriosAutomaticos(): Promise<number> {
     const pendientes = this.getComunicaciones().filter(c => c.estado === 'Pendiente');
-    pendientes.forEach(c => this.enviarRecordatorio(c.id));
+    for (const c of pendientes) {
+      await this.almacen.api.post(`${this.ruta}/${encodeURIComponent(c.id)}/recordatorio`);
+    }
+    await this.refrescar();
     return pendientes.length;
   }
 
   // ── Consultas ───────────────────────────────────────────────────────────
 
   getComunicaciones(): Comunicacion[] {
-    return [...this.leer<Aviso[]>(this.KEY_AVISOS, []), ...this.leer<Reporte[]>(this.KEY_REPORTES, [])]
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return structuredClone(this.mesa.comunicaciones);
   }
 
   getAvisos(): Aviso[] {
@@ -460,9 +242,7 @@ export class AvisosReportesService {
   }
 
   getNotificaciones(uid = this.uidActual()): NotificacionComunicacion[] {
-    return this.leer<NotificacionComunicacion[]>(this.KEY_NOTIFICACIONES, [])
-      .filter(n => n.destinatarioUid === uid)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return structuredClone(this.mesa.notificaciones).filter(n => n.destinatarioUid === uid);
   }
 
   getNotificacionesPendientes(uid = this.uidActual()): NotificacionComunicacion[] {
@@ -480,204 +260,95 @@ export class AvisosReportesService {
 
   // ── Seguimiento ─────────────────────────────────────────────────────────
 
-  marcarNotificacionLeida(id: string): void {
-    const notificaciones = this.leer<NotificacionComunicacion[]>(this.KEY_NOTIFICACIONES, []);
-    const index = notificaciones.findIndex(n => n.id === id);
-    if (index === -1 || notificaciones[index].leida) return;
-    notificaciones[index] = { ...notificaciones[index], leida: true, fechaLectura: this.ahora() };
-    this.escribir(this.KEY_NOTIFICACIONES, notificaciones);
+  async marcarNotificacionLeida(id: string): Promise<void> {
+    if (!this.mesa.notificaciones.some(n => n.id === id && !n.leida)) return;
+    await this.ejecutar(this.almacen.api.post(`${this.ruta}/notificaciones/${encodeURIComponent(id)}/leida`));
   }
 
-  marcarNotificacionPendiente(id: string): void {
-    const notificaciones = this.leer<NotificacionComunicacion[]>(this.KEY_NOTIFICACIONES, []);
-    const index = notificaciones.findIndex(n => n.id === id);
-    if (index === -1) return;
-    notificaciones[index] = { ...notificaciones[index], leida: false, fechaLectura: undefined };
-    this.escribir(this.KEY_NOTIFICACIONES, notificaciones);
+  async marcarNotificacionPendiente(id: string): Promise<void> {
+    await this.ejecutar(this.almacen.api.post(`${this.ruta}/notificaciones/${encodeURIComponent(id)}/pendiente`));
   }
 
-  marcarLeido(id: string, uid = this.uidActual()): void {
-    this.actualizarComunicacion(id, com => {
-      com.fechaLectura = com.fechaLectura || this.ahora();
-      if (com.tipo === 'Aviso' && com.estado === 'Pendiente') com.estado = 'Leído';
-      this.registrarIntervencion(com, 'lectura', `${this.auth.getCurrentUser()} consultó la comunicación.`);
-    });
-    const notificacion = this.getNotificaciones(uid).find(n => n.comunicacionId === id && !n.leida);
-    if (notificacion) this.marcarNotificacionLeida(notificacion.id);
+  marcarLeido(id: string): Promise<void> {
+    return this.accion(id, 'leido');
   }
 
-  marcarPendiente(id: string): void {
-    this.actualizarComunicacion(id, com => {
-      com.fechaLectura = undefined;
-      com.fechaConfirmacion = undefined;
-      if (estadosPara(com.tipo).includes('Pendiente')) com.estado = 'Pendiente' as EstadoComunicacion;
-      this.registrarIntervencion(com, 'cambio de estado', 'Comunicación marcada como pendiente.', {
-        estadoNuevo: 'Pendiente',
-      });
-    });
+  marcarPendiente(id: string): Promise<void> {
+    return this.accion(id, 'pendiente');
   }
 
-  confirmarRecepcion(id: string): void {
-    this.actualizarComunicacion(id, com => {
-      com.fechaConfirmacion = this.ahora();
-      if (com.tipo === 'Aviso') com.estado = 'Confirmado';
-      else if (com.estado === 'Pendiente') com.estado = 'Recibido';
-      this.registrarIntervencion(com, 'confirmación de recepción', `${this.auth.getCurrentUser()} confirmó la recepción.`);
-    });
+  confirmarRecepcion(id: string): Promise<void> {
+    return this.accion(id, 'confirmar');
   }
 
-  responder(id: string, texto: string): void {
-    const respuesta = texto.trim();
-    if (!respuesta) return;
-    this.actualizarComunicacion(id, com => {
-      this.registrarIntervencion(com, 'respuesta', respuesta);
-    });
+  async responder(id: string, texto: string): Promise<void> {
+    if (texto.trim()) await this.accion(id, 'responder', { texto });
   }
 
-  agregarObservacionInterna(id: string, texto: string): void {
-    if (!this.puedeAdministrar()) return;
-    const observacion = texto.trim();
-    if (!observacion) return;
-    this.actualizarComunicacion(id, com => {
-      com.observacionesInternas = [...(com.observacionesInternas ?? []), observacion];
-      this.registrarIntervencion(com, 'observación interna', 'Se agregó una observación interna (no visible para usuarios comunes).');
-    });
+  async agregarObservacionInterna(id: string, texto: string): Promise<void> {
+    if (this.puedeAdministrar() && texto.trim()) await this.accion(id, 'observacion', { texto });
   }
 
-  cambiarEstado(id: string, estado: EstadoComunicacion): void {
-    this.actualizarComunicacion(id, com => {
-      if (!estadosPara(com.tipo).includes(estado)) return;
-      const anterior = com.estado;
-      com.estado = estado;
-      if (estado === 'Solucionado' || estado === 'Resuelto' || estado === 'Cerrado') {
-        com.fechaFinalizacion = com.fechaFinalizacion || this.ahora();
-      }
-      if (estado === 'Reabierto') com.fechaFinalizacion = undefined;
-      this.registrarIntervencion(com, 'cambio de estado', `Estado cambiado a ${estado}.`, {
-        estadoAnterior: anterior,
-        estadoNuevo: estado,
-      });
-    });
+  cambiarEstado(id: string, estado: EstadoComunicacion): Promise<void> {
+    return this.accion(id, 'estado', { estado });
   }
 
-  reasignar(id: string, destinatario: DestinatarioComunicacion, responsable?: ResponsableArea): void {
-    if (!this.puedeAdministrar()) return;
-    const com = this.actualizarComunicacion(id, actual => {
-      const anterior = actual.responsableNombre || actual.destinatarios.map(d => d.nombre).join(', ');
-      if (!actual.destinatarios.some(d => d.id === destinatario.id && d.tipo === destinatario.tipo)) {
-        actual.destinatarios = [...actual.destinatarios, destinatario];
-      }
-      if (responsable) {
-        actual.responsableId = responsable.id;
-        actual.responsableNombre = responsable.nombre;
-      }
-      this.registrarIntervencion(actual, 'reasignación', `Reasignado a ${responsable?.nombre || destinatario.nombre}.`, {
-        responsableAnterior: anterior,
-        responsableNuevo: responsable?.nombre || destinatario.nombre,
-      });
-    });
-    if (com) this.registrarNotificaciones(com, com.tipo);
+  async reasignar(id: string, destinatario: DestinatarioComunicacion, responsable?: ResponsableArea): Promise<void> {
+    if (this.puedeAdministrar()) await this.accion(id, 'reasignar', { destinatario, responsable });
   }
 
-  /** Registra una solución aplicada en un horario específico (resolución programada). */
-  resolverEnHorario(id: string, solucion: string, fechaHora?: string): void {
-    if (!this.puedeAdministrar()) return;
-    const texto = solucion.trim();
-    if (!texto) return;
-    this.actualizarComunicacion(id, com => {
-      const anterior = com.estado;
-      com.solucion = texto;
-      com.estado = com.tipo === 'Reporte' ? 'Solucionado' : 'Resuelto';
-      com.fechaFinalizacion = fechaHora || this.ahora();
-      this.registrarIntervencion(com, 'solución aplicada', texto, {
-        estadoAnterior: anterior,
-        estadoNuevo: com.estado,
-      });
-    });
+  /** Registra una solución aplicada, opcionalmente en un horario específico. */
+  async resolverEnHorario(id: string, solucion: string, fechaHora?: string): Promise<void> {
+    if (this.puedeAdministrar() && solucion.trim()) {
+      await this.accion(id, 'solucion', { solucion, fechaHora: fechaHora || undefined });
+    }
   }
 
-  registrarSolucion(id: string, solucion: string): void {
-    if (!this.puedeAdministrar()) return;
-    const texto = solucion.trim();
-    if (!texto) return;
-    this.actualizarComunicacion(id, com => {
-      const anterior = com.estado;
-      com.solucion = texto;
-      com.estado = com.tipo === 'Reporte' ? 'Solucionado' : 'Resuelto';
-      com.fechaFinalizacion = this.ahora();
-      this.registrarIntervencion(com, 'solución aplicada', texto, {
-        estadoAnterior: anterior,
-        estadoNuevo: com.estado,
-      });
-    });
+  registrarSolucion(id: string, solucion: string): Promise<void> {
+    return this.resolverEnHorario(id, solucion);
   }
 
-  cerrar(id: string): void {
-    this.cambiarEstado(id, 'Cerrado');
+  cerrar(id: string): Promise<void> {
+    return this.cambiarEstado(id, 'Cerrado');
   }
 
-  reabrir(id: string): void {
-    this.cambiarEstado(id, 'Reabierto');
+  reabrir(id: string): Promise<void> {
+    return this.cambiarEstado(id, 'Reabierto');
   }
 
   // ── Actualizaciones del sistema ─────────────────────────────────────────
 
   getActualizaciones(): ActualizacionSistema[] {
-    return this.leer<ActualizacionSistema[]>(this.KEY_ACTUALIZACIONES, [])
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return structuredClone(this.mesa.actualizaciones);
   }
 
-  crearActualizacion(request: ActualizacionRequest): ActualizacionSistema | null {
+  async crearActualizacion(r: ActualizacionRequest): Promise<ActualizacionSistema | null> {
     if (!this.puedeAdministrar()) return null;
-    const lista = this.leer<ActualizacionSistema[]>(this.KEY_ACTUALIZACIONES, []);
-    const mayor = lista.reduce((max, a) => {
-      const match = /(\d+)$/.exec(a.numero || '');
-      return match ? Math.max(max, Number(match[1])) : max;
-    }, 0);
-    const actualizacion: ActualizacionSistema = {
-      id: this.nuevoId('act'),
-      numero: `ACT-${String(mayor + 1).padStart(6, '0')}`,
-      sistema: request.sistema.trim(),
-      clienteInstalacion: request.clienteInstalacion.trim(),
-      modulo: request.modulo.trim(),
-      descripcionProblema: request.descripcionProblema.trim(),
-      solucionImplementada: request.solucionImplementada.trim(),
-      fechaIntervencion: request.fechaIntervencion,
-      versionAnterior: request.versionAnterior.trim(),
-      versionNueva: request.versionNueva.trim(),
-      commitGit: request.commitGit.trim(),
-      responsable: request.responsable.trim(),
-      observacionesTecnicas: request.observacionesTecnicas.trim(),
-      tipo: request.tipo,
-      estado: 'Registrada',
-      notificados: [],
-      createdAt: this.ahora(),
-    };
-    lista.push(actualizacion);
-    this.escribir(this.KEY_ACTUALIZACIONES, lista);
-    return actualizacion;
+    return this.ejecutar(this.almacen.api.post<ActualizacionSistema>(`${this.ruta}/actualizaciones`, {
+      sistema: r.sistema,
+      clienteInstalacion: r.clienteInstalacion,
+      modulo: r.modulo,
+      descripcionProblema: r.descripcionProblema,
+      solucionImplementada: r.solucionImplementada,
+      fechaIntervencion: r.fechaIntervencion,
+      versionAnterior: r.versionAnterior,
+      versionNueva: r.versionNueva,
+      commitGit: r.commitGit,
+      responsable: r.responsable,
+      observacionesTecnicas: r.observacionesTecnicas,
+      tipo: r.tipo
+    }));
   }
 
-  publicarActualizacion(id: string): void {
+  async publicarActualizacion(id: string): Promise<void> {
     if (!this.puedeAdministrar()) return;
-    const lista = this.leer<ActualizacionSistema[]>(this.KEY_ACTUALIZACIONES, []);
-    const index = lista.findIndex(a => a.id === id);
-    if (index === -1) return;
-    lista[index] = { ...lista[index], estado: 'Publicada' };
-    this.escribir(this.KEY_ACTUALIZACIONES, lista);
-    this.registrarNotificaciones(lista[index], 'Actualización');
+    await this.ejecutar(this.almacen.api.post(`${this.ruta}/actualizaciones/${encodeURIComponent(id)}/publicar`));
   }
 
   // ── Configuración (WhatsApp opcional y tema solo del módulo) ────────────
 
-  private seedConfig(): void {
-    if (localStorage.getItem(this.KEY_CONFIG) != null) return;
-    this.escribir(this.KEY_CONFIG, CONFIG_AVISOS_REPORTES_BASE);
-  }
-
   getConfig(): ConfiguracionAvisosReportes {
-    this.seedConfig();
-    const guardada = this.leer<Partial<ConfiguracionAvisosReportes>>(this.KEY_CONFIG, {});
+    const guardada = this.almacen.configuracion<Partial<ConfiguracionAvisosReportes>>('avisos-reportes') ?? {};
     return {
       whatsapp: {
         ...CONFIG_AVISOS_REPORTES_BASE.whatsapp,
@@ -688,7 +359,7 @@ export class AvisosReportesService {
     };
   }
 
-  guardarConfig(config: ConfiguracionAvisosReportes): ConfiguracionAvisosReportes {
+  async guardarConfig(config: ConfiguracionAvisosReportes): Promise<ConfiguracionAvisosReportes> {
     if (!this.puedeAdministrar()) return this.getConfig();
     const normalizada: ConfiguracionAvisosReportes = {
       whatsapp: {
@@ -699,7 +370,7 @@ export class AvisosReportesService {
         estado: CONFIG_AVISOS_REPORTES_BASE.whatsapp.estado,
       },
     };
-    this.escribir(this.KEY_CONFIG, normalizada);
+    await this.almacen.guardarConfiguracion('avisos-reportes', normalizada);
     return normalizada;
   }
 

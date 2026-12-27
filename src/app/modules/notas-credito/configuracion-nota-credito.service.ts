@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../../core/datos/almacen';
+
 /** Configuración persistida de las notas de crédito. */
 export interface ConfiguracionNotaCredito {
   /** Validez por defecto de la nota de crédito, en días. */
@@ -7,21 +9,21 @@ export interface ConfiguracionNotaCredito {
 }
 
 /**
- * Configuración de notas de crédito, persistida en este navegador.
+ * Configuración de notas de crédito.
  * La validez por defecto se aplica a las notas nuevas y puede
  * ajustarse por nota individual.
  */
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionNotaCreditoService {
-  private readonly storageKey = 'st_config_nota_credito';
 
   /** Validez por defecto si no hay nada configurado. */
   readonly validezPorDefecto = 30;
 
+  constructor(private readonly almacen: Almacen) {}
+
   get(): ConfiguracionNotaCredito {
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      const parsed = raw ? JSON.parse(raw) : null;
+      const parsed = this.almacen.configuracion<any>('nota-credito');
       return { validezDias: this.normalizarDias(parsed?.validezDias) };
     } catch {
       return { validezDias: this.validezPorDefecto };
@@ -34,13 +36,9 @@ export class ConfiguracionNotaCreditoService {
   }
 
   /** Guarda la validez por defecto (en días). */
-  guardarValidezDias(dias: number | string): ConfiguracionNotaCredito {
+  async guardarValidezDias(dias: number | string): Promise<ConfiguracionNotaCredito> {
     const config: ConfiguracionNotaCredito = { validezDias: this.normalizarDias(dias) };
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(config));
-    } catch {
-      /* almacenamiento no disponible */
-    }
+    await this.almacen.guardarConfiguracion('nota-credito', config);
     return config;
   }
 

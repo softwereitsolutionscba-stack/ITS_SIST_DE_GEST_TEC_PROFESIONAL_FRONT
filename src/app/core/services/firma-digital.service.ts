@@ -1,9 +1,11 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../datos/almacen';
+
 /**
  * Firma electrónica/digital visual.
- * No es una firma criptográfica certificada (no hay PKI ni backend);
- * es una imagen de firma + nombre + fecha, persistida en este navegador.
+ * No es una firma criptográfica certificada (no hay PKI);
+ * es una imagen de firma + nombre + fecha.
  */
 export interface FirmaDigital {
   /** Imagen de la firma (data URL PNG). */
@@ -19,7 +21,7 @@ export interface FirmaDigital {
 /** Firma persistida de un usuario. */
 @Injectable({ providedIn: 'root' })
 export class FirmaDigitalService {
-  private readonly storageKey = 'st_firma_digital';
+  constructor(private readonly almacen: Almacen) {}
 
   /** Firma guardada para un usuario (clave normalizada; también por nombre). */
   get(usuario?: string | null): FirmaDigital | null {
@@ -40,20 +42,6 @@ export class FirmaDigitalService {
   /** ¿El usuario tiene una firma guardada? */
   tieneFirma(usuario?: string | null): boolean {
     return !!this.get(usuario);
-  }
-
-  /** Guarda la firma de un usuario. */
-  guardar(usuario: string, firma: FirmaDigital): void {
-    const mapa = this.leerMapa();
-    mapa[this.clave(usuario)] = { ...firma, nombre: firma.nombre || usuario };
-    this.escribirMapa(mapa);
-  }
-
-  /** Quita la firma de un usuario. */
-  quitar(usuario: string): void {
-    const mapa = this.leerMapa();
-    delete mapa[this.clave(usuario)];
-    this.escribirMapa(mapa);
   }
 
   /**
@@ -84,27 +72,6 @@ export class FirmaDigitalService {
   }
 
   private leerMapa(): Record<string, FirmaDigital> {
-    try {
-      const raw = localStorage.getItem(this.storageKey);
-      const parsed = raw ? JSON.parse(raw) : {};
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-      const mapa: Record<string, FirmaDigital> = {};
-      for (const [clave, valor] of Object.entries(parsed as Record<string, unknown>)) {
-        if (valor && typeof valor === 'object' && typeof (valor as FirmaDigital).nombre === 'string') {
-          mapa[clave] = valor as FirmaDigital;
-        }
-      }
-      return mapa;
-    } catch {
-      return {};
-    }
-  }
-
-  private escribirMapa(mapa: Record<string, FirmaDigital>): void {
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(mapa));
-    } catch {
-      /* almacenamiento no disponible */
-    }
+    return Object.fromEntries(this.almacen.firmas().map(f => [this.clave(f.nombreUsuario), f]));
   }
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Almacen } from '../datos/almacen';
 import { APP_EMPRESA, APP_TELEFONO_CONTACTO } from '../../core/version';
 
 /** Datos de la empresa que se cargan automáticamente en remitos y notas de crédito. */
@@ -19,7 +20,6 @@ export interface ConfiguracionCompraventa {
 
 @Injectable({ providedIn: 'root' })
 export class ConfiguracionCompraventaService {
-  private readonly storageKey = 'st_config_compraventa';
 
   readonly politicaPorDefecto =
     'La compra-venta de equipos se rige por las condiciones acordadas al momento de la emisión del remito. ' +
@@ -35,10 +35,11 @@ export class ConfiguracionCompraventaService {
     domicilio: ''
   };
 
+  constructor(private readonly almacen: Almacen) {}
+
   get(): ConfiguracionCompraventa {
     try {
-      const raw = localStorage.getItem(this.storageKey);
-      const parsed = raw ? JSON.parse(raw) : null;
+      const parsed = this.almacen.configuracion<any>('compraventa');
       const politica = typeof parsed?.politica === 'string' ? parsed.politica.trim() : '';
       return {
         politica: politica || this.politicaPorDefecto,
@@ -49,14 +50,12 @@ export class ConfiguracionCompraventaService {
     }
   }
 
-  guardar(politica: string, empresa?: DatosEmpresaCompraventa): ConfiguracionCompraventa {
+  async guardar(politica: string, empresa?: DatosEmpresaCompraventa): Promise<ConfiguracionCompraventa> {
     const config: ConfiguracionCompraventa = {
       politica: String(politica ?? '').trim() || this.politicaPorDefecto,
       empresa: empresa ? this.normalizarEmpresa(empresa) : this.get().empresa
     };
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(config));
-    } catch { /* almacenamiento no disponible */ }
+    await this.almacen.guardarConfiguracion('compraventa', config);
     return config;
   }
 

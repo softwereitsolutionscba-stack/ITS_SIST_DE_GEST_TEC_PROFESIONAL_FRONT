@@ -637,6 +637,13 @@
   small { color: var(--ar-muted); font-size: 11px; }
 }
 
+.ar-lista-separada { margin-top: 22px; }
+.ar-grid > .prioridad-field { justify-self: start; }
+.ar-cerrar { margin-left: auto; }
+.ar-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ar-check input { width: auto; }
+.ar-detalle__descripcion, .ar-item > p { white-space: pre-line; overflow-wrap: anywhere; }
+
 .ar-horas-integradas { margin-top: 18px; }
 
 @media (max-width: 1100px) {

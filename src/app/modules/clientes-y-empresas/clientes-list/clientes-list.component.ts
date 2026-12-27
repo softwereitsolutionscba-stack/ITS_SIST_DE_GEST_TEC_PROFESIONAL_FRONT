@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Cliente, HistorialEquipo } from '../cliente.model';
 import { ClientesYEmpresasService } from '../clientes.service';
 import { linkWhatsApp, normalizarTelefonoWhatsApp } from '../../../core/utils/whatsapp.utils';
+import { mensajeDeError } from '../../../core/datos/api.service';
 
 type Filtro = 'todos' | 'activos' | 'inactivos';
 type TipoFiltro = 'todos' | 'clientes' | 'empresas';
@@ -89,14 +90,14 @@ export class ClientesListComponent implements OnInit {
     this.showToast('success', this.editingCliente ? 'Cliente actualizado.' : 'Cliente creado.');
   }
 
-  confirmDelete(cliente: Cliente): void {
+  async confirmDelete(cliente: Cliente): Promise<void> {
     if (!confirm(`¿Eliminar a ${cliente.tipo === 'cliente' ? 'cliente' : 'empresa'} "${cliente.nombre}"?`)) return;
     try {
-      this.service.delete(cliente.id);
+      await this.service.delete(cliente.id);
       this.loadClientes();
       this.showToast('success', 'Eliminado.');
-    } catch {
-      this.showToast('error', 'No se pudo eliminar.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo eliminar.'));
     }
   }
 
@@ -130,14 +131,14 @@ export class ClientesListComponent implements OnInit {
     this.clienteSeleccionado = null;
   }
 
-  toggleBloqueo(cliente: Cliente): void {
+  async toggleBloqueo(cliente: Cliente): Promise<void> {
     try {
-      this.service.update(cliente.id, { activo: !cliente.activo });
+      await this.service.update(cliente.id, { activo: !cliente.activo });
       cliente.activo = !cliente.activo;
       this.loadClientes();
       this.showToast('success', cliente.activo ? 'Cliente activado.' : 'Cliente bloqueado.');
-    } catch {
-      this.showToast('error', 'No se pudo cambiar el estado del cliente.');
+    } catch (error) {
+      this.showToast('error', mensajeDeError(error, 'No se pudo cambiar el estado del cliente.'));
     }
   }
 

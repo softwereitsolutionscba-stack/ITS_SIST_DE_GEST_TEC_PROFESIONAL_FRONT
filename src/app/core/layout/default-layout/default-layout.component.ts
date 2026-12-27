@@ -87,17 +87,17 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
 
   closeNotifPanel(): void { this.notifPanelOpen = false; }
 
-  irANotificacion(notificacion: NotificacionTaller): void {
+  async irANotificacion(notificacion: NotificacionTaller): Promise<void> {
     this.closeNotifPanel();
-    this.notificacionesService.marcarLeidaSiCorresponde(notificacion);
+    await this.notificacionesService.marcarLeidaSiCorresponde(notificacion);
     this.router.navigateByUrl(notificacion.ruta);
   }
 
-  marcarAbandonado(notificacion: NotificacionTaller, event: Event): void {
+  async marcarAbandonado(notificacion: NotificacionTaller, event: Event): Promise<void> {
     event.stopPropagation();
     if (notificacion.ordenId == null) return;
     if (!confirm(`¿Marcar "${notificacion.titulo}" como abandonada? Esta acción cierra la orden.`)) return;
-    this.notificacionesService.marcarAbandonado(notificacion.ordenId);
+    await this.notificacionesService.marcarAbandonado(notificacion.ordenId);
     this.cargarNotificaciones();
   }
 

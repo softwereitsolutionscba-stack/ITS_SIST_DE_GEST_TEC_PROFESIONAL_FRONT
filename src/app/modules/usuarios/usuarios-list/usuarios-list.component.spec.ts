@@ -57,17 +57,17 @@ describe('UsuariosListComponent - roles y permisos', () => {
     expect(component.tienePermisoSeleccionado('ordenes')).toBeTrue();
   });
 
-  it('guarda los permisos elegidos con el usuario', () => {
+  it('guarda los permisos elegidos con el usuario', async () => {
     component.openNew();
     component.f['nombre'].setValue('Ana');
     component.f['apellido'].setValue('Torres');
     component.f['nombreUsuario'].setValue('ana');
-    component.f['password'].setValue('1234');
+    component.f['password'].setValue('clave-1234');
     component.f['rol'].setValue('Técnico Interno');
     component.onRolChange();
     component.togglePermiso('clientes-y-empresas', true);
 
-    component.saveUsuario();
+    await component.saveUsuario();
 
     const creado = component.usuarios.find(u => u.nombreUsuario === 'ana');
     expect(creado?.nombre).toBe('Ana Torres');

@@ -1,90 +1,48 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
+
+import { responder } from '../../../testing/http';
 import { HorasDesarrolloService } from './horas-desarrollo.service';
 
-describe('HorasDesarrolloService', () => {
+describe('HorasDesarrolloService (contrato con el servidor)', () => {
   let service: HorasDesarrolloService;
+  const borrador = {
+    proyecto: 'A', fecha: '2026-11-28', horaInicio: '09:00', modulo: 'M', actividad: 'Desarrollo' as const, descripcion: 'D'
+  };
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ imports: [RouterTestingModule] });
+    TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      providers: [provideHttpClientTesting(), { provide: HorasDesarrolloService, useClass: HorasDesarrolloService }]
+    });
     service = TestBed.inject(HorasDesarrolloService);
   });
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('siembra el registro histórico y la credencial demo', () => {
+  it('sigue la tarea activa desde que inicia hasta que finaliza', async () => {
+    const inicio = service.iniciarCronometro(borrador);
+    await responder('POST', '/horas-desarrollo/cronometro', { ...borrador, id: 'h-1', estado: 'En curso' });
+    await inicio;
+    expect(service.getCronometroActivo()?.id).toBe('h-1');
+
+    const fin = service.finalizarCronometro('h-1');
+    const enviado = await responder('POST', '/horas-desarrollo/h-1/finalizar', { ...borrador, id: 'h-1', estado: 'Finalizado' });
+    await fin;
+    expect(enviado.horaFin).toMatch(/^\d\d:\d\d$/);
+    expect(service.getCronometroActivo()).toBeUndefined();
     expect(service.getAll().length).toBe(1);
-    expect(service.getAll()[0].cargaHistorica).toBeTrue();
-    expect(service.getCredencial()?.usuario).toBe('cliente-demo');
-    expect(service.getLicencia().modalidad).toBe('demo');
   });
 
-  it('guarda, edita y elimina registros', () => {
-    const creado = service.crearRegistro({
-      proyecto: 'Proyecto A',
-      fecha: '2026-11-28',
-      horaInicio: '09:00',
-      modulo: 'Módulo 1',
-      actividad: 'Desarrollo',
-      descripcion: 'Trabajo',
-      horas: 1,
-    });
+  it('distingue una credencial incorrecta de un error del servidor', async () => {
+    const mal = service.activarLicencia('x', 'mala');
+    await responder('POST', '/horas-desarrollo/licencia/activar', { error: 'Incorrectos' }, 400);
+    expect(await mal).toBeFalse();
 
-    expect(service.getById(creado.id)?.horas).toBe(1);
-    service.guardar({ ...creado, horas: 2 });
-    expect(service.getById(creado.id)?.horas).toBe(2);
-    expect(service.getAll().filter(r => r.id === creado.id).length).toBe(1);
-
-    service.eliminar(creado.id);
-    expect(service.getById(creado.id)).toBeUndefined();
-  });
-
-  it('mantiene una sola tarea activa y calcula la duración al finalizar', () => {
-    const activo = service.iniciarCronometro({
-      proyecto: 'Proyecto B',
-      fecha: '2026-11-28',
-      horaInicio: '10:00',
-      modulo: 'Pruebas generales del sistema',
-      actividad: 'Mantenimiento',
-      descripcion: 'Pruebas generales',
-    });
-
-    expect(service.getCronometroActivoId()).toBe(activo.id);
-    expect(() => service.iniciarCronometro({
-      proyecto: 'Otro', fecha: '2026-11-28', horaInicio: '11:00',
-      modulo: 'Módulo', actividad: 'Desarrollo', descripcion: 'Otro',
-    })).toThrowError(/Ya hay una tarea en curso/);
-
-    service.guardar({ ...activo, cronometroInicioMs: Date.now() - 65000 });
-    service.pausarCronometro(activo.id);
-    const pausado = service.getById(activo.id)!;
-    expect(pausado.cronometroPausado).toBeTrue();
-
-    service.reanudarCronometro(activo.id);
-    const finalizado = service.finalizarCronometro(activo.id);
-    expect(finalizado.estado).toBe('Finalizado');
-    expect(finalizado.minutos).toBe(1);
-    expect(service.getCronometroActivoId()).toBeNull();
-  });
-
-  it('guarda el valor por hora y la moneda', () => {
-    expect(service.getConfiguracion()).toEqual({ valorHora: 40000, moneda: 'ARS' });
-    expect(service.guardarConfiguracion(55500, 'ARS')).toEqual({ valorHora: 55500, moneda: 'ARS' });
-    expect(service.getConfiguracion().valorHora).toBe(55500);
-  });
-
-  it('activa la licencia final solo con la credencial correcta', () => {
-    expect(service.activarLicencia('cliente-demo', 'incorrecta')).toBeFalse();
-    expect(service.getLicencia().modalidad).toBe('demo');
-
-    expect(service.activarLicencia('cliente-demo', 'DemoFinal2026!')).toBeTrue();
-    expect(service.getLicencia().modalidad).toBe('final');
-    expect(service.getLicencia().activadaEn).toBeTruthy();
-    expect(service.licenciaVigente()).toBeTrue();
-
-    service.crearCredencial('nuevo-it', 'OtraClave2026!');
-    expect(service.activarLicencia('nuevo-it', 'OtraClave2026!')).toBeTrue();
-    expect(service.getCredencial()?.usuario).toBe('nuevo-it');
+    const caido = expectAsync(service.activarLicencia('x', 'y')).toBeRejectedWithError(/500/);
+    await responder('POST', '/horas-desarrollo/licencia/activar', null, 500);
+    await caido;
   });
 });

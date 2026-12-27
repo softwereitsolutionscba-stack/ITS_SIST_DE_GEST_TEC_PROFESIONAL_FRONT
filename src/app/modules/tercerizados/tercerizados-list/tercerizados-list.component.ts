@@ -8,6 +8,7 @@ import { formatearFechaDocumento, hoyISO } from '../../../core/utils/fechas.util
 import { linkWhatsApp } from '../../../core/utils/whatsapp.utils';
 import { Cliente } from '../../clientes-y-empresas/cliente.model';
 import { ClientesYEmpresasService } from '../../clientes-y-empresas/clientes.service';
+import { mensajeDeError } from '../../../core/datos/api.service';
 
 interface OrdenTercerizada extends WorkOrder {
   tercerizador: Tecnico | null;
@@ -241,7 +242,7 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
     this.modoEdicionInterna = false;
   }
 
-  guardarInterno(): void {
+  async guardarInterno(): Promise<void> {
     if (!this.ordenDetalle) return;
     const orden = this.ordenDetalle;
     const datos: DatosTercerizado = {
@@ -254,7 +255,7 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
       fechaGarantiaFin: this.edicion.fechaGarantiaFin || undefined,
       observaciones: this.edicion.observaciones.trim() || undefined
     };
-    this.workOrderService.update(orden.id, { datosTercerizado: datos });
+    await this.workOrderService.update(orden.id, { datosTercerizado: datos });
     this.mostrarToast('success', 'Registro interno actualizado.');
     this.cerrarDetalle();
     this.cargar();
@@ -305,7 +306,7 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
     this.ordenesVinculables = [];
   }
 
-  vincularOrden(item: OrdenVinculable): void {
+  async vincularOrden(item: OrdenVinculable): Promise<void> {
     if (item.tercerizadorId == null) {
       this.mostrarToast('error', 'Elegí un tercerizador externo para vincular la orden.');
       return;
@@ -320,7 +321,7 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
         : undefined,
       garantiaEmpresa: orden.garantia?.trim() || undefined
     };
-    this.workOrderService.update(orden.id, { datosTercerizado: datos });
+    await this.workOrderService.update(orden.id, { datosTercerizado: datos });
     this.mostrarToast('success', `Orden #${orden.nro} incorporada al historial de tercerizados.`);
     this.cerrarVincular();
     this.cargar();
@@ -339,19 +340,19 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
     return this.clienteDeOrden(orden)?.activo === false;
   }
 
-  toggleBloqueoCliente(orden: OrdenTercerizada): void {
+  async toggleBloqueoCliente(orden: OrdenTercerizada): Promise<void> {
     const cliente = this.clienteDeOrden(orden);
     if (!cliente) {
       this.mostrarToast('error', 'Esta orden no tiene un cliente registrado.');
       return;
     }
     try {
-      this.clientesService.update(cliente.id, { activo: !cliente.activo });
+      await this.clientesService.update(cliente.id, { activo: !cliente.activo });
       cliente.activo = !cliente.activo;
       this.clientes = this.clientesService.getAll();
       this.mostrarToast('success', cliente.activo ? 'Cliente activado.' : 'Cliente bloqueado.');
-    } catch {
-      this.mostrarToast('error', 'No se pudo cambiar el estado del cliente.');
+    } catch (error) {
+      this.mostrarToast('error', mensajeDeError(error, 'No se pudo cambiar el estado del cliente.'));
     }
   }
 

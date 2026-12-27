@@ -41,9 +41,9 @@ describe('ConfiguracionComponent', () => {
     expect(fixture.nativeElement.querySelector('.dias-dropdown')).toBeNull();
   });
 
-  it('guarda el día elegido como disponible y por defecto', () => {
+  it('guarda el día elegido como disponible y por defecto', async () => {
     component.onDiaUnicoChange(90);
-    component.guardar();
+    await component.guardar();
 
     const config = JSON.parse(localStorage.getItem('st_config_presupuesto') ?? '{}');
     expect(config.dias).toEqual([90]);
@@ -59,9 +59,9 @@ describe('ConfiguracionComponent', () => {
     expect(opciones).toEqual([...opciones].sort((a, b) => a - b));
   });
 
-  it('guarda el día elegido en el desplegable', () => {
+  it('guarda el día elegido en el desplegable', async () => {
     component.onDiaUnicoChange(90);
-    component.guardar();
+    await component.guardar();
 
     const guardado = JSON.parse(localStorage.getItem('st_config_presupuesto') ?? '{}');
     expect(guardado.dias).toEqual([90]);
@@ -79,13 +79,13 @@ describe('ConfiguracionComponent', () => {
     expect(partes.some(p => p.variable && p.texto === '{cliente}')).toBeTrue();
   });
 
-  it('guarda el mensaje profesional aunque hubiera uno personalizado antes', () => {
+  it('guarda el mensaje profesional aunque hubiera uno personalizado antes', async () => {
     localStorage.setItem('st_config_notificaciones', JSON.stringify({
       avisoCliente: { habilitada: true, canal: 'Email', mensaje: 'Mensaje viejo editable' }
     }));
     component.ngOnInit();
 
-    component.guardarNotificaciones();
+    await component.guardarNotificaciones();
 
     const guardado = JSON.parse(localStorage.getItem('st_config_notificaciones') ?? '{}');
     expect(guardado.avisoCliente.mensaje).toBe(MENSAJES_PROFESIONALES.avisoCliente);
@@ -109,12 +109,12 @@ describe('ConfiguracionComponent', () => {
     expect(component.logoPendiente?.nombre).toBe('marca.png');
     expect(component.logoVistaPrevia).toContain('data:image/png;base64,');
 
-    component.guardarLogo();
+    await component.guardarLogo();
 
     expect(component.logoActual?.nombre).toBe('marca.png');
     expect(JSON.parse(localStorage.getItem('st_logo_empresa') ?? '{}').nombre).toBe('marca.png');
 
-    component.quitarLogo();
+    await component.quitarLogo();
 
     expect(component.logoVistaPrevia).toBeNull();
     expect(localStorage.getItem('st_logo_empresa')).toBeNull();
@@ -130,27 +130,27 @@ describe('ConfiguracionComponent', () => {
     expect(component.logoPendiente).toBeNull();
   });
 
-  it('guarda y quita el nombre de la empresa contratante con licencia final', () => {
+  it('guarda y quita el nombre de la empresa contratante con licencia final', async () => {
     localStorage.setItem('st_licencia_desarrollo', JSON.stringify({ modalidad: 'final' }));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('#nombreEmpresa')).toBeTruthy();
 
     component.nombreEmpresa = '  It Solutions  ';
-    component.guardarNombreEmpresa();
+    await component.guardarNombreEmpresa();
 
     expect(component.nombreEmpresa).toBe('It Solutions');
     expect(localStorage.getItem('st_nombre_empresa')).toBe('It Solutions');
 
-    component.quitarNombreEmpresa();
+    await component.quitarNombreEmpresa();
 
     expect(component.nombreEmpresa).toBe('');
     expect(localStorage.getItem('st_nombre_empresa')).toBeNull();
   });
 
-  it('rechaza un nombre de empresa vacío', () => {
+  it('rechaza un nombre de empresa vacío', async () => {
     component.nombreEmpresa = '   ';
-    component.guardarNombreEmpresa();
+    await component.guardarNombreEmpresa();
 
     expect(component.nombreError).toBeTrue();
     expect(component.nombreMensaje).toBe('Ingresá el nombre de la empresa.');

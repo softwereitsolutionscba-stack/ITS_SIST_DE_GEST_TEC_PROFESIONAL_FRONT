@@ -213,11 +213,11 @@
       <div class="field">
         <label>Contraseña <span *ngIf="!editingId">*</span></label>
         <input type="password" formControlName="password"
-          [placeholder]="editingId ? 'Dejar vacío para no cambiar' : 'Mínimo 4 caracteres'"
+          [placeholder]="editingId ? 'Dejar vacío para no cambiar' : 'Mínimo 8 caracteres'"
           [class.input-error]="f['password'].invalid && f['password'].touched" />
         <small class="error-msg" *ngIf="f['password'].invalid && f['password'].touched">
           <span *ngIf="f['password'].errors?.['required']">La contraseña es requerida.</span>
-          <span *ngIf="f['password'].errors?.['minlength']">Mínimo 4 caracteres.</span>
+          <span *ngIf="f['password'].errors?.['minlength']">Mínimo 8 caracteres.</span>
         </small>
       </div>
 

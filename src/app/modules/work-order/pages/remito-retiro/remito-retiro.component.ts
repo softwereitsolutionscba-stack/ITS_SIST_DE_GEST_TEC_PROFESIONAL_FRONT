@@ -135,7 +135,7 @@ export class RemitoRetiroComponent implements OnInit {
     this.sincronizarValidadoresTercero();
   }
 
-  registrarRetiro(): void {
+  async registrarRetiro(): Promise<void> {
     if (!this.orden || this.orden.estado !== 'Lista para entregar' || !this.puedeEditar) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -161,21 +161,21 @@ export class RemitoRetiroComponent implements OnInit {
       ]
     };
 
-    this.orden = this.service.update(this.orden.id, datos);
+    this.orden = await this.service.update(this.orden.id, datos);
     this.mostrarMensaje('success', `Retiro registrado. Ya podés imprimir el remito de la orden #${this.orden.nro}.`);
   }
 
-  guardarDatosRetiro(): void {
+  async guardarDatosRetiro(): Promise<void> {
     if (!this.orden || !this.puedeEditar || this.form.invalid) {
       this.form.markAllAsTouched();
       this.mostrarMensaje('error', 'Completá la garantía y los datos de quien retira.');
       return;
     }
-    this.orden = this.service.update(this.orden.id, this.datosRetiro());
+    this.orden = await this.service.update(this.orden.id, this.datosRetiro());
     this.mostrarMensaje('success', 'Datos del retiro actualizados.');
   }
 
-  guardarCotizacion(): void {
+  async guardarCotizacion(): Promise<void> {
     if (!this.orden || !this.puedeActualizarCotizacion) return;
     const importe = Number(this.form.get('cotizacion')?.value);
     if (!Number.isFinite(importe) || importe < 0) {
@@ -191,7 +191,7 @@ export class RemitoRetiroComponent implements OnInit {
       .filter(Boolean)
       .join('\n');
 
-    this.orden = this.service.update(this.orden.id, {
+    this.orden = await this.service.update(this.orden.id, {
       costoEstimado: importe,
       costoFinal: importe,
       cotizacionActualizadaEn: fecha,

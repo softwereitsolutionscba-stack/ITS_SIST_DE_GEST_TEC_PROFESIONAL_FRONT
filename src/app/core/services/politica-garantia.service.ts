@@ -1,21 +1,23 @@
 import { Injectable } from '@angular/core';
 
+import { Almacen } from '../datos/almacen';
+
 /** Política de garantía única; solo se edita desde Configuración. */
 @Injectable({ providedIn: 'root' })
 export class PoliticaGarantiaService {
-  private readonly key = 'st_politica_garantia';
+  constructor(private readonly almacen: Almacen) {}
 
   getPolitica(): string {
-    const guardada = localStorage.getItem(this.key);
+    const guardada = this.almacen.configuracion<string>('politica-garantia');
     return guardada && guardada.trim().length > 0 ? guardada : DEFAULT_POLITICA_GARANTIA;
   }
 
-  setPolitica(politica: string): void {
-    localStorage.setItem(this.key, politica ?? '');
+  setPolitica(politica: string): Promise<void> {
+    return this.almacen.guardarConfiguracion('politica-garantia', politica ?? '');
   }
 
-  restablecer(): void {
-    localStorage.setItem(this.key, DEFAULT_POLITICA_GARANTIA);
+  restablecer(): Promise<void> {
+    return this.setPolitica(DEFAULT_POLITICA_GARANTIA);
   }
 }
 

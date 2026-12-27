@@ -38,10 +38,10 @@ describe('PresupuestoOrdenService', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('convierte un presupuesto aceptado en orden directa con los campos obligatorios', () => {
-    const presupuesto = presupuestos.save(base);
+  it('convierte un presupuesto aceptado en orden directa con los campos obligatorios', async () => {
+    const presupuesto = await presupuestos.save(base);
 
-    const orden = service.convertir(presupuesto);
+    const orden = await service.convertir(presupuesto);
 
     expect(orden).toBeDefined();
     expect(orden!.estado).toBe('En Reparación Interna');
@@ -59,29 +59,29 @@ describe('PresupuestoOrdenService', () => {
     expect(guardado.historial?.some(h => h.evento === 'Convertido a orden directa')).toBeTrue();
   });
 
-  it('no marca accesorios en la orden si el presupuesto no los muestra', () => {
-    const presupuesto = presupuestos.save({
+  it('no marca accesorios en la orden si el presupuesto no los muestra', async () => {
+    const presupuesto = await presupuestos.save({
       ...base,
       especificaciones: { materiales: 'Cargador', materialesVisibles: false }
     });
 
-    const orden = service.convertir(presupuesto);
+    const orden = await service.convertir(presupuesto);
 
     expect(orden!.accesoriosHabilitados).toBeFalse();
     expect(orden!.accesorios).toBe('');
   });
 
-  it('no convierte un presupuesto pendiente', () => {
-    expect(service.convertir({ ...base, id: 99, estado: 'Pendiente' })).toBeUndefined();
+  it('no convierte un presupuesto pendiente', async () => {
+    expect(await service.convertir({ ...base, id: 99, estado: 'Pendiente' })).toBeUndefined();
     expect(ordenes.getAll().length).toBe(0);
   });
 
-  it('no genera una segunda orden si ya estaba convertido', () => {
-    const presupuesto = presupuestos.save(base);
-    service.convertir(presupuesto);
+  it('no genera una segunda orden si ya estaba convertido', async () => {
+    const presupuesto = await presupuestos.save(base);
+    await service.convertir(presupuesto);
     const cantidad = ordenes.getAll().length;
 
-    service.convertir(presupuestos.getById(presupuesto.id)!);
+    await service.convertir(presupuestos.getById(presupuesto.id)!);
 
     expect(ordenes.getAll().length).toBe(cantidad);
   });

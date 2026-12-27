@@ -5,6 +5,9 @@ import { AvisosReportesService } from '../../modules/avisos-reportes/avisos-repo
 import { TecnicosService } from '../../modules/tecnicos/tecnicos.service';
 import { UsuariosService } from '../../modules/usuarios/usuarios.service';
 import { PresupuestosService } from '../../modules/presupuestos/presupuestos.service';
+import { AlmacenLocal } from '../../../testing/almacen.local';
+import { AvisosReportesLocal } from '../../../testing/avisos-reportes.local';
+import { UsuariosLocal } from '../../../testing/usuarios.local';
 import { WorkOrder, WorkOrderService } from '../../modules/work-order/work-order.service';
 
 describe('Notificaciones del taller', () => {
@@ -52,11 +55,13 @@ describe('Notificaciones del taller', () => {
     localStorage.removeItem('st_config_notificaciones');
     limpiarComunicaciones();
 
-    configService = new ConfiguracionNotificacionesService();
-    avisosReportesService = new AvisosReportesService(fakeAuth, new UsuariosService(), new TecnicosService());
+    const almacen = new AlmacenLocal();
+    configService = new ConfiguracionNotificacionesService(almacen);
+    avisosReportesService = new AvisosReportesLocal(
+      fakeAuth, new UsuariosLocal() as unknown as UsuariosService, new TecnicosService(almacen)) as unknown as AvisosReportesService;
     service = new NotificacionesService(
-      new WorkOrderService(),
-      new PresupuestosService(),
+      new WorkOrderService(almacen),
+      new PresupuestosService(almacen),
       configService,
       fakeAuth,
       avisosReportesService
@@ -78,9 +83,9 @@ describe('Notificaciones del taller', () => {
     expect(config.ordenUrgente.habilitada).toBeFalse();
   });
 
-  it('guarda y restablece la configuración de las reglas', () => {
+  it('guarda y restablece la configuración de las reglas', async () => {
     const base = configService.get();
-    configService.guardar({
+    await configService.guardar({
       ...base,
       avisoCliente: { habilitada: false, canal: 'Email', mensaje: 'Aviso personalizado' }
     });
@@ -91,15 +96,15 @@ describe('Notificaciones del taller', () => {
       mensaje: 'Aviso personalizado'
     }));
 
-    configService.restablecer();
+    await configService.restablecer();
     expect(configService.get().avisoCliente.habilitada).toBeTrue();
     expect(localStorage.getItem('st_config_notificaciones')).toBeNull();
   });
 
-  it('respeta el mínimo de días configurable para el recordatorio de retiro', () => {
+  it('respeta el mínimo de días configurable para el recordatorio de retiro', async () => {
     localStorage.setItem('work_orders', JSON.stringify([ordenListaParaRetirar(hace(20))]));
     const base = configService.get();
-    configService.guardar({
+    await configService.guardar({
       ...base,
       recordatorioRetiro: { ...base.recordatorioRetiro, parametro: 15 }
     });
@@ -108,10 +113,10 @@ describe('Notificaciones del taller', () => {
     expect(service.getNotificaciones().some(n => n.id === 'retiro-101')).toBeTrue();
   });
 
-  it('no muestra los avisos cuyas reglas están deshabilitadas', () => {
+  it('no muestra los avisos cuyas reglas están deshabilitadas', async () => {
     localStorage.setItem('work_orders', JSON.stringify([ordenListaParaRetirar(hace(40))]));
     const base = configService.get();
-    configService.guardar({
+    await configService.guardar({
       ...base,
       recordatorioRetiro: { ...base.recordatorioRetiro, habilitada: false },
       equipoListo: { ...base.equipoListo, habilitada: false }
@@ -121,10 +126,10 @@ describe('Notificaciones del taller', () => {
     expect(service.getNotificaciones().length).toBe(0);
   });
 
-  it('interpola cliente, equipo y días en el mensaje configurado', () => {
+  it('interpola cliente, equipo y días en el mensaje configurado', async () => {
     localStorage.setItem('work_orders', JSON.stringify([ordenListaParaRetirar(hace(40))]));
     const base = configService.get();
-    configService.guardar({
+    await configService.guardar({
       ...base,
       recordatorioRetiro: {
         ...base.recordatorioRetiro,
@@ -138,8 +143,8 @@ describe('Notificaciones del taller', () => {
     );
   });
 
-  it('integra avisos persistentes y los marca como leídos sin borrarlos', () => {
-    const aviso = avisosReportesService.crearAviso({
+  it('integra avisos persistentes y los marca como leídos sin borrarlos', async () => {
+    const aviso = await avisosReportesService.crearAviso({
       titulo: 'Compra de cartucho',
       descripcion: 'Solicito comprar un cartucho para la impresora del sector técnico.',
       destinatarios: [{ tipo: 'usuario', id: 'user-1', nombre: 'Administrador' }],
@@ -151,7 +156,7 @@ describe('Notificaciones del taller', () => {
     expect(notificacion?.titulo).toBe('AVISO RECIBIDO');
     expect(notificacion?.detalle).toContain('Para: Administrador');
 
-    service.marcarLeidaSiCorresponde(notificacion!);
+    await service.marcarLeidaSiCorresponde(notificacion!);
     expect(service.getNotificaciones().some(n => n.comunicacionId === aviso.id)).toBeFalse();
     expect(avisosReportesService.getNotificaciones('user-1').some(n => n.comunicacionId === aviso.id && n.leida)).toBeTrue();
     expect(avisosReportesService.obtenerPorId(aviso.id)?.numero).toBe('AVI-000001');

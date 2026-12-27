@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { PERMISOS, permisoDeUrl, permisosPorRol, urlInicial } from './permisos.model';
 import { navItems } from '../../_nav';
+import { UsuariosLocal } from '../../../testing/usuarios.local';
 import { UsuariosService } from './usuarios.service';
 
 describe('Permisos por rol', () => {
@@ -55,8 +56,8 @@ describe('Permisos por rol', () => {
 
     afterEach(() => localStorage.clear());
 
-    it('guarda los permisos sugeridos al crear un usuario', () => {
-      const creado = service.create({
+    it('guarda los permisos sugeridos al crear un usuario', async () => {
+      const creado = await service.create({
         nombre: 'Ana',
         nombreUsuario: 'ana',
         rol: 'Recepcionista',
@@ -66,15 +67,15 @@ describe('Permisos por rol', () => {
       expect(creado.permisos).toEqual(permisosPorRol('Recepcionista'));
     });
 
-    it('respeta los permisos elegidos al actualizar un usuario', () => {
-      const creado = service.create({
+    it('respeta los permisos elegidos al actualizar un usuario', async () => {
+      const creado = await service.create({
         nombre: 'Luis',
         nombreUsuario: 'luis',
         rol: 'Técnico Interno',
         activo: true
       });
 
-      service.update(creado.id, {
+      await service.update(creado.id, {
         nombre: 'Luis',
         nombreUsuario: 'luis',
         rol: 'Técnico Interno',
@@ -96,9 +97,9 @@ describe('Permisos por rol', () => {
         permisos: ['ordenes']
       }]));
 
-      const reparado = new UsuariosService();
+      const reparado = new UsuariosLocal();
 
-      expect(reparado.authenticate('admin', 'admin123')?.permisos?.length).toBe(PERMISOS.length);
+      expect(reparado.getAll()[0].permisos?.length).toBe(PERMISOS.length);
     });
   });
 });

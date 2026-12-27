@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 
+import { AlmacenLocal } from '../../../../../testing/almacen.local';
 import { PresupuestosService } from '../../presupuestos.service';
 import { PresupuestoPrintComponent } from './presupuesto-print.component';
 
@@ -13,7 +14,7 @@ describe('PresupuestoPrintComponent', () => {
 
   beforeEach(async () => {
     localStorage.removeItem('st_presupuestos');
-    id = new PresupuestosService().save({
+    id = (await new PresupuestosService(new AlmacenLocal()).save({
       fecha: '26/11/2026',
       nombre: 'Ana Torres Ruiz',
       apellido: 'Torres Ruiz',
@@ -30,7 +31,7 @@ describe('PresupuestoPrintComponent', () => {
       fechaEntrega: '26/12/2026',
       politica: 'noCobrar',
       estado: 'Pendiente'
-    }).id;
+    })).id;
 
     await TestBed.configureTestingModule({
       declarations: [PresupuestoPrintComponent],

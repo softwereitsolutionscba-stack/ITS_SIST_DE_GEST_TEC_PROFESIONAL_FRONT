@@ -129,7 +129,7 @@ describe('RemitoRetiroComponent', () => {
       garantia: '15 días'
     });
 
-    component.registrarRetiro();
+    await component.registrarRetiro();
 
     expect(updateSpy).toHaveBeenCalled();
     const datos = updateSpy.calls.mostRecent().args[1] as Partial<WorkOrder>;
@@ -145,7 +145,7 @@ describe('RemitoRetiroComponent', () => {
     expect(component.puedeActualizarCotizacion).toBeTrue();
 
     component.form.patchValue({ cotizacion: 27500, cotizacionObservaciones: 'Repuesto extra' });
-    component.guardarCotizacion();
+    await component.guardarCotizacion();
 
     const datos = updateSpy.calls.mostRecent().args[1] as Partial<WorkOrder>;
     expect(datos.costoEstimado).toBe(27500);
@@ -173,7 +173,7 @@ describe('RemitoRetiroComponent', () => {
     await configurar();
     component.form.patchValue({ fechaRetiro: '2026-11-20' });
 
-    component.guardarDatosRetiro();
+    await component.guardarDatosRetiro();
 
     const datos = updateSpy.calls.mostRecent().args[1] as Partial<WorkOrder>;
     expect(datos.fechaRetiro).toBe('2026-11-20');

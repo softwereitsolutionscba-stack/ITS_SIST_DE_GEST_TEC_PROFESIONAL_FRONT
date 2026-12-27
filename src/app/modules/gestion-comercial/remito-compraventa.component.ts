@@ -534,7 +534,7 @@ export class RemitoCompraventaComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  guardar(imprimir: boolean = false, compartir: boolean = false): RemitoCompraventa | null {
+  async guardar(imprimir: boolean = false, compartir: boolean = false): Promise<RemitoCompraventa | null> {
     const f = this.formulario;
     const compradorTipo = f.compradorTipo === 'empresa' ? 'empresa' : 'persona';
     const nombreComprador = compradorTipo === 'empresa'
@@ -564,8 +564,8 @@ export class RemitoCompraventaComponent implements OnInit {
     const marcaEquipo = String(f.marca ?? '').trim();
     const modeloEquipo = String(f.modelo ?? '').trim();
     if (tipoEquipo && marcaEquipo) {
-      this.catalogo.agregarMarca(tipoEquipo, marcaEquipo);
-      if (modeloEquipo) this.catalogo.agregarModelo(tipoEquipo, marcaEquipo, modeloEquipo);
+      await this.catalogo.agregarMarca(tipoEquipo, marcaEquipo);
+      if (modeloEquipo) await this.catalogo.agregarModelo(tipoEquipo, marcaEquipo, modeloEquipo);
     }
     const datos: Omit<RemitoCompraventa, 'id' | 'nro'> = {
       fecha: f.fecha || hoyISO(),
@@ -610,17 +610,17 @@ export class RemitoCompraventaComponent implements OnInit {
       emitidoPorNombre: f.emitidoPorNombre || this.authService.getCurrentUser()
     };
     try {
+      const eraEdicion = !!this.editando;
       let guardado: RemitoCompraventa;
       if (this.editando) {
-        guardado = this.service.update(this.editando, datos);
-        this.mensaje = 'Remito actualizado.';
+        guardado = await this.service.update(this.editando, datos);
       } else {
-        guardado = this.service.save(datos);
-        this.mensaje = `Remito #${guardado.nro} guardado.`;
+        guardado = await this.service.save(datos);
       }
-      this.mensajeError = false;
       this.cargar();
       this.nuevo();
+      // Va después de nuevo(), que limpia el mensaje.
+      this.mensaje = eraEdicion ? 'Remito actualizado.' : `Remito #${guardado.nro} guardado.`;
       if (imprimir) {
         this.imprimiendo = guardado;
         setTimeout(() => this.imprimir(), 120);
@@ -633,7 +633,7 @@ export class RemitoCompraventaComponent implements OnInit {
     }
   }
 
-  guardarNota(imprimir: boolean = false, compartir: boolean = false): NotaCredito | null {
+  async guardarNota(imprimir: boolean = false, compartir: boolean = false): Promise<NotaCredito | null> {
     const f = this.notaFormulario;
     const para = String(f.para ?? '').trim();
     const concepto = String(f.concepto ?? '').trim();
@@ -660,8 +660,8 @@ export class RemitoCompraventaComponent implements OnInit {
     };
     try {
       const guardada = this.notaEditando
-        ? this.notasService.update(this.notaEditando, datos)
-        : this.notasService.save(datos);
+        ? await this.notasService.update(this.notaEditando, datos)
+        : await this.notasService.save(datos);
       this.mensaje = this.notaEditando
         ? 'Nota de crédito actualizada.'
         : `Nota de crédito #${guardada.nro} guardada.`;
@@ -701,9 +701,9 @@ export class RemitoCompraventaComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  eliminarNota(nota: NotaCredito): void {
+  async eliminarNota(nota: NotaCredito): Promise<void> {
     if (!confirm(`¿Eliminar la nota de crédito #${nota.nro}?`)) return;
-    this.notasService.delete(nota.id);
+    await this.notasService.delete(nota.id);
     this.cargarNotas();
     if (this.notaEditando === nota.id) this.nuevaNota();
     this.mensaje = `Nota de crédito #${nota.nro} eliminada.`;
@@ -780,24 +780,24 @@ export class RemitoCompraventaComponent implements OnInit {
     this.modeloDropdownOpen = false;
   }
 
-  cargarNuevoTipo(): void {
+  async cargarNuevoTipo(): Promise<void> {
     const valor = this.tipoNuevo;
     if (!valor) return;
-    this.tiposEquipo = this.tiposEquipoService.agregar(valor);
+    this.tiposEquipo = await this.tiposEquipoService.agregar(valor);
     this.seleccionarTipo(valor);
   }
 
-  cargarNuevaMarca(): void {
+  async cargarNuevaMarca(): Promise<void> {
     const valor = this.marcaNueva;
     if (!valor) return;
-    this.catalogo.agregarMarca(String(this.formulario?.tipoEquipo ?? ''), valor);
+    await this.catalogo.agregarMarca(String(this.formulario?.tipoEquipo ?? ''), valor);
     this.seleccionarMarca(valor);
   }
 
-  cargarNuevoModelo(): void {
+  async cargarNuevoModelo(): Promise<void> {
     const valor = this.modeloNuevo;
     if (!valor) return;
-    this.catalogo.agregarModelo(
+    await this.catalogo.agregarModelo(
       String(this.formulario?.tipoEquipo ?? ''),
       String(this.formulario?.marca ?? ''),
       valor
@@ -856,9 +856,9 @@ export class RemitoCompraventaComponent implements OnInit {
     this.imprimiendo = null;
   }
 
-  eliminar(r: RemitoCompraventa): void {
+  async eliminar(r: RemitoCompraventa): Promise<void> {
     if (!confirm(`¿Eliminar el remito de compra-venta #${r.nro}?`)) return;
-    this.service.delete(r.id);
+    await this.service.delete(r.id);
     this.mensaje = `Remito #${r.nro} eliminado.`;
     this.mensajeError = false;
     this.cargar();
@@ -880,6 +880,8 @@ export class RemitoCompraventaComponent implements OnInit {
   }
 
   get firmaFecha(): string { return this.firmaService.fechaBonita(this.firmaEmisor?.fecha); }
+
+  formatearImporteEntero(valor: number | null | undefined): string { return formatearImporteEntero(valor); }
 
   formatearImporte(valor: number | null | undefined): string { return formatearImporteEntero(valor); }
 

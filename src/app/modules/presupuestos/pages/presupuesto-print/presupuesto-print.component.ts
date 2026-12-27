@@ -95,19 +95,19 @@ export class PresupuestoPrintComponent implements OnInit {
     return formatearImportes(valor);
   }
 
-  imprimir(): void {
-    if (this.presupuesto) this.service.registrarEvento(this.presupuesto.id, 'Impreso');
+  async imprimir(): Promise<void> {
+    if (this.presupuesto) await this.service.registrarEvento(this.presupuesto.id, 'Impreso');
     window.print();
   }
 
-  compartirWhatsApp(): void {
+  async compartirWhatsApp(): Promise<void> {
     if (!this.presupuesto) return;
     const nombre = this.nombreCliente || 'cliente';
     const base = `${window.location.protocol}//${window.location.host}`;
     const link = `${base}/presupuestos/${this.presupuesto.id}/imprimir`;
     const mensaje = `Hola ${nombre}, te compartimos el presupuesto #${this.presupuesto.nro} por ${this.presupuesto.dias} días. ` +
       `Podés verlo en: ${link}`;
-    this.service.registrarEvento(this.presupuesto.id, 'Enviado por WhatsApp');
+    await this.service.registrarEvento(this.presupuesto.id, 'Enviado por WhatsApp');
     window.open(linkWhatsApp(this.presupuesto.telefono, mensaje), '_blank');
   }
 
@@ -140,7 +140,7 @@ export class PresupuestoPrintComponent implements OnInit {
       }
 
       pdf.save(`Presupuesto-${this.presupuesto.nro}-${this.presupuesto.nombre.replace(/\s+/g, '_')}.pdf`);
-      this.service.registrarEvento(this.presupuesto.id, 'PDF descargado');
+      await this.service.registrarEvento(this.presupuesto.id, 'PDF descargado');
     } finally {
       this.generandoPdf = false;
     }

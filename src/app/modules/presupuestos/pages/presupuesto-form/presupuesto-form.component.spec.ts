@@ -72,7 +72,7 @@ describe('PresupuestoFormComponent', () => {
     expect(component.f['costo'].value).toBe(2500.5);
   });
 
-  it('mantiene la vigencia fija y reaplica el valor configurado al guardar', () => {
+  it('mantiene la vigencia fija y reaplica el valor configurado al guardar', async () => {
     expect(component.f['costo'].disabled).toBeFalse();
     expect(component.f['sinCosto'].disabled).toBeFalse();
     expect(component.f['dias'].disabled).toBeTrue();
@@ -82,7 +82,7 @@ describe('PresupuestoFormComponent', () => {
       costo: 1,
       dias: 45
     });
-    component.guardar();
+    await component.guardar();
 
     expect(component.f['costo'].value).toBe(2500.5);
     expect(component.f['sinCosto'].value).toBeFalse();
@@ -157,7 +157,7 @@ describe('PresupuestoFormComponent', () => {
     expect(component.f['politica'].value).toBe('cobrar');
   });
 
-  it('guarda una venta a consumidor final con el detalle general', () => {
+  it('guarda una venta a consumidor final con el detalle general', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -170,7 +170,7 @@ describe('PresupuestoFormComponent', () => {
     });
     marcarTipo('Venta de equipo nuevo');
 
-    component.guardar();
+    await component.guardar();
 
     expect(spy).toHaveBeenCalled();
     const guardado = spy.calls.mostRecent().args[0];
@@ -180,7 +180,7 @@ describe('PresupuestoFormComponent', () => {
     expect(guardado.detalle).toBe('Celular nuevo Galaxy A56');
   });
 
-  it('la opción única Otro/Presupuesto general guarda ambos conceptos', () => {
+  it('la opción única Otro/Presupuesto general guarda ambos conceptos', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -189,7 +189,7 @@ describe('PresupuestoFormComponent', () => {
     });
     marcarTipo('Otro');
 
-    component.guardar();
+    await component.guardar();
 
     const guardado = spy.calls.mostRecent().args[0];
     expect(guardado.tipo).toBe('Otro');
@@ -201,7 +201,7 @@ describe('PresupuestoFormComponent', () => {
     expect(guardado.soloPresupuesto).toBeTrue();
   });
 
-  it('guarda la fecha de entrega solo cuando el check está habilitado', () => {
+  it('guarda la fecha de entrega solo cuando el check está habilitado', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -211,7 +211,7 @@ describe('PresupuestoFormComponent', () => {
       fechaEntrega: '2026-12-15'
     });
 
-    component.guardar();
+    await component.guardar();
 
     const guardado = spy.calls.mostRecent().args[0];
     expect(guardado.fechaEntrega).toBe('2026-12-15');
@@ -275,9 +275,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.items.length).toBe(0);
   });
 
-  it('toma los datos personales del cliente registrado al vincular su orden', () => {
+  it('toma los datos personales del cliente registrado al vincular su orden', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana@example.com',
       telefono: '3519999999',
@@ -334,9 +334,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.f['costo'].value).toBe(2500.5);
   });
 
-  it('al elegir un cliente muestra solo sus órdenes de trabajo y tipo presupuesto', () => {
+  it('al elegir un cliente muestra solo sus órdenes de trabajo y tipo presupuesto', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres', email: 'ana@example.com', telefono: '3511111111', activo: true
     });
     const propia: WorkOrder = {
@@ -360,7 +360,7 @@ describe('PresupuestoFormComponent', () => {
   });
 
 
-  it('muestra los campos del cliente nuevo y lo crea al guardar el presupuesto', () => {
+  it('muestra los campos del cliente nuevo y lo crea al guardar el presupuesto', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.clienteBusqueda = 'Ana Torres';
@@ -376,7 +376,7 @@ describe('PresupuestoFormComponent', () => {
       telefono: '3512222222',
       detalleGeneral: 'Presupuesto con cliente nuevo'
     });
-    component.guardar();
+    await component.guardar();
 
     const clientes = JSON.parse(localStorage.getItem('st_clientes-y-empresas') || '[]');
     expect(clientes.length).toBe(1);
@@ -453,21 +453,21 @@ describe('PresupuestoFormComponent', () => {
     expect(component.f['detalleGeneral'].value).toBe('');
   });
 
-  it('guarda y abre el enlace de WhatsApp al compartir el presupuesto', () => {
+  it('guarda y abre el enlace de WhatsApp al compartir el presupuesto', async () => {
     const abrir = spyOn(window, 'open');
     const eventos = spyOn(TestBed.inject(PresupuestosService), 'registrarEvento');
     component.form.patchValue({
       nombre: 'Ana', apellido: 'Torres', telefono: '3511111111', detalleGeneral: 'Reparación'
     });
 
-    component.guardar(false, true);
+    await component.guardar(false, true);
 
     expect(abrir).toHaveBeenCalled();
     expect(abrir.calls.mostRecent().args[0]).toContain('wa.me');
     expect(eventos).toHaveBeenCalledWith(jasmine.any(Number), 'Enviado por WhatsApp');
   });
 
-  it('genera una orden de reparación al guardar el presupuesto como aceptado', () => {
+  it('genera una orden de reparación al guardar el presupuesto como aceptado', async () => {
     const ordenes = TestBed.inject(WorkOrderService);
     const presupuestos = TestBed.inject(PresupuestosService);
     component.form.patchValue({
@@ -478,7 +478,7 @@ describe('PresupuestoFormComponent', () => {
       estado: 'Aceptado'
     });
 
-    component.guardar();
+    await component.guardar();
 
     expect(ordenes.getAll().length).toBe(1);
     expect(ordenes.getAll()[0].estado).toBe('En Reparación Interna');
@@ -486,7 +486,7 @@ describe('PresupuestoFormComponent', () => {
     expect(presupuestos.getAll()[0].ordenReparacionId).toBe(ordenes.getAll()[0].id);
   });
 
-  it('desglosa los componentes de una PC y calcula el precio de la línea', () => {
+  it('desglosa los componentes de una PC y calcula el precio de la línea', async () => {
     component.abrirItemForm('Equipo');
     component.itemForm.patchValue({ equipo: 'PC de escritorio', marca: 'Armada', modelo: 'Gamer' });
 
@@ -502,7 +502,7 @@ describe('PresupuestoFormComponent', () => {
 
     expect(component.itemForm.get('precio')?.value).toBe(480000);
 
-    component.agregarItem();
+    await component.agregarItem();
 
     const item = component.items.at(0).getRawValue();
     expect(item.componentes.length).toBe(2);
@@ -511,11 +511,11 @@ describe('PresupuestoFormComponent', () => {
     expect(component.subtotalItems).toBe(480000);
   });
 
-  it('permite agregar componentes a una línea ya cargada', () => {
+  it('permite agregar componentes a una línea ya cargada', async () => {
     component.abrirItemForm('Producto / servicio');
     component.itemForm.patchValue({ nombre: 'Ensamble de PC' });
     component.itemPrecioTexto = '0';
-    component.agregarItem();
+    await component.agregarItem();
 
     component.abrirComponenteForm(0);
     component.componenteForm.patchValue({ nombre: 'Fuente', detalle: '650 W' });
@@ -526,9 +526,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.items.at(0).get('precio')?.value).toBe(90000);
   });
 
-  it('al seleccionar un cliente registrado carga solo sus datos personales', () => {
+  it('al seleccionar un cliente registrado carga solo sus datos personales', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana@example.com',
       telefono: '3519999999',
@@ -559,9 +559,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.f['politica'].value).toBe('noCobrar');
   });
 
-  it('encuentra clientes por número en el buscador', () => {
+  it('encuentra clientes por número en el buscador', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana@example.com',
       telefono: '3519999999',
@@ -573,9 +573,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.clienteSugerencias.map(c => c.id)).toContain(cliente.id);
   });
 
-  it('genera el presupuesto vinculando un cliente por su número', () => {
+  it('genera el presupuesto vinculando un cliente por su número', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana@example.com',
       telefono: '3519999999',
@@ -604,9 +604,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.f['clienteId'].value).toBeNull();
   });
 
-  it('el buscador único encuentra al cliente por teléfono y por email', () => {
+  it('el buscador único encuentra al cliente por teléfono y por email', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana.unica@example.com',
       telefono: '351-555-5555',
@@ -620,9 +620,9 @@ describe('PresupuestoFormComponent', () => {
     expect(component.clienteSugerencias.map(c => c.id)).toContain(cliente.id);
   });
 
-  it('vincula un cliente buscándolo por email con el botón verde', () => {
+  it('vincula un cliente buscándolo por email con el botón verde', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana.buscar@example.com',
       telefono: '3514444444',
@@ -648,7 +648,7 @@ describe('PresupuestoFormComponent', () => {
     expect(fixture.nativeElement.querySelector('.pf-btn-cliente-inline')).toBeTruthy();
   });
 
-  it('permite generar un nuevo cliente desde el listado de registrados', () => {
+  it('permite generar un nuevo cliente desde el listado de registrados', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
     fixture.detectChanges();
     component.abrirListadoClientes();
@@ -661,7 +661,7 @@ describe('PresupuestoFormComponent', () => {
     expect(component.crearClienteNuevo).toBeTrue();
 
     component.elegirClienteExistente();
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres',
       email: 'ana.unica2@example.com',
       telefono: '3517777777',
@@ -674,7 +674,7 @@ describe('PresupuestoFormComponent', () => {
     expect(component.crearClienteNuevo).toBeFalse();
   });
 
-  it('permite detallar todos los componentes del equipo en una venta', () => {
+  it('permite detallar todos los componentes del equipo en una venta', async () => {
     component.form.patchValue({
       nombre: 'Ana',
       telefono: '3510000000',
@@ -696,7 +696,7 @@ describe('PresupuestoFormComponent', () => {
     component.componenteForm.patchValue({ nombre: 'Memoria RAM', detalle: '16 GB DDR5' });
     component.componentePrecioTexto = '120000';
     component.agregarComponente();
-    component.agregarItem();
+    await component.agregarItem();
 
     const item = component.items.at(0).getRawValue();
     expect(item.tipo).toBe('Equipo');
@@ -705,7 +705,7 @@ describe('PresupuestoFormComponent', () => {
     expect(item.componentes[0].nombre).toBe('Memoria RAM');
   });
 
-  it('permite presupuestar otro concepto con sus detalles', () => {
+  it('permite presupuestar otro concepto con sus detalles', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -723,19 +723,19 @@ describe('PresupuestoFormComponent', () => {
       descripcion: '4 horas de capacitación en el sistema'
     });
     component.itemPrecioTexto = '50000';
-    component.agregarItem();
+    await component.agregarItem();
 
     expect(component.items.at(0).getRawValue().tipo).toBe('Otro');
     expect(component.items.at(0).getRawValue().descripcion).toContain('capacitación');
 
-    component.guardar();
+    await component.guardar();
 
     expect(spy).toHaveBeenCalled();
     expect(spy.calls.mostRecent().args[0].tipo).toBe('Otro');
     expect(spy.calls.mostRecent().args[0].detalleOtro).toBe('Capacitación al personal');
   });
 
-  it('exige el detalle cuando el tipo de presupuesto es Otro', () => {
+  it('exige el detalle cuando el tipo de presupuesto es Otro', async () => {
     component.form.patchValue({
       nombre: 'Ana',
       detalleGeneral: 'Servicio',
@@ -744,7 +744,7 @@ describe('PresupuestoFormComponent', () => {
     });
     marcarTipo('Otro');
 
-    component.guardar();
+    await component.guardar();
 
     expect(component.mensajeError).toBeTrue();
     expect(component.mensaje).toContain('detalle del concepto');
@@ -773,7 +773,7 @@ describe('PresupuestoFormComponent', () => {
     expect(filas[filas.length - 1].compareDocumentPosition(boton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('guarda el desglose general de la PC en la venta de equipo nuevo', () => {
+  it('guarda el desglose general de la PC en la venta de equipo nuevo', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -788,7 +788,7 @@ describe('PresupuestoFormComponent', () => {
       precio: 350000
     });
 
-    component.guardar();
+    await component.guardar();
 
     const guardado = spy.calls.mostRecent().args[0];
     expect(guardado.presupuestoGeneral).toBeFalse();
@@ -799,7 +799,7 @@ describe('PresupuestoFormComponent', () => {
     expect(guardado.items?.[0].componentes?.[0].detalle).toBe('Intel Core i5-12400');
   });
 
-  it('abre el detalle general de la reparación con un botón y lo guarda', () => {
+  it('abre el detalle general de la reparación con un botón y lo guarda', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -822,13 +822,13 @@ describe('PresupuestoFormComponent', () => {
     const campo = fixture.nativeElement.querySelector('#pf-detalle-general') as HTMLTextAreaElement;
     expect(campo).toBeTruthy();
     component.f['detalleGeneral'].setValue('Se revisó placa y se reemplazó pantalla; entregada en condiciones.');
-    component.guardar();
+    await component.guardar();
 
     expect(spy.calls.mostRecent().args[0].detalleGeneral)
       .toBe('Se revisó placa y se reemplazó pantalla; entregada en condiciones.');
   });
 
-  it('usa un único precio en el formulario y no repite el rótulo', () => {
+  it('usa un único precio en el formulario y no repite el rótulo', async () => {
     const service = TestBed.inject(PresupuestosService);
     const spy = spyOn(service, 'save').and.callThrough();
     component.form.patchValue({
@@ -848,7 +848,7 @@ describe('PresupuestoFormComponent', () => {
       'EN CASO DE ACEPTAR EL DIAGNÓSTICO DE SU EQUIPO A REPARAR NO ABONARÁ EL VALOR DE DICHO PRESUPUESTO - SOLO EL COSTO DE SU REPARACIÓN'
     );
 
-    component.guardar();
+    await component.guardar();
     const guardado = spy.calls.mostRecent().args[0];
     // El precio escrito se ignora: siempre se aplica el configurado.
     expect(guardado.costo).toBe(2500.5);

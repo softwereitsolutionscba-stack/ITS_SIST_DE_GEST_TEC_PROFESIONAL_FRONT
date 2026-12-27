@@ -41,9 +41,9 @@ describe('NewWorkOrderComponent', () => {
     expect(component.apellidoClienteVinculado).toBe('Torres Ruiz');
   });
 
-  it('vincula la orden con un cliente ya registrado en el sistema', () => {
+  it('vincula la orden con un cliente ya registrado en el sistema', async () => {
     const clientes = TestBed.inject(ClientesYEmpresasService);
-    const cliente = clientes.create({
+    const cliente = await clientes.create({
       nombre: 'Ana Torres', email: 'ana@example.com', telefono: '3511111111', activo: true
     });
 
@@ -201,13 +201,13 @@ describe('NewWorkOrderComponent', () => {
     expect(component.marcaNueva).toBeNull();
   });
 
-  it('carga una marca nueva con el mismo botón verde que el equipo', () => {
+  it('carga una marca nueva con el mismo botón verde que el equipo', async () => {
     component.marcas = ['Samsung'];
     component.marcaDropdownOpen = true;
     component.form.patchValue({ marca: 'Xiaomi' });
 
     expect(component.marcaNueva).toBe('Xiaomi');
-    component.cargarNuevaMarca();
+    await component.cargarNuevaMarca();
 
     expect(component.f['marca'].value).toBe('Xiaomi');
     expect(component.marcas).toContain('Xiaomi');
@@ -224,12 +224,12 @@ describe('NewWorkOrderComponent', () => {
     expect(component.modeloNuevo).toBe('Galaxy A56');
   });
 
-  it('carga un modelo nuevo con el botón verde y lo guarda en el catálogo', () => {
+  it('carga un modelo nuevo con el botón verde y lo guarda en el catálogo', async () => {
     component.modelos = ['Galaxy A54'];
     component.modeloDropdownOpen = true;
     component.form.patchValue({ modelo: 'Galaxy A56' });
 
-    component.cargarNuevoModelo();
+    await component.cargarNuevoModelo();
 
     expect(component.f['modelo'].value).toBe('Galaxy A56');
     expect(component.modelos).toContain('Galaxy A56');
@@ -237,24 +237,24 @@ describe('NewWorkOrderComponent', () => {
     expect(JSON.parse(localStorage.getItem('modelos') ?? '[]')).toContain('Galaxy A56');
   });
 
-  it('carga el tipo de equipo escribiéndolo sin el campo "Especificá el dispositivo"', () => {
+  it('carga el tipo de equipo escribiéndolo sin el campo "Especificá el dispositivo"', async () => {
     expect(fixture.nativeElement.querySelector('input[formcontrolname="tipoEquipoOtro"]')).toBeNull();
 
     component.tipoEquipoDropdownOpen = true;
     component.tipoEquipoBusqueda = 'Televisor';
-    component.cargarNuevoEquipo();
+    await component.cargarNuevoEquipo();
 
     expect(component.f['tipoEquipo'].value).toBe('Televisor');
     expect(component.tiposEquipo).toContain('Televisor');
     expect(component.tipoEquipoDropdownOpen).toBeFalse();
   });
 
-  it('crea un tipo de equipo nuevo desde "Otro"', () => {
+  it('crea un tipo de equipo nuevo desde "Otro"', async () => {
     component.tiposEquipo = ['Celular', 'PC', 'Notebook', 'Tablet', 'Impresora'];
     component.form.patchValue({ tipoEquipo: 'Otro', tipoEquipoOtro: 'Televisor' });
 
     expect(component.tipoEquipoNuevo).toBe('Televisor');
-    component.crearTipoEquipo();
+    await component.crearTipoEquipo();
 
     expect(component.f['tipoEquipo'].value).toBe('Televisor');
     expect(component.f['tipoEquipoOtro'].value).toBe('');

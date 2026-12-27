@@ -1,245 +1,72 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
+
+import { AlmacenApi } from '../../core/datos/almacen-api.service';
 import { AuthService } from '../../core/services/auth.service';
-import { TecnicosService } from '../tecnicos/tecnicos.service';
+import { responder } from '../../../testing/http';
 import { UsuariosService } from '../usuarios/usuarios.service';
 import { AvisosReportesService } from './avisos-reportes.service';
 
-describe('AvisosReportesService', () => {
+describe('AvisosReportesService (contrato con el servidor)', () => {
   let service: AvisosReportesService;
+  let almacen: AlmacenApi;
+  const vacia = { comunicaciones: [], notificaciones: [], areas: [], responsables: [], actualizaciones: [] };
 
-  const KEYS = [
-    'st_avisos_reportes_avisos',
-    'st_avisos_reportes_reportes',
-    'st_avisos_reportes_notificaciones',
-    'st_avisos_reportes_areas',
-    'st_avisos_reportes_responsables',
-    'st_avisos_reportes_actualizaciones',
-    'st_avisos_reportes_config',
-    'st_usuarios',
-    'st_tecnicos',
-    'st_tecnico_especialidades',
-  ];
-
-  const fakeAuth = {
-    getCurrentUser: () => 'admin',
-    getCurrentUserId: () => 1,
-    getCurrentUserRole: () => 'Administrador',
-    tienePermiso: () => true,
-  } as unknown as AuthService;
-
-  const authSinPermisos = {
-    getCurrentUser: () => 'tecnico',
-    getCurrentUserId: () => 2,
-    getCurrentUserRole: () => 'Técnico Interno',
-    tienePermiso: () => false,
-  } as unknown as AuthService;
-
-  const nuevoServicio = () => new AvisosReportesService(fakeAuth, new UsuariosService(), new TecnicosService());
+  const iniciar = (rol: 'Administrador' | 'Recepcionista') => {
+    TestBed.inject(AuthService).setSession('Ana', rol, 1);
+    almacen = TestBed.inject(AlmacenApi);
+    service = TestBed.inject(AvisosReportesService);
+  };
 
   beforeEach(() => {
-    KEYS.forEach(key => localStorage.removeItem(key));
-    service = nuevoServicio();
-  });
-
-  afterEach(() => KEYS.forEach(key => localStorage.removeItem(key)));
-
-  it('siembra las áreas de trabajo configurables', () => {
-    const nombres = service.getAreas().map(a => a.nombre);
-    expect(nombres).toContain('Administración');
-    expect(nombres).toContain('Reparación de impresoras');
-    expect(nombres).toContain('Desarrollo de software');
-  });
-
-  it('crea reportes con número único REP-000001 y notificación persistente', () => {
-    const reporte = service.crearReporte({
-      titulo: 'Error al guardar presupuesto',
-      descripcion: 'El sistema no guarda el presupuesto al confirmar.',
-      destinatarios: [{ tipo: 'usuario', id: 'user-1', nombre: 'Administrador' }],
-      prioridad: 'Crítica',
-      modulo: 'Presupuestos',
-      tipoInconveniente: 'Error al guardar'
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      providers: [
+        provideHttpClientTesting(),
+        { provide: AvisosReportesService, useClass: AvisosReportesService },
+        { provide: UsuariosService, useClass: UsuariosService },
+      ]
     });
-
-    expect(reporte.numero).toBe('REP-000001');
-    expect(reporte.estado).toBe('Pendiente');
-    expect(reporte.historial.length).toBe(1);
-
-    const notificaciones = service.getNotificaciones('user-1');
-    expect(notificaciones.length).toBe(1);
-    expect(notificaciones[0].titulo).toBe('REPORTE ASIGNADO');
-    expect(notificaciones[0].leida).toBeFalse();
   });
 
-  it('numera el primer reporte como REP-000001 aunque ya existan avisos', () => {
-    service.crearAviso({
-      titulo: 'Aviso previo',
-      descripcion: 'Comunicación interna previa.',
-      destinatarios: [{ tipo: 'administrador', id: 'administrador', nombre: 'Administrador general' }],
-      prioridad: 'Normal'
-    });
-
-    const reporte = service.crearReporte({
-      titulo: 'Reporte posterior',
-      descripcion: 'Falla detectada después del aviso.',
-      destinatarios: [{ tipo: 'administrador', id: 'administrador', nombre: 'Administrador general' }],
-      prioridad: 'Normal'
-    });
-
-    expect(reporte.numero).toBe('REP-000001');
-    expect(reporte.historial[0].detalle).toContain('REP-000001');
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    localStorage.clear();
   });
 
-  it('mantiene la notificación como leída al reiniciar el servicio', () => {
-    const aviso = service.crearAviso({
-      titulo: 'Compra de cartucho',
-      descripcion: 'Solicito comprar un cartucho para la impresora del sector técnico.',
-      destinatarios: [{ tipo: 'administrador', id: 'administrador', nombre: 'Administrador general' }],
-      prioridad: 'Normal'
-    });
+  it('crea un reporte y actualiza la bandeja con lo que informa el servidor', async () => {
+    iniciar('Recepcionista');
+    const reporte = { id: 'rep-1', numero: 'REP-000001', tipo: 'Reporte', autorUid: 'user-1', destinatarios: [] };
+    const alta = service.crearReporte({ titulo: 'T', descripcion: 'D', destinatarios: [], prioridad: 'Alta' });
 
-    const pendiente = service.getNotificaciones('user-1')[0];
-    expect(pendiente.comunicacionId).toBe(aviso.id);
+    const enviado = await responder('POST', '/avisos-reportes', reporte, 201);
+    await responder('GET', '/avisos-reportes/resumen', { ...vacia, comunicaciones: [reporte] });
 
-    service.marcarNotificacionLeida(pendiente.id);
-    const reiniciado = nuevoServicio();
-
-    expect(reiniciado.contarNoLeidas('user-1')).toBe(0);
-    expect(reiniciado.getNotificaciones('user-1').length).toBe(1);
-    expect(reiniciado.getNotificaciones('user-1')[0].leida).toBeTrue();
+    expect((await alta).numero).toBe('REP-000001');
+    expect(enviado).toEqual(jasmine.objectContaining({ tipo: 'Reporte', titulo: 'T', prioridad: 'Alta' }));
+    expect(service.getEnviados().length).toBe(1);
   });
 
-  it('no genera notificaciones duplicadas para el mismo destinatario', () => {
-    const aviso = service.crearAviso({
-      titulo: 'Falta de insumo',
-      descripcion: 'Falta papel en el depósito.',
-      destinatarios: [{ tipo: 'usuario', id: 'user-1', nombre: 'Administrador' }],
-      prioridad: 'Baja'
-    });
+  it('codifica el identificador de la notificación al marcarla como leída', async () => {
+    iniciar('Recepcionista');
+    const n = { id: 'avi-1::user-1', destinatarioUid: 'user-1', leida: false, prioridad: 'Normal', createdAt: '2026-01-01' };
+    almacen.datos.mesa = { ...vacia, notificaciones: [n] } as any;
+    expect(service.contarNoLeidas()).toBe(1);
 
-    service.reasignar(aviso.id, { tipo: 'usuario', id: 'user-1', nombre: 'Administrador' });
-    service.reasignar(aviso.id, { tipo: 'usuario', id: 'user-1', nombre: 'Administrador' });
+    const marcado = service.marcarNotificacionLeida(n.id);
+    await responder('POST', '/avisos-reportes/notificaciones/avi-1%3A%3Auser-1/leida', {});
+    await responder('GET', '/avisos-reportes/resumen', { ...vacia, notificaciones: [{ ...n, leida: true }] });
+    await marcado;
 
-    expect(service.getNotificaciones('user-1').length).toBe(1);
+    expect(service.contarNoLeidas()).toBe(0);
   });
 
-  it('conserva el historial completo con estados, respuestas y observaciones internas', () => {
-    const reporte = service.crearReporte({
-      titulo: 'Falla de impresora',
-      descripcion: 'La impresora no responde.',
-      destinatarios: [{ tipo: 'administrador', id: 'administrador', nombre: 'Administrador general' }],
-      prioridad: 'Alta',
-      modulo: 'Impresoras',
-      tipoInconveniente: 'Falla de hardware'
-    });
-
-    service.confirmarRecepcion(reporte.id);
-    service.responder(reporte.id, 'Ya revisamos el equipo.');
-    service.agregarObservacionInterna(reporte.id, 'Pedir repuesto al depósito.');
-    service.cambiarEstado(reporte.id, 'En desarrollo');
-    service.registrarSolucion(reporte.id, 'Se reemplazó la placa.');
-
-    const actualizado = service.obtenerPorId(reporte.id)!;
-    const acciones = actualizado.historial.map(h => h.accion);
-
-    expect(acciones).toContain('creación');
-    expect(acciones).toContain('confirmación de recepción');
-    expect(acciones).toContain('respuesta');
-    expect(acciones).toContain('observación interna');
-    expect(acciones).toContain('cambio de estado');
-    expect(acciones).toContain('solución aplicada');
-    expect(actualizado.estado).toBe('Solucionado');
-    expect(actualizado.observacionesInternas).toEqual(['Pedir repuesto al depósito.']);
-    expect(actualizado.fechaFinalizacion).toBeTruthy();
-  });
-
-  it('respeta estados válidos por tipo de comunicación', () => {
-    const aviso = service.crearAviso({
-      titulo: 'Tarea pendiente',
-      descripcion: 'Revisar inventario.',
-      destinatarios: [{ tipo: 'administrador', id: 'administrador', nombre: 'Administrador general' }],
-      prioridad: 'Normal'
-    });
-
-    service.cambiarEstado(aviso.id, 'En desarrollo' as any);
-    expect(service.obtenerPorId(aviso.id)?.estado).toBe('Pendiente');
-
-    service.marcarLeido(aviso.id);
-    expect(service.obtenerPorId(aviso.id)?.estado).toBe('Leído');
-    expect(service.obtenerPorId(aviso.id)?.fechaLectura).toBeTruthy();
-  });
-
-  it('asigna un responsable concreto a un área', () => {
-    const area = service.getAreas().find(a => a.nombre === 'Compras')!;
-    const responsable = service.getResponsables().find(r => r.id === 'user-1')!;
-    service.asignarResponsable(area.id, responsable.id, responsable.nombre);
-
-    expect(service.getAreas().find(a => a.id === area.id)?.responsableNombre).toBe('Administrador');
-  });
-
-  it('registra y publica actualizaciones con notificación interna', () => {
-    const actualizacion = service.crearActualizacion({
-      sistema: 'Sistema de gestión técnica',
-      clienteInstalacion: 'Instalación local',
-      modulo: 'Productos y stock',
-      descripcionProblema: 'Inconveniente al actualizar el stock.',
-      solucionImplementada: 'Se corrigió el cálculo de stock.',
-      fechaIntervencion: '2026-11-29',
-      versionAnterior: '1.0.7',
-      versionNueva: '1.0.8',
-      commitGit: 'abc123',
-      responsable: 'admin',
-      observacionesTecnicas: 'Verificado por el administrador.',
-      tipo: 'Corrección de errores'
-    });
-
-    expect(actualizacion).not.toBeNull();
-    expect(actualizacion!.numero).toBe('ACT-000001');
-    expect(actualizacion!.estado).toBe('Registrada');
-
-    service.publicarActualizacion(actualizacion!.id);
-
-    expect(service.getActualizaciones()[0].estado).toBe('Publicada');
-    const notif = service.getNotificaciones('user-1').find(n => n.comunicacionId === actualizacion.id);
-    expect(notif?.titulo).toBe('ACTUALIZACIÓN DISPONIBLE');
-    expect(notif?.detalle).toContain('Versión: 1.0.8');
-  });
-
-  it('guarda WhatsApp deshabilitado aunque se intente habilitar desde el front', () => {
-    const config = service.getConfig();
-    expect(config.whatsapp.habilitado).toBeFalse();
-
-    service.guardarConfig({
-      ...config,
-      whatsapp: {
-        ...config.whatsapp,
-        habilitado: true as false,
-        proveedor: 'WhatsApp Cloud API',
-        credencialEnServidor: true
-      }
-    });
-
-    expect(service.getConfig().whatsapp.habilitado).toBeFalse();
-    expect(service.getConfig().whatsapp.proveedor).toBe('WhatsApp Cloud API');
-    expect(service.estadoWhatsApp).toContain('Envío automático deshabilitado');
-  });
-
-  it('reserva observaciones internas, reasignaciones y soluciones para el administrador', () => {
-    const sinPermisos = new AvisosReportesService(authSinPermisos, new UsuariosService(), new TecnicosService());
-    const aviso = service.crearAviso({
-      titulo: 'Aviso de prueba',
-      descripcion: 'Comunicación interna.',
-      destinatarios: [{ tipo: 'administrador', id: 'administrador', nombre: 'Administrador general' }],
-      prioridad: 'Normal'
-    });
-
-    sinPermisos.agregarObservacionInterna(aviso.id, 'Observación no autorizada');
-    sinPermisos.reasignar(aviso.id, { tipo: 'usuario', id: 'user-1', nombre: 'Administrador' });
-    sinPermisos.registrarSolucion(aviso.id, 'Solución no autorizada');
-
-    const final = service.obtenerPorId(aviso.id)!;
-    expect(final.observacionesInternas).toEqual([]);
-    expect(final.solucion).toBeUndefined();
-    expect(final.responsableNombre).toBeUndefined();
-    expect(final.historial.map(h => h.accion)).not.toContain('reasignación');
-    expect(sinPermisos.guardarArea({ nombre: 'Área no autorizada' })).toBeNull();
+  it('sin permiso de administración no envía las acciones de gestión', async () => {
+    iniciar('Recepcionista');
+    expect(await service.guardarArea({ nombre: 'Nueva' })).toBeNull();
+    await service.registrarSolucion('avi-1', 'Listo');
+    await service.agregarObservacionInterna('avi-1', 'Interna');
   });
 });

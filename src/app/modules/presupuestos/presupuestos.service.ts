@@ -1,70 +1,51 @@
 import { Injectable } from '@angular/core';
+import { Almacen } from '../../core/datos/almacen';
 import { EstadoEnsamblaje, EstadoPresupuesto, Presupuesto, PresupuestoHistorialEntry } from './presupuesto.model';
 
 @Injectable({ providedIn: 'root' })
 export class PresupuestosService {
-  private readonly storageKey = 'st_presupuestos';
+  constructor(private readonly almacen: Almacen) {}
 
   getAll(): Presupuesto[] {
-    const data = localStorage.getItem(this.storageKey);
-    const lista: Presupuesto[] = data ? JSON.parse(data) : [];
-    return Array.isArray(lista) ? lista : [];
+    return this.almacen.lista<Presupuesto>('presupuestos');
   }
 
   getById(id: number): Presupuesto | undefined {
     return this.getAll().find(p => p.id === id);
   }
 
-  save(presupuesto: Omit<Presupuesto, 'id' | 'nro'>): Presupuesto {
-    const lista = this.getAll();
-    const nuevo: Presupuesto = {
-      id: this.getNextId(lista),
-      nro: this.getNextNumber(),
+  save(presupuesto: Omit<Presupuesto, 'id' | 'nro'>): Promise<Presupuesto> {
+    return this.almacen.crear<Presupuesto>('presupuestos', {
       ...presupuesto,
       historial: presupuesto.historial?.length
         ? presupuesto.historial
         : [{ fecha: new Date().toISOString(), evento: 'Presupuesto generado' }]
-    };
-    lista.push(nuevo);
-    localStorage.setItem(this.storageKey, JSON.stringify(lista));
-    return nuevo;
+    });
   }
 
-  update(id: number, data: Partial<Omit<Presupuesto, 'id' | 'nro'>>): Presupuesto {
-    const lista = this.getAll();
-    const idx = lista.findIndex(p => p.id === id);
-    if (idx === -1) throw new Error('Presupuesto no encontrado');
-    lista[idx] = { ...lista[idx], ...data };
-    localStorage.setItem(this.storageKey, JSON.stringify(lista));
-    return lista[idx];
+  update(id: number, data: Partial<Omit<Presupuesto, 'id' | 'nro'>>): Promise<Presupuesto> {
+    return this.almacen.actualizar<Presupuesto>('presupuestos', id, data);
   }
 
-  registrarEvento(id: number, evento: string, detalle?: string): Presupuesto {
-    const lista = this.getAll();
-    const idx = lista.findIndex(p => p.id === id);
-    if (idx === -1) throw new Error('Presupuesto no encontrado');
-    const entrada: PresupuestoHistorialEntry = {
-      fecha: new Date().toISOString(),
-      evento,
-      detalle
-    };
-    lista[idx] = {
-      ...lista[idx],
-      historial: [...(lista[idx].historial ?? []), entrada]
-    };
-    localStorage.setItem(this.storageKey, JSON.stringify(lista));
-    return lista[idx];
+  registrarEvento(id: number, evento: string, detalle?: string): Promise<Presupuesto> {
+    return this.actualizarConEvento(id, {}, evento, detalle);
   }
 
   /** Cambia el estado del presupuesto y deja constancia en el historial. */
-  cambiarEstado(id: number, estado: EstadoPresupuesto): Presupuesto {
+  cambiarEstado(id: number, estado: EstadoPresupuesto): Promise<Presupuesto> {
     const evento = estado === 'Presupuesto a confirmar' ? 'Movido a presupuesto a confirmar'
       : estado === 'Aceptado' ? 'Presupuesto aceptado'
         : estado === 'Rechazado' ? 'Presupuesto rechazado'
           : 'Movido a pendiente';
-    this.update(id, { estado });
-    this.registrarEvento(id, evento, `Estado: ${estado}`);
-    return this.getById(id)!;
+    return this.actualizarConEvento(id, { estado }, evento, `Estado: ${estado}`);
+  }
+
+  /** Guarda los cambios y su registro en el historial en un solo paso. */
+  async actualizarConEvento(id: number, cambios: Partial<Presupuesto>, evento: string, detalle?: string): Promise<Presupuesto> {
+    const actual = this.getById(id);
+    if (!actual) throw new Error('Presupuesto no encontrado');
+    const entrada: PresupuestoHistorialEntry = { fecha: new Date().toISOString(), evento, detalle };
+    return this.update(id, { ...cambios, historial: [...(cambios.historial ?? actual.historial ?? []), entrada] });
   }
 
   /** Presupuestos confirmados que todavía tienen equipos pendientes de armado. */
@@ -75,34 +56,24 @@ export class PresupuestosService {
   }
 
   /** Mueve (o avanza) el equipo de un presupuesto en el flujo de ensamblaje. */
-  moverAEnsamblar(id: number, estado: EstadoEnsamblaje): Presupuesto {
-    this.update(id, {
-      estado: 'Aceptado',
-      estadoEnsamblaje: estado,
-      fechaEnsamblaje: new Date().toISOString()
-    });
+  moverAEnsamblar(id: number, estado: EstadoEnsamblaje): Promise<Presupuesto> {
     const evento = estado === 'Ensamblado'
       ? 'Ensamblaje finalizado'
       : estado === 'En ensamblaje'
         ? 'Ensamblaje iniciado'
         : 'Movido a ensamblar';
-    this.registrarEvento(id, evento, `Estado de ensamblaje: ${estado}`);
-    return this.getById(id)!;
+    return this.actualizarConEvento(id, {
+      estado: 'Aceptado',
+      estadoEnsamblaje: estado,
+      fechaEnsamblaje: new Date().toISOString()
+    }, evento, `Estado de ensamblaje: ${estado}`);
   }
 
-  delete(id: number): void {
-    localStorage.setItem(
-      this.storageKey,
-      JSON.stringify(this.getAll().filter(p => p.id !== id))
-    );
+  delete(id: number): Promise<void> {
+    return this.almacen.borrar('presupuestos', id);
   }
 
-  /** Evita IDs duplicados cuando se guardan dos presupuestos en el mismo milisegundo. */
-  private getNextId(lista: Presupuesto[]): number {
-    const mayor = lista.reduce((max, p) => (p.id > max ? p.id : max), 0);
-    return Math.max(Date.now(), mayor + 1);
-  }
-
+  /** Próximo número estimado; el definitivo lo asigna el servidor al guardar. */
   getNextNumber(): number {
     const lista = this.getAll();
     return lista.reduce((max, p) => (p.nro > max ? p.nro : max), 0) + 1;

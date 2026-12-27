@@ -14,8 +14,8 @@ describe('LogoEmpresaService', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('guarda y lee el logo de la empresa contratante', () => {
-    const logo = service.guardar({
+  it('guarda y lee el logo de la empresa contratante', async () => {
+    const logo = await service.guardar({
       dataUrl: LOGO_PNG,
       nombre: 'marca.png',
       tipo: 'image/png',
@@ -32,9 +32,9 @@ describe('LogoEmpresaService', () => {
     expect(service.get()).toBeNull();
   });
 
-  it('quita el logo guardado', () => {
-    service.guardar({ dataUrl: LOGO_PNG, nombre: 'marca.png', tipo: 'image/png', actualizadoEn: '' });
-    service.quitar();
+  it('quita el logo guardado', async () => {
+    await service.guardar({ dataUrl: LOGO_PNG, nombre: 'marca.png', tipo: 'image/png', actualizadoEn: '' });
+    await service.quitar();
     expect(service.get()).toBeNull();
   });
 

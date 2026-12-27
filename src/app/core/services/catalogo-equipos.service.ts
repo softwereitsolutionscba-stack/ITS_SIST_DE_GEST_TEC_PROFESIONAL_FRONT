@@ -1,15 +1,9 @@
 import { Injectable } from '@angular/core';
+import { Almacen, CatalogoEquipos, CatalogoTipoEquipo } from '../datos/almacen';
 import { WorkOrderService } from '../../modules/work-order/work-order.service';
 import { RemitoCompraventaService } from '../../modules/gestion-comercial/remito-compraventa.service';
 
-/** Marcas y modelos de un tipo de equipo, sin mezclar categorías. */
-export interface CatalogoTipoEquipo {
-  marcas: string[];
-  /** Cada marca conserva únicamente sus propios modelos. */
-  modelosPorMarca: Record<string, string[]>;
-}
-
-export type CatalogoEquipos = Record<string, CatalogoTipoEquipo>;
+export type { CatalogoEquipos, CatalogoTipoEquipo };
 
 /**
  * Catálogo jerárquico compartido por Órdenes de Trabajo y Remitos de
@@ -20,9 +14,8 @@ export type CatalogoEquipos = Record<string, CatalogoTipoEquipo>;
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogoEquiposService {
-  private readonly storageKey = 'st_catalogo_equipos';
-
   constructor(
+    private readonly almacen: Almacen,
     private readonly ordenes: WorkOrderService,
     private readonly remitos: RemitoCompraventaService
   ) {}
@@ -37,7 +30,7 @@ export class CatalogoEquiposService {
 
   /** Devuelve el catálogo con lo guardado más lo ya usado en órdenes y remitos. */
   getCatalogo(): CatalogoEquipos {
-    const catalogo: CatalogoEquipos = this.leerGuardado();
+    const catalogo = this.almacen.catalogo();
 
     const registrar = (tipo?: string, marca?: string, modelo?: string) => {
       const t = String(tipo ?? '').trim();
@@ -87,38 +80,23 @@ export class CatalogoEquiposService {
     return this.getCatalogo()[this.clave(t)]?.modelosPorMarca[this.claveMarca(m)] ?? [];
   }
 
-  agregarMarca(tipo: string, marca: string): string[] {
+  async agregarMarca(tipo: string, marca: string): Promise<string[]> {
     const t = String(tipo ?? '').trim();
     const m = String(marca ?? '').trim();
-    if (!t || !m) return this.getMarcas(t);
-    const catalogo = this.leerGuardado();
-    const entry = this.asegurarTipo(catalogo, t);
-    if (!entry.marcas.some(x => this.claveMarca(x) === this.claveMarca(m))) {
-      entry.marcas.push(m);
-      entry.marcas.sort((a, b) => a.localeCompare(b, 'es'));
-      this.guardar(catalogo);
-    }
+    if (t && m && !this.contiene(this.getMarcas(t), m)) await this.almacen.agregarAlCatalogo(t, m);
     return this.getMarcas(t);
   }
 
-  agregarModelo(tipo: string, marca: string, modelo: string): string[] {
+  async agregarModelo(tipo: string, marca: string, modelo: string): Promise<string[]> {
     const t = String(tipo ?? '').trim();
     const m = String(marca ?? '').trim();
     const mod = String(modelo ?? '').trim();
-    if (!t || !m || !mod) return this.getModelos(t, m);
-    const catalogo = this.leerGuardado();
-    const entry = this.asegurarTipo(catalogo, t);
-    if (!entry.marcas.some(x => this.claveMarca(x) === this.claveMarca(m))) {
-      entry.marcas.push(m);
-      entry.marcas.sort((a, b) => a.localeCompare(b, 'es'));
-    }
-    const kMarca = this.claveMarca(m);
-    const lista = entry.modelosPorMarca[kMarca] ?? [];
-    if (!lista.some(x => x.toLocaleLowerCase('es') === mod.toLocaleLowerCase('es'))) {
-      entry.modelosPorMarca[kMarca] = [...lista, mod].sort((a, b) => a.localeCompare(b, 'es'));
-      this.guardar(catalogo);
-    }
+    if (t && m && mod && !this.contiene(this.getModelos(t, m), mod)) await this.almacen.agregarAlCatalogo(t, m, mod);
     return this.getModelos(t, m);
+  }
+
+  private contiene(lista: string[], valor: string): boolean {
+    return lista.some(x => x.toLocaleLowerCase('es') === valor.toLocaleLowerCase('es'));
   }
 
   /** Al cambiar el tipo o la marca, limpia la selección que ya no corresponde. */
@@ -135,20 +113,5 @@ export class CatalogoEquiposService {
     const k = this.clave(tipo);
     if (!catalogo[k]) catalogo[k] = { marcas: [], modelosPorMarca: {} };
     return catalogo[k];
-  }
-
-  private leerGuardado(): CatalogoEquipos {
-    try {
-      const data = JSON.parse(localStorage.getItem(this.storageKey) ?? '{}');
-      return data && typeof data === 'object' && !Array.isArray(data) ? (data as CatalogoEquipos) : {};
-    } catch {
-      return {};
-    }
-  }
-
-  private guardar(catalogo: CatalogoEquipos): void {
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(catalogo));
-    } catch { /* almacenamiento no disponible */ }
   }
 }
