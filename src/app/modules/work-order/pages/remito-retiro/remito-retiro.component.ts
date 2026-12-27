@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { AvisosService } from '../../../../core/ui/avisos.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -29,6 +30,8 @@ const DATOS_TERCERO = [
   styleUrls: ['./remito-retiro.component.scss']
 })
 export class RemitoRetiroComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+
   public readonly encabezadoDocumento = APP_ENCABEZADO_DOCUMENTO;
   public readonly firmaDocumento = APP_FIRMA_DOCUMENTO;
 
@@ -38,7 +41,6 @@ export class RemitoRetiroComponent implements OnInit {
   get f() { return this.form.controls; }
   userRole: UserRole = 'Administrador';
   generandoPdf = false;
-  mensaje: { tipo: 'success' | 'error'; texto: string } | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -285,6 +287,6 @@ export class RemitoRetiroComponent implements OnInit {
   }
 
   private mostrarMensaje(tipo: 'success' | 'error', texto: string): void {
-    this.mensaje = { tipo, texto };
+    this.avisos.mostrar(tipo, texto);
   }
 }

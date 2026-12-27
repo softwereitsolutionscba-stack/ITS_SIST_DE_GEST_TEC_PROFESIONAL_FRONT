@@ -42,7 +42,7 @@
       </div>
       <div class="a4__meta">
         <span>ORD #: {{ orden.nro }}</span>
-        <span>FECHA: {{ orden.fecha }}</span>
+        <span>FECHA: {{ orden.fecha | fecha }}</span>
       </div>
     </header>
 
@@ -174,7 +174,7 @@
           </ng-container>
           <div class="presupuesto-item" *ngIf="orden.fechaEntrega">
             <span class="presupuesto-label">FECHA ESTIMADA:</span>
-            <span class="presupuesto-value">{{ orden.fechaEntrega }}</span>
+            <span class="presupuesto-value">{{ orden.fechaEntrega | fecha }}</span>
           </div>
         </div>
       </div>
@@ -279,7 +279,7 @@
       </div>
       <div class="field" *ngIf="orden.estado === 'Entregada'">
         <label>FECHA DE RETIRO:</label>
-        <span class="field__value">{{ orden.fechaEntrega || '' }}</span>
+        <span class="field__value">{{ orden.fechaEntrega | fecha:'' }}</span>
       </div>
     </div>
 
@@ -307,7 +307,7 @@
         </div>
         <div class="cc__meta">
           <span>ORD #: {{ orden.nro }}</span>
-          <span>FECHA: {{ orden.fecha }}</span>
+          <span>FECHA: {{ orden.fecha | fecha }}</span>
         </div>
       </div>
 
@@ -360,7 +360,7 @@
           </div>
           <div class="cc__row" *ngIf="orden.fechaEntrega">
             <span class="cc__lbl">Entrega est.:</span>
-            <span class="cc__val">{{ orden.fechaEntrega }}</span>
+            <span class="cc__val">{{ orden.fechaEntrega | fecha }}</span>
           </div>
           <div class="cc__row cc__row--full cc__valor-presupuesto">
             <span class="cc__lbl">presupuesto:</span>

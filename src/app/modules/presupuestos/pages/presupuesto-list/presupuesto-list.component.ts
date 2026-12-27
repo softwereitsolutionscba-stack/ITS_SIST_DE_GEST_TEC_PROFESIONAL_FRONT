@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmacionService } from '../../../../core/ui/confirmacion.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EstadoEnsamblaje, EstadoPresupuesto, Presupuesto } from '../../presupuesto.model';
 
@@ -23,6 +24,8 @@ import { ClientesYEmpresasService } from '../../../clientes-y-empresas/clientes.
   styleUrls: ['./presupuesto-list.component.scss']
 })
 export class PresupuestoListComponent implements OnInit {
+  private readonly confirmacion = inject(ConfirmacionService);
+
   presupuestos: Presupuesto[] = [];
   clientes: Cliente[] = [];
   busqueda = '';
@@ -152,7 +155,8 @@ export class PresupuestoListComponent implements OnInit {
   }
 
   valor(p: Presupuesto): string {
-    return p.sinCosto ? 'Sin costo' : `$ ${formatearImporte(p.costo)}`;
+    if (p.sinCosto) return 'Sin costo';
+    return p.costo ? `$ ${formatearImporte(p.costo)}` : 'Sin importe';
   }
 
   estadoClase(estado: string): string {
@@ -177,7 +181,7 @@ export class PresupuestoListComponent implements OnInit {
     if (!accion) return;
     const estado: EstadoEnsamblaje = !p.estadoEnsamblaje ? 'Pendiente'
       : p.estadoEnsamblaje === 'Pendiente' ? 'En ensamblaje' : 'Ensamblado';
-    if (confirmar && !confirm(`¿${accion} del presupuesto #${p.nro}?`)) return;
+    if (confirmar && !await this.confirmacion.preguntar({ titulo: `¿${accion}?`, nombre: `Presupuesto #${p.nro} · ${p.nombre}` })) return;
     await this.service.moverAEnsamblar(p.id, estado);
     this.cargar();
   }
@@ -236,7 +240,7 @@ export class PresupuestoListComponent implements OnInit {
     if (!valor) return;
 
     const etiqueta = this.opcionesMovimiento(p).find(op => op.valor === valor)?.etiqueta ?? valor;
-    if (!confirm(`¿Mover el presupuesto #${p.nro} a «${etiqueta}»?`)) return;
+    if (!await this.confirmacion.preguntar({ titulo: `¿Mover a «${etiqueta}»?`, nombre: `Presupuesto #${p.nro} · ${p.nombre}`, aceptar: 'Mover' })) return;
 
     this.mensaje = '';
     if (valor === 'ensamblar') {
@@ -322,7 +326,9 @@ export class PresupuestoListComponent implements OnInit {
       this.mensaje = `La orden #${orden.nro} ya está en «${this.etiquetaEstadoOrden(estado)}».`;
       return;
     }
-    if (!confirm(`¿Mover la orden #${orden.nro} del presupuesto #${p.nro} a «${this.etiquetaEstadoOrden(estado)}»?`)) return;
+    if (!await this.confirmacion.preguntar({
+      titulo: `¿Mover a «${this.etiquetaEstadoOrden(estado)}»?`, nombre: `Orden #${orden.nro} (presupuesto #${p.nro})`, aceptar: 'Mover'
+    })) return;
 
     const ahora = new Date().toISOString();
     await this.ordenesService.update(orden.id, {
@@ -362,7 +368,9 @@ export class PresupuestoListComponent implements OnInit {
   }
 
   async convertirEnOrden(p: Presupuesto): Promise<void> {
-    if (!confirm(`¿Convertir el presupuesto #${p.nro} en una orden de reparación?`)) return;
+    if (!await this.confirmacion.preguntar({
+      titulo: '¿Convertir en una orden de reparación?', nombre: `Presupuesto #${p.nro} · ${p.nombre}`, aceptar: 'Convertir'
+    })) return;
     const orden = await this.presupuestoOrdenService.convertir(p);
     if (!orden) return;
     this.cargar();
@@ -421,8 +429,9 @@ export class PresupuestoListComponent implements OnInit {
   }
 
   async eliminar(p: Presupuesto): Promise<void> {
-    if (!confirm(`¿Eliminar el presupuesto #${p.nro} de ${p.nombre}?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar este presupuesto?', `Presupuesto #${p.nro} · ${p.nombre}`)) return;
     await this.service.delete(p.id);
+    this.mensaje = `Presupuesto #${p.nro} eliminado.`;
     this.cargar();
   }
 }

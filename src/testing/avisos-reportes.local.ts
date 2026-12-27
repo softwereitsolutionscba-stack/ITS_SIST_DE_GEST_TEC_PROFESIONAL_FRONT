@@ -465,7 +465,10 @@ export class AvisosReportesLocal {
   }
 
   marcarLeido(id: string, uid = this.uidActual()): void {
+    const recibida = this.getNotificaciones(uid).some(n => n.comunicacionId === id);
     this.actualizarComunicacion(id, com => {
+      // Abrir algo propio no lo da por leído: cuenta cuando lo abre quien lo recibe.
+      if (com.autorUid === uid || !recibida) return;
       com.fechaLectura = com.fechaLectura || this.ahora();
       if (com.tipo === 'Aviso' && com.estado === 'Pendiente') com.estado = 'Leído';
       this.registrarIntervencion(com, 'lectura', `${this.auth.getCurrentUser()} consultó la comunicación.`);

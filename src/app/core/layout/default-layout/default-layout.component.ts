@@ -1,4 +1,7 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { AvisosService } from '../../../core/ui/avisos.service';
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
+import { CambiosSinGuardarService } from '../../../core/ui/cambios-sin-guardar';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { navItems, NavItem } from '../../../_nav';
@@ -15,6 +18,10 @@ import { APP_PIE, APP_VERSION, APP_VERSION_LABEL } from '../../version';
   styleUrls: ['./default-layout.component.scss']
 })
 export class DefaultLayoutComponent implements OnInit, OnDestroy {
+  private readonly avisos = inject(AvisosService);
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly cambios = inject(CambiosSinGuardarService);
+
   public currentYear = new Date().getFullYear();
   public readonly appVersion = APP_VERSION;
   public readonly appVersionLabel = APP_VERSION_LABEL;
@@ -96,8 +103,13 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
   async marcarAbandonado(notificacion: NotificacionTaller, event: Event): Promise<void> {
     event.stopPropagation();
     if (notificacion.ordenId == null) return;
-    if (!confirm(`¿Marcar "${notificacion.titulo}" como abandonada? Esta acción cierra la orden.`)) return;
+    const acepta = await this.confirmacion.preguntar({
+      titulo: '¿Marcar como abandonada?', nombre: `Orden #${notificacion.ordenId} · ${notificacion.titulo}`,
+      detalle: 'Esta acción cierra la orden.', aceptar: 'Marcar abandonada', peligro: true
+    });
+    if (!acepta) return;
     await this.notificacionesService.marcarAbandonado(notificacion.ordenId);
+    this.avisos.mostrar('success', 'Orden marcada como abandonada.');
     this.cargarNotificaciones();
   }
 
@@ -138,5 +150,7 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
   closeSidebar(): void { this.closeNotifPanel(); this.sidebarOpen = false; }
   toggleUserMenu(): void { this.userMenuOpen = !this.userMenuOpen; }
   closeUserMenu(): void { this.userMenuOpen = false; }
-  logout(): void { this.authService.logout(); }
+  async logout(): Promise<void> {
+    if (await this.cambios.puedeSalir()) this.authService.logout();
+  }
 }

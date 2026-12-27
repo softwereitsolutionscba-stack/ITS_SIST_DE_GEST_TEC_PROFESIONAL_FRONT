@@ -1,12 +1,5 @@
 <div class="orders-page">
 
-  <!-- Toast -->
-  <div class="toast-wrap" *ngIf="toast">
-    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
-      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
-      {{ toast.message }}
-    </div>
-  </div>
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -120,12 +113,12 @@
                 </span>
               </div>
             </td>
-            <td class="cell-muted">{{ o.fecha }}</td>
+            <td class="cell-muted">{{ o.fecha | fecha }}</td>
             <td class="cell-fecha-entrega">
               <ng-container *ngIf="editandoFechaId !== o.id; else editandoFecha">
                 <button type="button" class="btn-fecha-entrega" (click)="editarFecha(o)" title="Editar fecha de entrega">
                   <span class="material-symbols-outlined">event</span>
-                  {{ o.fechaEntrega || 'Sin definir' }}
+                  {{ o.fechaEntrega | fecha:'Sin definir' }}
                 </button>
               </ng-container>
               <ng-template #editandoFecha>
@@ -230,7 +223,7 @@
           </div>
           <div class="dato">
             <span class="dato-label"><span class="material-symbols-outlined">calendar_today</span> Ingreso</span>
-            <span class="dato-value">{{ o.fecha }}</span>
+            <span class="dato-value">{{ o.fecha | fecha }}</span>
           </div>
           <div class="dato">
             <span class="dato-label"><span class="material-symbols-outlined">engineering</span> Técnico</span>
@@ -248,7 +241,7 @@
             <span class="dato-label"><span class="material-symbols-outlined">local_shipping</span> Entrega</span>
             <ng-container *ngIf="editandoFechaId !== o.id; else editandoFechaMobile">
               <button type="button" class="btn-fecha-entrega" (click)="editarFecha(o)" title="Editar fecha de entrega">
-                {{ o.fechaEntrega || 'Sin definir' }}
+                {{ o.fechaEntrega | fecha:'Sin definir' }}
               </button>
             </ng-container>
             <ng-template #editandoFechaMobile>
@@ -355,11 +348,11 @@
       </div>
       <div class="detalle-item">
         <span class="detalle-label">Ingreso</span>
-        <span class="detalle-valor">{{ ordenDetalle.fecha }}</span>
+        <span class="detalle-valor">{{ ordenDetalle.fecha | fecha }}</span>
       </div>
       <div class="detalle-item">
         <span class="detalle-label">Entrega estimada</span>
-        <span class="detalle-valor">{{ ordenDetalle.fechaEntrega || 'Sin definir' }}</span>
+        <span class="detalle-valor">{{ ordenDetalle.fechaEntrega | fecha:'Sin definir' }}</span>
       </div>
       <div class="detalle-item detalle-item--full" *ngIf="ordenDetalle.falla">
         <span class="detalle-label">Falla reportada</span>

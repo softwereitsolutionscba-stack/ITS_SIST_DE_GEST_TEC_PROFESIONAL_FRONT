@@ -24,7 +24,7 @@
       <span class="nc-count">{{ filtradas.length }} nota(s)</span>
     </div>
 
-    <p class="nc-mensaje" *ngIf="mensaje">{{ mensaje }}</p>
+    <app-aviso [(texto)]="mensaje"></app-aviso>
 
     <div class="nc-empty" *ngIf="filtradas.length === 0">
       <span class="material-symbols-outlined">receipt_long</span>

@@ -80,23 +80,6 @@
   }
 }
 
-.ar-mensaje {
-  margin: 0 0 16px;
-  padding: 11px 14px;
-  border: 1px solid #bdf0d2;
-  border-radius: 10px;
-  background: #e7f9ef;
-  color: #166534;
-  font-size: 12.5px;
-  font-weight: 600;
-
-  &--error {
-    border-color: #fecaca;
-    background: #fef2f2;
-    color: #00685f;
-  }
-}
-
 .ar-card {
   background: var(--ar-card);
   border: 1px solid var(--ar-border);
@@ -654,6 +637,20 @@
 @media (max-width: 760px) {
   .ar-wrap { padding: 18px 14px 32px; }
   .ar-header { flex-direction: column; }
+
+  // Un solo renglón que se desliza con el dedo; el borde esfumado indica que hay más.
+  .ar-tabs {
+    flex-wrap: nowrap;
+    margin-inline: -14px;
+    padding: 2px 14px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 32px), transparent);
+
+    &::-webkit-scrollbar { display: none; }
+
+    button { flex: none; min-height: 40px; }
+  }
   .ar-grid, .ar-tipo-selector { grid-template-columns: 1fr; }
   .ar-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ar-areas li { grid-template-columns: 1fr; }

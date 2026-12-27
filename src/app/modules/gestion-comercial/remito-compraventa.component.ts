@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmacionService } from '../../core/ui/confirmacion.service';
+import { AvisoComponent } from '../../core/ui/aviso.component';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -33,11 +35,13 @@ import { dividirNombreCompleto } from '../../core/utils/nombres.utils';
 @Component({
   selector: 'app-remito-compraventa',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FechaEntregaPickerComponent, SelectModernoComponent, ClientesYEmpresasModule],
+  imports: [CommonModule, FormsModule, RouterLink, AvisoComponent, FechaEntregaPickerComponent, SelectModernoComponent, ClientesYEmpresasModule],
   templateUrl: './remito-compraventa.component.html',
   styleUrls: ['./remito-compraventa.component.scss']
 })
 export class RemitoCompraventaComponent implements OnInit {
+  private readonly confirmacion = inject(ConfirmacionService);
+
   readonly empresa = APP_EMPRESA;
   readonly encabezadoDocumento = APP_ENCABEZADO_DOCUMENTO;
   readonly telefonoContacto = APP_TELEFONO_CONTACTO;
@@ -702,7 +706,7 @@ export class RemitoCompraventaComponent implements OnInit {
   }
 
   async eliminarNota(nota: NotaCredito): Promise<void> {
-    if (!confirm(`¿Eliminar la nota de crédito #${nota.nro}?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar esta nota de crédito?', `Nota #${nota.nro} · ${nota.nombre}`)) return;
     await this.notasService.delete(nota.id);
     this.cargarNotas();
     if (this.notaEditando === nota.id) this.nuevaNota();
@@ -857,7 +861,7 @@ export class RemitoCompraventaComponent implements OnInit {
   }
 
   async eliminar(r: RemitoCompraventa): Promise<void> {
-    if (!confirm(`¿Eliminar el remito de compra-venta #${r.nro}?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar este remito?', `Remito #${r.nro} · ${r.nombre}`)) return;
     await this.service.delete(r.id);
     this.mensaje = `Remito #${r.nro} eliminado.`;
     this.mensajeError = false;

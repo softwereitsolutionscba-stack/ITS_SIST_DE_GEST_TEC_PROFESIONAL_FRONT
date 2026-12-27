@@ -364,15 +364,6 @@ $font: 'Inter', sans-serif;
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.pl-mensaje {
-  margin: 0;
-  padding: 8px 18px;
-  border-bottom: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  color: #15803d;
-  font: 600 12px $font;
-}
-
 .pl-acciones { text-align: right; white-space: nowrap; }
 .pl-acciones .btn-icon {
   width: 26px;

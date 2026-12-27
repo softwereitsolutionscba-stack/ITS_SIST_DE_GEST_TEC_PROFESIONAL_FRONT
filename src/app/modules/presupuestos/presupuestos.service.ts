@@ -1,3 +1,4 @@
+import { hoyTexto } from '../../core/utils/fechas.utils';
 import { Injectable } from '@angular/core';
 import { Almacen } from '../../core/datos/almacen';
 import { EstadoEnsamblaje, EstadoPresupuesto, Presupuesto, PresupuestoHistorialEntry } from './presupuesto.model';
@@ -80,6 +81,6 @@ export class PresupuestosService {
   }
 
   hoy(): string {
-    return new Date().toLocaleDateString('es-AR');
+    return hoyTexto();
   }
 }

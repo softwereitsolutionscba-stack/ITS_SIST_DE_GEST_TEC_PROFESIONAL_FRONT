@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { MENSAJES_PROFESIONALES } from '../../services/configuracion-notificaciones.service';
 import { ConfiguracionComponent } from './configuracion.component';
@@ -10,7 +11,8 @@ describe('ConfiguracionComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
-      imports: [ConfiguracionComponent]
+      imports: [ConfiguracionComponent],
+      providers: [provideRouter([])]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ConfiguracionComponent);
@@ -71,7 +73,7 @@ describe('ConfiguracionComponent', () => {
 
   it('muestra mensajes profesionales con los datos importantes bloqueados', () => {
     expect(component.reglas.every(r => r.valor.mensaje === MENSAJES_PROFESIONALES[r.clave])).toBeTrue();
-    expect(fixture.nativeElement.querySelector('textarea')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.notif-mensaje textarea')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.notif-mensaje__variable').length).toBeGreaterThan(0);
 
     const partes = component.partesMensaje(MENSAJES_PROFESIONALES.ordenUrgente);

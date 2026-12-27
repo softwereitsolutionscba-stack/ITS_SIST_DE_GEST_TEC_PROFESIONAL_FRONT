@@ -1,4 +1,6 @@
-﻿import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+﻿import { CambiosSinGuardarService, PantallaConCambios } from '../../../../core/ui/cambios-sin-guardar';
+import { AvisosService } from '../../../../core/ui/avisos.service';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatosTercerizado, WorkOrder, WorkOrderService, HistorialEntry } from '../../work-order.service';
@@ -17,7 +19,7 @@ import { UserRole } from '../../../usuarios/usuario.model';
 import { UsuariosService } from '../../../usuarios/usuarios.service';
 import { linkWhatsApp } from '../../../../core/utils/whatsapp.utils';
 import { MOTIVO_ABANDONO_AUTOMATICO } from '../../../../core/utils/abandono.utils';
-import { hoyISO } from '../../../../core/utils/fechas.utils';
+import { hoyISO, hoyTexto } from '../../../../core/utils/fechas.utils';
 import {
   formatearImporte as formatearImportes,
   formatearImporteEnCursoEntero,
@@ -49,7 +51,14 @@ interface CargaTrabajo {
   templateUrl: './new-work-order.component.html',
   styleUrls: ['./new-work-order.component.scss']
 })
-export class NewWorkOrderComponent implements OnInit {
+export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCambios {
+  private readonly cambios = inject(CambiosSinGuardarService);
+  /** Copia de lo cargado antes de que la persona empiece a editar. */
+  private copiaInicial = '';
+  private yaInteractuo = false;
+  private guardado = false;
+  private readonly avisos = inject(AvisosService);
+
   form!: FormGroup;
   modoEdicion = false;
   ordenId: number | null = null;
@@ -59,8 +68,6 @@ export class NewWorkOrderComponent implements OnInit {
   estadoDropdownOpen = false;
   prioridadDropdownOpen = false;
   fechaHoy: string = '';
-  toast: { type: 'success' | 'error'; message: string } | null = null;
-  private toastTimer: any;
   private guardando = false;
 
   // Cliente search
@@ -808,8 +815,8 @@ export class NewWorkOrderComponent implements OnInit {
     const fv = this.form?.getRawValue?.() ?? {};
     // Solo se descuenta si el cobro del presupuesto está habilitado y la
     // política indica que se descuenta al aceptar/consolidar la reparación.
-    if (!fv || !this.cobrarPresupuestoHabilitado || fv.politicaPresupuesto !== 'cobrar' || fv.sinCosto) return 0;
-    const valor = Number(fv.costoTotalManual ?? fv.costoEstimado ?? 0);
+    if (!fv || !this.cobrarPresupuestoHabilitado || fv.politicaPresupuesto !== 'cobrar') return 0;
+    const valor = Number(fv.costoEstimado ?? 0);
     return Number.isFinite(valor) && valor > 0 ? valor : 0;
   }
 
@@ -1118,7 +1125,7 @@ export class NewWorkOrderComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.fechaHoy = new Date().toLocaleDateString('es-AR');
+    this.fechaHoy = hoyTexto();
     this.tiposEquipo = this.tiposEquipoService.getAll();
     const configPresupuesto = this.configuracionPresupuestoService.get();
     this.diasPresupuesto = configPresupuesto.dias;
@@ -1191,6 +1198,37 @@ export class NewWorkOrderComponent implements OnInit {
         this.form.patchValue({ recibioPor: this.authService.getCurrentUser() });
       }
     }
+    this.copiaInicial = this.copiaActual();
+    this.cambios.registrar(this);
+  }
+
+  ngOnDestroy(): void {
+    this.cambios.quitar(this);
+  }
+
+  /** La comparación arranca en el primer toque: lo que el sistema completa solo no cuenta como cambio. */
+  @HostListener('pointerdown')
+  @HostListener('focusin')
+  recordarInicio(): void {
+    if (this.yaInteractuo) return;
+    this.yaInteractuo = true;
+    this.copiaInicial = this.copiaActual();
+  }
+
+  tieneCambiosSinGuardar(): boolean {
+    return !this.guardado && !this.ordenBloqueada && this.copiaActual() !== this.copiaInicial;
+  }
+
+  /** Al cerrar o recargar la pestaña solo se puede mostrar el aviso del propio navegador. */
+  @HostListener('window:beforeunload', ['$event'])
+  avisarAlCerrar(evento: BeforeUnloadEvent): void {
+    if (this.tieneCambiosSinGuardar()) evento.preventDefault();
+  }
+
+  private copiaActual(): string {
+    return JSON.stringify([
+      this.form.getRawValue(), this.clienteSeleccionado?.id, this.tecnicoSeleccionado?.id, this.estadoActual
+    ]);
   }
 
   private initForm(): void {
@@ -1297,7 +1335,8 @@ export class NewWorkOrderComponent implements OnInit {
       costoMinimoReparacion:   orden.costoMinimoReparacion ?? 0,
       sena:                    orden.sena ?? null,
       costoFinal:              orden.costoFinal ?? null,
-      costoTotalManual:        orden.montoTotal ?? orden.costoTotalCalculado ?? 0,
+      // montoTotal ya tiene restadas la seña y el presupuesto: cargarlo acá los descontaría otra vez.
+      costoTotalManual:        orden.costoTotalCalculado ?? orden.montoTotal ?? 0,
       observacionesFinales:    orden.observacionesFinales ?? '',
       garantia:                orden.garantia ?? '',
       estado:                  orden.estado,
@@ -1818,6 +1857,7 @@ export class NewWorkOrderComponent implements OnInit {
         idGuardado = (await this.service.save(data)).id;
         this.showToast('success', 'Orden creada correctamente.');
       }
+      this.guardado = true;
       // Después de guardar se abre el remito si se registró el retiro; si no, la orden.
       setTimeout(() => {
         this.guardando = false;
@@ -1867,11 +1907,6 @@ export class NewWorkOrderComponent implements OnInit {
   }
 
   private showToast(type: 'success' | 'error', message: string): void {
-    clearTimeout(this.toastTimer);
-    this.toast = { type, message };
-    this.toastTimer = setTimeout(() => {
-      this.toast = null;
-      this.cdr.detectChanges();
-    }, 2000);
+    this.avisos.mostrar(type, message);
   }
 }

@@ -31,8 +31,8 @@ export const PERMISOS: PermisoDef[] = [
   { key: 'tercerizados',   label: 'Tercerizados',       descripcion: 'Historial interno de trabajos enviados a terceros (solo taller).', icon: 'handyman', url: '/tercerizados' },
   { key: 'usuarios',       label: 'Usuarios',           descripcion: 'Altas, roles y permisos del sistema.', icon: 'manage_accounts', url: '/usuarios' },
   { key: 'configuracion',  label: 'Configuración',      descripcion: 'Parámetros generales y notificaciones.', icon: 'settings', url: '/configuracion' },
-  { key: 'avisosReportes', label: 'mesa de ayuda soporte', descripcion: 'Módulo único de avisos, reportes, notificaciones y mesa de ayuda.', icon: 'support_agent', url: '/avisos-reportes' },
-  { key: 'controlInterno', label: 'horas y licencia de mesa de ayuda soporte', descripcion: 'Pestaña privada de registro de horas y licencia dentro del módulo único.', icon: 'schedule', url: '/avisos-reportes?seccion=horas' }
+  { key: 'avisosReportes', label: 'Mesa de ayuda', descripcion: 'Módulo único de avisos, reportes, notificaciones y mesa de ayuda.', icon: 'support_agent', url: '/avisos-reportes' },
+  { key: 'controlInterno', label: 'Horas y licencia de la Mesa de ayuda', descripcion: 'Pestaña privada de registro de horas y licencia dentro del módulo único.', icon: 'schedule', url: '/avisos-reportes?seccion=horas' }
 ];
 
 /** Acceso sugerido según el rol; se puede ajustar por usuario. */

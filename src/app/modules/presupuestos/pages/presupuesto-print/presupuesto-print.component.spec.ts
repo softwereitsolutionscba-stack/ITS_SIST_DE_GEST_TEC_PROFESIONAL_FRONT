@@ -6,6 +6,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { AlmacenLocal } from '../../../../../testing/almacen.local';
 import { PresupuestosService } from '../../presupuestos.service';
 import { PresupuestoPrintComponent } from './presupuesto-print.component';
+import { FechaPipe } from '../../../../core/utils/fecha.pipe';
 
 describe('PresupuestoPrintComponent', () => {
   let component: PresupuestoPrintComponent;
@@ -35,7 +36,7 @@ describe('PresupuestoPrintComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [PresupuestoPrintComponent],
-      imports: [RouterTestingModule],
+      imports: [FechaPipe, RouterTestingModule],
       providers: [{
         provide: ActivatedRoute,
         useValue: {

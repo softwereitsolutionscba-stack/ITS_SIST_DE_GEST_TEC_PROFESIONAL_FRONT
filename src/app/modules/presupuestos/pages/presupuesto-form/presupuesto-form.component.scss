@@ -926,13 +926,6 @@ $font: 'Inter', sans-serif;
   }
 }
 
-.pf-mensaje {
-  font: 500 12px $font;
-  color: #16a34a;
-
-  &--error { color: $danger; }
-}
-
 // ── Buscador de clientes (mismo estilo que Órdenes de trabajo) ──
 .pf-cliente-search {
   position: relative;

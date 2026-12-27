@@ -1,3 +1,4 @@
+import { AvisosService } from '../../core/ui/avisos.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { AuthService } from '../../core/services/auth.service';
@@ -47,7 +48,7 @@ describe('HorasDesarrolloComponent', () => {
     await component.guardar();
     fixture.detectChanges();
 
-    expect(component.mensajeError).toBeFalse();
+    expect(TestBed.inject(AvisosService).avisos().at(-1)?.tipo).toBe('success');
     expect(component.registros.length).toBe(2);
     expect(component.totalDuracion).toBe('2 h 30 min');
     expect(fixture.nativeElement.textContent).toContain('Proyecto de prueba');

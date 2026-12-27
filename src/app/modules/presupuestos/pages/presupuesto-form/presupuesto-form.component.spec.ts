@@ -8,6 +8,7 @@ import { ClientesYEmpresasService } from '../../../clientes-y-empresas/clientes.
 import { WorkOrder, WorkOrderService } from '../../../work-order/work-order.service';
 import { PresupuestosService } from '../../presupuestos.service';
 import { PresupuestoFormComponent } from './presupuesto-form.component';
+import { FechaPipe } from '../../../../core/utils/fecha.pipe';
 
 describe('PresupuestoFormComponent', () => {
   let component: PresupuestoFormComponent;
@@ -39,7 +40,7 @@ describe('PresupuestoFormComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [PresupuestoFormComponent],
-      imports: [ReactiveFormsModule, RouterTestingModule],
+      imports: [FechaPipe, ReactiveFormsModule, RouterTestingModule],
       providers: [{
         provide: ActivatedRoute,
         useValue: {

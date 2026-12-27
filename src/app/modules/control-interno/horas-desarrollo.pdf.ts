@@ -1,3 +1,4 @@
+import { formatearFechaDocumento } from '../../core/utils/fechas.utils';
 import { jsPDF } from 'jspdf';
 import { ACLARACION_HORAS, RegistroHoraDesarrollo, formatearDuracion, minutosRegistro } from './hora-desarrollo.model';
 
@@ -45,7 +46,7 @@ export function generarPdfHoras(datos: InformeHorasDatos): jsPDF {
   doc.setFontSize(9);
   doc.text(`Proyecto: ${datos.proyecto || 'Todos los proyectos'}`, 14, y);
   y += 5;
-  doc.text(`Período: ${datos.desde || 'Desde el inicio'} a ${datos.hasta || 'hoy'}`, 14, y);
+  doc.text(`Período: ${datos.desde ? formatearFechaDocumento(datos.desde) : 'Desde el inicio'} a ${datos.hasta ? formatearFechaDocumento(datos.hasta) : 'hoy'}`, 14, y);
   y += 5;
   doc.text(`Generado: ${datos.generadoEn}`, 14, y);
   y += 8;
@@ -66,7 +67,7 @@ export function generarPdfHoras(datos: InformeHorasDatos): jsPDF {
     const horas = Math.floor(minutosRegistro(registro) / 60);
     const minutos = minutosRegistro(registro) % 60;
     doc.setFontSize(8);
-    doc.text(registro.fecha, 14, y);
+    doc.text(formatearFechaDocumento(registro.fecha), 14, y);
     doc.text(doc.splitTextToSize(registro.proyecto.slice(0, 46), 58)[0] ?? '', 38, y);
     doc.text(doc.splitTextToSize(registro.actividad.slice(0, 24), 50)[0] ?? '', 100, y);
     doc.text(formatearDuracion(horas, minutos), 155, y);

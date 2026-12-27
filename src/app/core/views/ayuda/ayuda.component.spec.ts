@@ -29,7 +29,7 @@ describe('AyudaComponent', () => {
 
     expect(seccion).toBeTruthy();
     expect(seccion.textContent).toContain('horas trabajadas deben registrarse');
-    expect(seccion.textContent).toContain('mesa de ayuda soporte → Registro de horas y licencia');
+    expect(seccion.textContent).toContain('Mesa de ayuda → Registro de horas y licencia');
     expect(seccion.textContent).toContain('informe PDF interno');
     expect(seccion.textContent).toContain('no se muestra a los clientes');
   });
@@ -62,11 +62,11 @@ describe('AyudaComponent', () => {
     expect(contacto.textContent).toContain('confidencialidad de la información');
   });
 
-  it('documenta el módulo único mesa de ayuda soporte sin usar «Crear mensaje»', () => {
+  it('documenta el módulo único Mesa de ayuda sin usar «Crear mensaje»', () => {
     const seccion = fixture.nativeElement.querySelector('#sec-avisos-reportes') as HTMLElement;
 
     expect(seccion).toBeTruthy();
-    expect(component.toc.some(item => item.id === 'sec-avisos-reportes' && item.label === '13. mesa de ayuda soporte')).toBeTrue();
+    expect(component.toc.some(item => item.id === 'sec-avisos-reportes' && item.label === '13. Mesa de ayuda')).toBeTrue();
     expect(seccion.textContent).toContain('módulo único reúne avisos');
     expect(seccion.textContent).toContain('Cómo crear un aviso o un reporte');
     expect(seccion.textContent).toContain('REP-000001');

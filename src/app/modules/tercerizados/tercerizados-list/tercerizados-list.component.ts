@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AvisosService } from '../../../core/ui/avisos.service';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { DatosTercerizado, WorkOrder, WorkOrderService } from '../../work-order/work-order.service';
@@ -59,6 +60,8 @@ function edicionVacia(): EdicionTercerizado {
   styleUrls: ['./tercerizados-list.component.scss']
 })
 export class TercerizadosListComponent implements OnInit, OnDestroy {
+  private readonly avisos = inject(AvisosService);
+
   ordenes: OrdenTercerizada[] = [];
   tecnicosExternos: Tecnico[] = [];
   clientes: Cliente[] = [];
@@ -77,8 +80,6 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
   vincularAbierto = false;
   ordenesVinculables: OrdenVinculable[] = [];
 
-  toast: { type: 'success' | 'error'; message: string } | null = null;
-  private toastTimer: any;
 
   constructor(
     private workOrderService: WorkOrderService,
@@ -98,7 +99,6 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.toastTimer);
   }
 
   /** Relee las órdenes y arma el historial de equipos derivados a terceros. */
@@ -359,8 +359,6 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
   // ── Utilidades ────────────────────────────────────────────
 
   private mostrarToast(type: 'success' | 'error', message: string): void {
-    this.toast = { type, message };
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => { this.toast = null; }, 3200);
+    this.avisos.mostrar(type, message);
   }
 }

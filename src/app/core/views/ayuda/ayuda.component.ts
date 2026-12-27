@@ -66,7 +66,7 @@ export class AyudaComponent {
       ]
     },
     { id: 'sec-horas',      label: '12. Registro de horas de desarrollo' },
-    { id: 'sec-avisos-reportes', label: '13. mesa de ayuda soporte' },
+    { id: 'sec-avisos-reportes', label: '13. Mesa de ayuda' },
     { id: 'sec-remitos',    label: '14. Remitos de compra-venta y notas de crédito' },
     { id: 'sec-backend',    label: '15. Backend y base de datos SQL' },
     { id: 'sec-contacto',   label: 'Contacto' },

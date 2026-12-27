@@ -29,7 +29,7 @@
       Filtrá por número de presupuesto (#12), nombre del cliente, número de cliente (Cliente #5),
       teléfono, DNI o número de orden.
     </p>
-    <p class="pl-mensaje" *ngIf="mensaje">{{ mensaje }}</p>
+    <app-aviso [(texto)]="mensaje"></app-aviso>
 
     <div class="pl-empty" *ngIf="filtrados.length === 0">
       <span class="material-symbols-outlined">request_quote</span>
@@ -70,7 +70,7 @@
           <ng-container *ngFor="let p of filtrados">
           <tr>
             <td class="pl-nro">#{{ p.nro }}</td>
-            <td>{{ p.fecha }}</td>
+            <td class="text-nowrap">{{ p.fecha | fecha }}</td>
             <td>
               <strong>{{ p.nombre }}</strong>
               <small *ngIf="p.apellido">{{ p.apellido }}</small>
@@ -231,7 +231,7 @@
                 <li *ngIf="!p.historial?.length">
                   <span class="pl-historial-dot"></span>
                   <strong>Presupuesto generado</strong>
-                  <span>{{ p.fecha }}</span>
+                  <span>{{ p.fecha | fecha }}</span>
                 </li>
               </ul>
             </td>

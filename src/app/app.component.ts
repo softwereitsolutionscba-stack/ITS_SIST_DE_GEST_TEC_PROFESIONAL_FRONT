@@ -6,7 +6,7 @@ import { APP_DESCRIPCION, APP_TITULO } from './core/version';
 @Component({
   standalone: false,
   selector: 'body',
-  template: '<router-outlet></router-outlet>',
+  template: '<router-outlet></router-outlet><app-ui-global></app-ui-global>',
 })
 export class AppComponent implements OnInit {
   constructor(private router: Router) {}

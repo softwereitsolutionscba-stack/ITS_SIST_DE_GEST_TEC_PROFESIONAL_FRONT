@@ -237,3 +237,34 @@ body select.select-moderno {
     -webkit-filter: grayscale(1) !important;
   }
 }
+
+// ── Botón mientras se guarda (ver carga.service.ts) ──────────────────────────
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.guardando {
+  pointer-events: none;
+  cursor: progress;
+  color: transparent !important;
+
+  > :not(.guardando-capa) { visibility: hidden; }
+}
+
+.guardando-capa {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  i {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: girar .7s linear infinite;
+  }
+}

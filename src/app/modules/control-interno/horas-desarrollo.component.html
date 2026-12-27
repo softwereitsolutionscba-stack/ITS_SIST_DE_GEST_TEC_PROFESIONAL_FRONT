@@ -3,7 +3,7 @@
     <div class="config-header">
       <span class="material-symbols-outlined">support_agent</span>
       <div class="config-header__titulo">
-        <h2>mesa de ayuda soporte</h2>
+        <h2>Mesa de ayuda</h2>
         <p>Registro de horas de desarrollo</p>
       </div>
       <div class="config-tabs" role="tablist">
@@ -24,7 +24,7 @@
           <span class="material-symbols-outlined">{{ licenciaVigente ? 'verified' : 'lock' }}</span>
           <span>
             Licencia <strong>{{ licencia.modalidad === 'final' ? 'final' : 'demo' }}</strong>
-            <ng-container *ngIf="licencia.modalidad === 'demo'"> · vigente hasta {{ licencia.demoHasta }}</ng-container>
+            <ng-container *ngIf="licencia.modalidad === 'demo'"> · vigente hasta {{ licencia.demoHasta | fecha }}</ng-container>
           </span>
           <button type="button" class="btn-enlace" (click)="seccion = 'licencia'">Administrar</button>
         </div>
@@ -105,7 +105,6 @@
             <span class="material-symbols-outlined">close</span>
             Salir
           </button>
-          <span class="config-mensaje" [class.error]="mensajeError">{{ mensaje }}</span>
         </div>
       </div>
 
@@ -146,12 +145,12 @@
     <ng-template #vistaLicencia>
       <div class="config-body">
         <p class="config-intro">
-          La licencia demo permite usar el módulo hasta el {{ licencia.demoHasta }}. Ingresá la credencial de activación para pasar a la licencia final.
+          La licencia demo permite usar el módulo hasta el {{ licencia.demoHasta | fecha }}. Ingresá la credencial de activación para pasar a la licencia final.
         </p>
 
         <div class="resumen-grid">
           <div class="resumen-item"><small>Modalidad</small><strong>{{ licencia.modalidad === 'final' ? 'Final' : 'Demo' }}</strong></div>
-          <div class="resumen-item"><small>Vigente hasta</small><strong>{{ licencia.modalidad === 'final' ? 'Sin vencimiento' : licencia.demoHasta }}</strong></div>
+          <div class="resumen-item"><small>Vigente hasta</small><strong>{{ licencia.modalidad === 'final' ? 'Sin vencimiento' : (licencia.demoHasta | fecha) }}</strong></div>
           <div class="resumen-item"><small>Activada</small><strong>{{ licencia.activadaEn ? (licencia.activadaEn | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</strong></div>
         </div>
 
@@ -178,7 +177,6 @@
             <span class="material-symbols-outlined">verified</span>
             Activar licencia
           </button>
-          <span class="config-mensaje" [class.error]="mensajeError">{{ mensaje }}</span>
         </div>
 
         <h3>Valor de referencia por hora</h3>
@@ -284,7 +282,7 @@
             </thead>
             <tbody>
               <tr *ngFor="let registro of registrosFiltrados" [class.fila-activa]="registro.id === cronometroActivo?.id">
-                <td>{{ registro.fecha }}</td>
+                <td>{{ registro.fecha | fecha }}</td>
                 <td>{{ registro.proyecto }}</td>
                 <td>{{ registro.modulo }}</td>
                 <td>{{ registro.actividad }}</td>

@@ -47,24 +47,6 @@ $nav-width: 280px;
 .rr-btn--primario { background: $primary; &:hover:not(:disabled) { background: #00564e; } }
 .rr-btn--volver { background: linear-gradient(135deg, #f97316, #c2410c); &:hover { filter: brightness(.96); } }
 
-.rr-toast {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 900px;
-  margin: 18px auto 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #eefaf7;
-  border: 1px solid #b6e3dc;
-  color: #0a5b52;
-  font-family: $font;
-  font-size: 13px;
-
-  &--error { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
-  .material-symbols-outlined { font-size: 19px; }
-}
-
 .rr-contenido { max-width: 980px; margin: 0 auto; padding: 24px 24px 0; }
 
 .rr-encabezado {

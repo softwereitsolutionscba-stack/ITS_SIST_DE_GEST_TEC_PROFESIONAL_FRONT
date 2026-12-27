@@ -14,5 +14,5 @@ export const navItems: NavItem[] = [
   { name: 'Remitos',            url: '/gestion-comercial/remito-compraventa', icon: 'receipt_long' },
   { name: 'Usuarios',           url: '/usuarios',  icon: 'manage_accounts' },
   { name: 'Configuración',      url: '/configuracion', icon: 'settings' },
-  { name: 'mesa de ayuda soporte', url: '/avisos-reportes', icon: 'support_agent' },
+  { name: 'Mesa de ayuda', url: '/avisos-reportes', icon: 'support_agent' },
 ];

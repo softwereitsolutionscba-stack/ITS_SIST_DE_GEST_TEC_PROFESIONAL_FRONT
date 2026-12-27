@@ -4,6 +4,7 @@ import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { ReactiveFormsModule } from '@angular/forms';
+import { RouteReuseStrategy } from '@angular/router';
 import localeEs from '@angular/common/locales/es';
 
 registerLocaleData(localeEs);
@@ -17,8 +18,12 @@ import { LoginComponent } from './core/views/login/login.component';
 import { AppRoutingModule } from './app.routing';
 import { Almacen } from './core/datos/almacen';
 import { AlmacenApi } from './core/datos/almacen-api.service';
-import { apiInterceptor, evitarDobleEnvio } from './core/datos/api.interceptor';
+import { apiInterceptor } from './core/datos/api.interceptor';
 import { ManejadorErrores } from './core/datos/manejador-errores';
+import { BuscadorComponent } from './core/layout/buscador/buscador.component';
+import { CargaService } from './core/ui/carga.service';
+import { RecrearAlCambiarId } from './core/ui/recrear-al-cambiar-id';
+import { UiGlobalComponent } from './core/ui/ui-global.component';
 import { inicializarMayusculasGlobales } from './core/services/global-uppercase.service';
 
 @NgModule({
@@ -27,6 +32,8 @@ import { inicializarMayusculasGlobales } from './core/services/global-uppercase.
     BrowserAnimationsModule,
     AppRoutingModule,
     ReactiveFormsModule,
+    BuscadorComponent,
+    UiGlobalComponent,
   ],
   declarations: [
     AppComponent,
@@ -37,8 +44,9 @@ import { inicializarMayusculasGlobales } from './core/services/global-uppercase.
   providers: [
     { provide: LOCALE_ID, useValue: 'es' },
     { provide: APP_INITIALIZER, useFactory: inicializarMayusculasGlobales, multi: true },
-    { provide: APP_INITIALIZER, useFactory: evitarDobleEnvio, multi: true },
+    { provide: APP_INITIALIZER, useFactory: (carga: CargaService) => () => carga.vigilarBotones(), deps: [CargaService], multi: true },
     { provide: Almacen, useExisting: AlmacenApi },
+    { provide: RouteReuseStrategy, useClass: RecrearAlCambiarId },
     { provide: ErrorHandler, useClass: ManejadorErrores },
     provideHttpClient(withInterceptors([apiInterceptor])),
   ],

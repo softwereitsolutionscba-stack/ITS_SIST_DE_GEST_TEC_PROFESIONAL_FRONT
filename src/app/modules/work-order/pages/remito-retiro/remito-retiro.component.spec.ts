@@ -86,7 +86,8 @@ describe('RemitoRetiroComponent', () => {
     const raiz = fixture.nativeElement as HTMLElement;
     expect(raiz.querySelector('.remito-a4')).toBeNull();
     expect(raiz.querySelector('.rr-aviso')?.textContent).toContain('El equipo todavía no fue retirado');
-    expect((raiz.querySelector('.rr-btn--primario[disabled]') as HTMLButtonElement | null)).not.toBeNull();
+    const imprimir = Array.from(raiz.querySelectorAll('button')).find(b => b.textContent?.includes('Imprimir'));
+    expect(imprimir?.disabled).toBeTrue();
   });
 
   it('muestra la marca de agua y solo nombre y apellido del cliente', async () => {

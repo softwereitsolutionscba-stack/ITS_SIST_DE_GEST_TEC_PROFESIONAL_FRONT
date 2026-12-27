@@ -1,12 +1,5 @@
 <div class="form-page">
 
-  <!-- Toast -->
-  <div class="toast-wrap" *ngIf="toast">
-    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
-      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
-      {{ toast.message }}
-    </div>
-  </div>
 
   <!-- Header -->
   <div class="form-header">

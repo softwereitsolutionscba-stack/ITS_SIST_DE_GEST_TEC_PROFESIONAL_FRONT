@@ -89,9 +89,6 @@
 }
 
 .config-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-.config-mensaje { font: 600 12px 'Inter', sans-serif; color: #00685f; }
-.config-mensaje.error { color: #00685f; }
-
 button[class^="btn-"] {
   display: inline-flex;
   align-items: center;

@@ -3,7 +3,7 @@
   <header class='ar-header'>
     <div>
       <p class='ar-eyebrow'>IT Solutions · Comunicación interna</p>
-      <h1>mesa de ayuda soporte</h1>
+      <h1>Mesa de ayuda</h1>
       <p class='ar-subtitle'>Avisos, reportes, notificaciones, seguimiento y registro de horas en un solo módulo.</p>
     </div>
     <button type='button' class='btn-solid btn-solid--orange' routerLink='/dashboard'>
@@ -12,20 +12,19 @@
     </button>
   </header>
 
-  <nav class='ar-tabs' aria-label='Secciones del módulo'>
+  <nav class='ar-tabs' aria-label='Secciones del módulo'
+    (click)='$any($event.target).closest("button")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" })'>
     <button type='button' [class.activo]='tab === "nuevo"' (click)='irA("nuevo")'>Nuevo aviso / reporte</button>
     <button type='button' [class.activo]='tab === "recibidos"' (click)='irA("recibidos")'>Recibidos</button>
     <button type='button' [class.activo]='tab === "enviados"' (click)='irA("enviados")'>Enviados</button>
     <button type='button' [class.activo]='tab === "historial"' (click)='irA("historial")'>Historial</button>
     <button type='button' [class.activo]='tab === "notificaciones"' (click)='irA("notificaciones")'>Notificaciones</button>
-    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "panel"' (click)='irA("panel")'>panel de mesa de ayuda</button>
+    <button type='button' *ngIf='esAdmin' [class.activo]='tab === "panel"' (click)='irA("panel")'>Panel de mesa de ayuda</button>
     <button type='button' *ngIf='esAdmin' [class.activo]='tab === "actualizaciones"' (click)='irA("actualizaciones")'>Actualizaciones</button>
     <button type='button' *ngIf='esAdmin' [class.activo]='tab === "areas"' (click)='irA("areas")'>Áreas y responsables</button>
     <button type='button' *ngIf='esAdmin' [class.activo]='tab === "config"' (click)='irA("config")'>Configuración</button>
     <button type='button' *ngIf='esAdmin' [class.activo]='tab === "horas"' (click)='irA("horas")'>Registro de horas y licencia</button>
   </nav>
-
-  <p class='ar-mensaje' *ngIf='mensaje' [class.ar-mensaje--error]='mensajeError' role='status'>{{ mensaje }}</p>
 
   <!-- Alta -->
   <section class='ar-card' *ngIf='tab === "nuevo"'>

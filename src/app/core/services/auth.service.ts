@@ -83,7 +83,7 @@ export class AuthService {
     try {
       const data = JSON.parse(raw);
       const guardados = Array.isArray(data) ? data as PermisoKey[] : permisosPorRol(rol);
-      // El módulo único mesa de ayuda soporte es de acceso general: se
+      // El módulo único Mesa de ayuda es de acceso general: se
       // incorpora a sesiones guardadas antes de su alta, sin borrar permisos previos.
       return Array.from(new Set([...guardados, 'avisosReportes' as PermisoKey]));
     } catch {

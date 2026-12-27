@@ -23,7 +23,7 @@
       </div>
       <div class="a4__meta">
         <span>PRESUPUESTO #{{ presupuesto.nro }}</span>
-        <span>FECHA: {{ presupuesto.fecha }}</span>
+        <span>FECHA: {{ presupuesto.fecha | fecha }}</span>
         <span *ngIf="presupuesto.ordenNro">ORDEN #{{ presupuesto.ordenNro }}</span>
       </div>
     </header>
@@ -125,7 +125,7 @@
         </div>
         <div class="pp-total" *ngIf="presupuesto.fechaEntrega">
           <span class="pp-label">FECHA ESTIMADA:</span>
-          <span class="pp-value">{{ presupuesto.fechaEntrega }}</span>
+          <span class="pp-value">{{ presupuesto.fechaEntrega | fecha }}</span>
         </div>
       </div>
       <div class="pp-politica">
@@ -160,7 +160,7 @@
         <span class="material-symbols-outlined">verified</span>
         {{ firmaPresupuesto }}
       </div>
-      <p class="a4__footer-note">Presupuesto #{{ presupuesto.nro }} — {{ presupuesto.fecha }}</p>
+      <p class="a4__footer-note">Presupuesto #{{ presupuesto.nro }} — {{ presupuesto.fecha | fecha }}</p>
     </footer>
   </div>
 

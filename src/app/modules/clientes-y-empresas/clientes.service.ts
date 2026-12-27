@@ -1,3 +1,4 @@
+import { hoyISO } from '../../core/utils/fechas.utils';
 import { Injectable } from '@angular/core';
 import { Almacen } from '../../core/datos/almacen';
 import { Cliente } from './cliente.model';
@@ -31,7 +32,7 @@ export class ClientesYEmpresasService {
       telefono: request.telefono || '',
       activo: request.activo ?? true,
       tipo: request.tipo || 'cliente',
-      fechaCreacion: new Date().toISOString().slice(0, 10)
+      fechaCreacion: hoyISO()
     });
   }
 

@@ -1,3 +1,4 @@
+import { AvisoComponent } from '../../../core/ui/aviso.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,7 @@ interface ReglaConfigurable {
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ImportarDatosComponent],
+  imports: [AvisoComponent, CommonModule, FormsModule, RouterLink, ImportarDatosComponent],
   template: `
     <div class="config-page">
       <div class="page-actions" style="justify-content: flex-end; margin-bottom: 16px;">
@@ -84,7 +85,7 @@ interface ReglaConfigurable {
 
           <small *ngIf="logoPendiente">Seleccionado: {{ logoPendiente.nombre }}. Guardalo para aplicarlo.</small>
           <small>PNG o JPG de hasta 2 MB.</small>
-          <span class="config-mensaje" [class.error]="logoError">{{ logoMensaje }}</span>
+          <app-aviso [(texto)]="logoMensaje" [error]="logoError"></app-aviso>
 
           <div class="nombre-empresa">
             <label for="nombreEmpresa">Nombre de la empresa</label>
@@ -100,7 +101,7 @@ interface ReglaConfigurable {
                 Quitar nombre
               </button>
             </div>
-            <span class="config-mensaje" [class.error]="nombreError">{{ nombreMensaje }}</span>
+            <app-aviso [(texto)]="nombreMensaje" [error]="nombreError"></app-aviso>
           </div>
         </div>
       </div>
@@ -230,7 +231,7 @@ interface ReglaConfigurable {
               <span class="material-symbols-outlined">save</span>
               Guardar
             </button>
-            <span class="config-mensaje" [class.error]="mensajeError">{{ mensaje }}</span>
+            <app-aviso [(texto)]="mensaje" [error]="mensajeError"></app-aviso>
           </div>
         </div>
       </div>
@@ -259,7 +260,7 @@ interface ReglaConfigurable {
               <span class="material-symbols-outlined">restart_alt</span>
               Restablecer
             </button>
-            <span class="config-mensaje">{{ politicaGarantiaMensaje }}</span>
+            <app-aviso [(texto)]="politicaGarantiaMensaje"></app-aviso>
           </div>
         </div>
       </div>
@@ -287,7 +288,7 @@ interface ReglaConfigurable {
               <span class="material-symbols-outlined">restart_alt</span>
               Restablecer
             </button>
-            <span class="config-mensaje">{{ politicaCompraventaMensaje }}</span>
+            <app-aviso [(texto)]="politicaCompraventaMensaje"></app-aviso>
           </div>
 
           <h3 class="config-subtitle">Datos de IT Solutions - Softwere para remitos y notas de crédito</h3>
@@ -309,7 +310,7 @@ interface ReglaConfigurable {
               <span class="material-symbols-outlined">save</span>
               Guardar datos de la empresa
             </button>
-            <span class="config-mensaje">{{ empresaMensaje }}</span>
+            <app-aviso [(texto)]="empresaMensaje"></app-aviso>
           </div>
         </div>
       </div>
@@ -339,7 +340,7 @@ interface ReglaConfigurable {
               <span class="material-symbols-outlined">save</span>
               Guardar
             </button>
-            <span class="config-mensaje">{{ mensajeRecepcion }}</span>
+            <app-aviso [(texto)]="mensajeRecepcion"></app-aviso>
           </div>
         </div>
       </div>
@@ -403,7 +404,7 @@ interface ReglaConfigurable {
               <span class="material-symbols-outlined">restart_alt</span>
               Restablecer
             </button>
-            <span class="config-mensaje" [class.error]="mensajeNotificacionesError">{{ mensajeNotificaciones }}</span>
+            <app-aviso [(texto)]="mensajeNotificaciones" [error]="mensajeNotificacionesError"></app-aviso>
           </div>
         </div>
       </div>
@@ -690,8 +691,6 @@ interface ReglaConfigurable {
     }
     .btn-light .material-symbols-outlined { font-size: 18px; }
     .btn-light:hover { background: #f1f5f9; }
-    .config-mensaje { font: 500 12px 'Inter', sans-serif; color: #16a34a; }
-    .config-mensaje.error { color: #dc2626; }
 
     .config-costos-minimos {
       margin-top: 12px;

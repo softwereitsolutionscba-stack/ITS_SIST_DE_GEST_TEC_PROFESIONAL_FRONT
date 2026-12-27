@@ -1,3 +1,4 @@
+import { hoyISO } from '../../core/utils/fechas.utils';
 import { Injectable } from '@angular/core';
 import { Almacen } from '../../core/datos/almacen';
 import { Tecnico } from './tecnico.model';
@@ -38,7 +39,7 @@ export class TecnicosService {
     return this.almacen.crear<Tecnico>('tecnicos', {
       ...request,
       puedeRecibirEquipos: request.puedeRecibirEquipos === true,
-      fechaIngreso: new Date().toISOString().slice(0, 10)
+      fechaIngreso: hoyISO()
     });
   }
 

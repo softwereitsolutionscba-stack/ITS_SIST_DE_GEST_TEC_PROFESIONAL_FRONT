@@ -1,4 +1,5 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { AvisosService } from '../../../../core/ui/avisos.service';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -49,6 +50,8 @@ const COMPONENTES_PC: ReadonlyArray<{ nombre: string; placeholder: string }> = [
   styleUrls: ['./presupuesto-form.component.scss']
 })
 export class PresupuestoFormComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+
   public readonly etiquetaComercial = APP_ETIQUETA_COMERCIAL;
 
   form!: FormGroup;
@@ -1307,6 +1310,7 @@ export class PresupuestoFormComponent implements OnInit {
     if (guardado.estado === 'Aceptado') {
       await this.presupuestoOrdenService.convertir(guardado);
     }
+    this.avisos.mostrar('success', esEdicion ? `Presupuesto #${guardado.nro} actualizado.` : `Presupuesto #${guardado.nro} guardado.`);
 
     if (compartir) {
       await this.compartirPorWhatsApp(guardado);

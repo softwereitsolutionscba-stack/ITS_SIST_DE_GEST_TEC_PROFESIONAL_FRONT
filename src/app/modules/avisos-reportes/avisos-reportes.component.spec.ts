@@ -63,7 +63,7 @@ describe('AvisosReportesComponent', () => {
 
   it('muestra el selector AVISO / REPORTE sin denominaciones de mensaje', () => {
     const texto = fixture.nativeElement.textContent as string;
-    expect(texto).toContain('mesa de ayuda soporte');
+    expect(texto).toContain('Mesa de ayuda');
     expect(texto).toContain('AVISO');
     expect(texto).toContain('REPORTE');
     expect(texto).not.toContain('Crear mensaje');
@@ -214,7 +214,7 @@ describe('AvisosReportesComponent', () => {
   it('muestra el contenido de cada pestaña', () => {
     const contenido: [string, string][] = [
       ['Recibidos', 'dirigidos a vos'], ['Enviados', 'que cargaste'], ['Historial', 'Historial de avisos y reportes'],
-      ['Notificaciones', 'Quedan guardadas'], ['panel de mesa de ayuda', 'Críticos abiertos'],
+      ['Notificaciones', 'Quedan guardadas'], ['Panel de mesa de ayuda', 'Críticos abiertos'],
       ['Actualizaciones', 'Solución implementada'], ['Áreas y responsables', 'Nueva área'], ['Configuración', 'Guardar configuración'],
     ];
     const pestanas = Array.from(fixture.nativeElement.querySelectorAll('.ar-tabs button')) as HTMLButtonElement[];
@@ -245,7 +245,7 @@ describe('AvisosReportesComponent', () => {
     tecnico.detectChanges();
     const texto = tecnico.nativeElement.textContent as string;
 
-    expect(texto).not.toContain('panel de mesa de ayuda');
+    expect(texto).not.toContain('Panel de mesa de ayuda');
     expect(texto).not.toContain('Áreas y responsables');
     expect(texto).not.toContain('Registro de horas y licencia');
     expect(tecnico.nativeElement.querySelector('app-horas-desarrollo')).toBeNull();

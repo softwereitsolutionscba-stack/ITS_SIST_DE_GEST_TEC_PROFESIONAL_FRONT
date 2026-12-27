@@ -1,5 +1,9 @@
+import { AvisosService } from '../../core/ui/avisos.service';
+import { ConfirmacionService } from '../../core/ui/confirmacion.service';
+import { FechaPipe } from '../../core/utils/fecha.pipe';
+import { formatearFechaDocumento } from '../../core/utils/fechas.utils';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { FechaEntregaPickerComponent } from '../../core/components/fecha-entrega-picker/fecha-entrega-picker.component';
@@ -33,11 +37,14 @@ interface FormularioHora extends BorradorHora {
 @Component({
   selector: 'app-horas-desarrollo',
   standalone: true,
-  imports: [CommonModule, FormsModule, FechaEntregaPickerComponent],
+  imports: [CommonModule, FormsModule, FechaEntregaPickerComponent, FechaPipe],
   templateUrl: './horas-desarrollo.component.html',
   styleUrls: ['./horas-desarrollo.component.css']
 })
 export class HorasDesarrolloComponent implements OnInit, OnDestroy {
+  private readonly avisos = inject(AvisosService);
+  private readonly confirmacion = inject(ConfirmacionService);
+
   readonly actividades = ACTIVIDADES_DESARROLLO;
   readonly aclaracion = ACLARACION_HORAS;
   readonly resumenes = [
@@ -52,8 +59,6 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
   formulario: FormularioHora = this.formularioVacio();
   modoEdicion = false;
   editandoId: string | null = null;
-  mensaje = '';
-  mensajeError = false;
 
   registros: RegistroHoraDesarrollo[] = [];
   filtros: FiltrosHoras = { proyecto: '', desde: '', hasta: '', modulo: '', actividad: '' };
@@ -110,8 +115,7 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
   }
 
   private aviso(texto: string, error = false): void {
-    this.mensaje = texto;
-    this.mensajeError = error;
+    this.avisos.mostrar(error ? 'error' : 'success', texto);
   }
 
   private comoRegistro(): RegistroHoraDesarrollo {
@@ -187,7 +191,6 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
     this.formulario = this.formularioVacio();
     this.modoEdicion = false;
     this.editandoId = null;
-    this.mensaje = '';
   }
 
   cancelar(): void {
@@ -304,7 +307,7 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
   }
 
   async eliminar(registro: RegistroHoraDesarrollo): Promise<void> {
-    if (!confirm(`¿Eliminar el registro del ${registro.fecha} de ${registro.proyecto}?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar este registro de horas?', `${formatearFechaDocumento(registro.fecha)} · ${registro.proyecto}`)) return;
     await this.servicio.eliminar(registro.id);
     if (this.editandoId === registro.id) this.nuevoRegistro();
     this.recargar();

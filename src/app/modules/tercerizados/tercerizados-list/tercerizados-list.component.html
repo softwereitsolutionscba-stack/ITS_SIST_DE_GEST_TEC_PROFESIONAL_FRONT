@@ -371,7 +371,3 @@
 </div>
 
 <!-- ── Aviso ──────────────────────────────────────────────── -->
-<div class="toast" *ngIf="toast" [ngClass]="'toast--' + toast.type">
-  <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
-  {{ toast.message }}
-</div>

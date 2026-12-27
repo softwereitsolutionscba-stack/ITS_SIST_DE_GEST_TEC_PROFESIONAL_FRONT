@@ -1,3 +1,4 @@
+import { FechaPipe } from '../../core/utils/fecha.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
@@ -13,6 +14,7 @@ const routes: Routes = [
   declarations: [TecnicosListComponent],
   imports: [
     CommonModule,
+    FechaPipe,
     RouterModule.forChild(routes),
     ReactiveFormsModule,
     FormsModule

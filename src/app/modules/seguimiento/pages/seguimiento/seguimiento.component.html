@@ -90,7 +90,7 @@
         </div>
         <div class="sg-card__row">
           <span class="sg-label">Fecha en que lo recibimos</span>
-          <span class="sg-value">{{ ordenVisible.fecha }}</span>
+          <span class="sg-value">{{ ordenVisible.fecha | fecha }}</span>
         </div>
       </div>
 
@@ -148,7 +148,7 @@
         </ng-container>
         <div class="sg-card__row" *ngIf="ordenVisible.fechaEntrega && !mostrarEntrega">
           <span class="sg-label">Fecha estimada de entrega</span>
-          <span class="sg-value">{{ ordenVisible.fechaEntrega }}</span>
+          <span class="sg-value">{{ ordenVisible.fechaEntrega | fecha }}</span>
         </div>
       </div>
 
@@ -166,7 +166,7 @@
             Garantía válida por: <strong>{{ ordenVisible.garantia }}</strong>
           </p>
           <p *ngIf="ordenVisible.estado === 'Entregada' && ordenVisible.fechaEntrega" class="sg-card__text">
-            Fecha de retiro: {{ ordenVisible.fechaEntrega }}
+            Fecha de retiro: {{ ordenVisible.fechaEntrega | fecha }}
           </p>
           <div *ngIf="ordenVisible.costoFinal != null" class="sg-card__row sg-card__row--mt">
             <span class="sg-label">Costo final</span>

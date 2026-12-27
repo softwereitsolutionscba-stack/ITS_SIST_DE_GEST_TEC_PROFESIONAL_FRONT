@@ -5,6 +5,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { PERMISOS } from '../permisos.model';
 import { UsuariosListComponent } from './usuarios-list.component';
+import { FechaPipe } from '../../../core/utils/fecha.pipe';
 
 describe('UsuariosListComponent - roles y permisos', () => {
   let component: UsuariosListComponent;
@@ -14,7 +15,7 @@ describe('UsuariosListComponent - roles y permisos', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       declarations: [UsuariosListComponent],
-      imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterTestingModule],
+      imports: [FechaPipe, CommonModule, FormsModule, ReactiveFormsModule, RouterTestingModule],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
 
@@ -75,14 +76,14 @@ describe('UsuariosListComponent - roles y permisos', () => {
     expect(creado?.permisos).toContain('clientes-y-empresas');
   });
 
-  it('muestra Guardar a la izquierda y Cancelar a la derecha', () => {
+  it('muestra Guardar a la izquierda y Cerrar a la derecha', () => {
     component.openNew();
     fixture.detectChanges();
 
     const botones = Array.from(fixture.nativeElement.querySelectorAll('.dialog-footer button') as NodeListOf<HTMLButtonElement>)
       .map(boton => boton.textContent.replace(/\s+/g, ' ').trim());
     expect(botones[0]).toContain('Guardar');
-    expect(botones[1]).toBe('Cancelar');
+    expect(botones[1]).toBe('Cerrar');
   });
 
   it('muestra nombre y apellido en dos campos al crear un usuario', () => {

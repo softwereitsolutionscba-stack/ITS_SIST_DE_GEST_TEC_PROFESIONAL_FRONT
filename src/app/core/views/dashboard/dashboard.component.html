@@ -111,7 +111,7 @@
           <table class="orders-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th>N°</th>
                 <th>Cliente</th>
                 <th>Equipo</th>
                 <th>Estado</th>
@@ -119,8 +119,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let order of recentOrders; let i = index">
-                <td class="cell-id">{{ i + 1 }}</td>
+              <tr *ngFor="let order of recentOrders">
+                <td class="cell-id">#{{ order.nro }}</td>
                 <td class="cell-name">{{ order.nombre }}</td>
                 <td class="cell-device">{{ order.tipoEquipo }} <span class="text-muted">{{ order.marca }}</span></td>
                 <td>
@@ -128,7 +128,7 @@
                     {{ order.estado || 'Sin estado' }}
                   </span>
                 </td>
-                <td class="cell-date">{{ order.fecha }}</td>
+                <td class="cell-date">{{ order.fecha | fecha }}</td>
               </tr>
             </tbody>
           </table>

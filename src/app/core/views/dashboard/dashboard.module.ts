@@ -1,3 +1,4 @@
+import { FechaPipe } from '../../../core/utils/fecha.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -9,6 +10,7 @@ import { DashboardRoutingModule } from './dashboard-routing.module';
 @NgModule({
   imports: [
     CommonModule,
+    FechaPipe,
     RouterModule,
     DashboardRoutingModule,
     BaseChartDirective,

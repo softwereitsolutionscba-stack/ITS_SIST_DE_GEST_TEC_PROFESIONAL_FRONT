@@ -21,15 +21,15 @@ describe('Permisos por rol', () => {
     expect(urlInicial(permisosPorRol('Administrador'))).toBe('/dashboard');
   });
 
-  it('muestra un único elemento de menú llamado mesa de ayuda soporte', () => {
+  it('muestra un único elemento de menú llamado Mesa de ayuda', () => {
     const items = navItems.filter(item => item.url === '/avisos-reportes' || item.url === '/mesa-de-ayuda-soporte');
 
     expect(items.length).toBe(1);
-    expect(items[0].name).toBe('mesa de ayuda soporte');
-    expect(PERMISOS.find(p => p.key === 'avisosReportes')?.label).toBe('mesa de ayuda soporte');
+    expect(items[0].name).toBe('Mesa de ayuda');
+    expect(PERMISOS.find(p => p.key === 'avisosReportes')?.label).toBe('Mesa de ayuda');
   });
 
-  it('reserva horas y licencia dentro de mesa de ayuda soporte para el administrador', () => {
+  it('reserva horas y licencia dentro de Mesa de ayuda para el administrador', () => {
     expect(permisoDeUrl('/avisos-reportes?seccion=horas')).toBe('controlInterno');
     expect(permisosPorRol('Administrador')).toContain('controlInterno');
     for (const rol of ['Recepcionista', 'Técnico Interno', 'Técnico Externo'] as const) {

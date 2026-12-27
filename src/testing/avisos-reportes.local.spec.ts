@@ -166,9 +166,24 @@ describe('AvisosReportesLocal (doble de prueba)', () => {
     await service.cambiarEstado(aviso.id, 'En desarrollo' as any);
     expect(service.obtenerPorId(aviso.id)?.estado).toBe('Pendiente');
 
-    await service.marcarLeido(aviso.id);
-    expect(service.obtenerPorId(aviso.id)?.estado).toBe('Leído');
-    expect(service.obtenerPorId(aviso.id)?.fechaLectura).toBeTruthy();
+  });
+
+  it('marca leído un aviso cuando lo abre quien lo recibe, no quien lo envió', async () => {
+    const datos = {
+      titulo: 'Tarea pendiente',
+      descripcion: 'Revisar inventario.',
+      destinatarios: [{ tipo: 'administrador' as const, id: 'administrador', nombre: 'Administrador general' }],
+      prioridad: 'Normal' as const
+    };
+    const propio = await service.crearAviso(datos);
+    await service.marcarLeido(propio.id);
+    expect(service.obtenerPorId(propio.id)?.estado).toBe('Pendiente');
+    expect(service.obtenerPorId(propio.id)?.fechaLectura).toBeFalsy();
+
+    const recibido = await crear(authSinPermisos).crearAviso(datos);
+    await service.marcarLeido(recibido.id);
+    expect(service.obtenerPorId(recibido.id)?.estado).toBe('Leído');
+    expect(service.obtenerPorId(recibido.id)?.fechaLectura).toBeTruthy();
   });
 
   it('asigna un responsable concreto a un área', async () => {

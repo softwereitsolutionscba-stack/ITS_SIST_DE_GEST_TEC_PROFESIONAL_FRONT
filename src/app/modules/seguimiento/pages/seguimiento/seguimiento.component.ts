@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WorkOrder } from '../../../../modules/work-order/work-order.service';
 import { ApiService, ErrorApi, mensajeDeError } from '../../../../core/datos/api.service';
+import { FechaPipe } from '../../../../core/utils/fecha.pipe';
 import { calcularSaldo, formatearImporte as formatearImportes } from '../../../../core/utils/importes.utils';
 import { linkWhatsApp, TELEFONO_SOPORTE_DESARROLLADOR } from '../../../../core/utils/whatsapp.utils';
 import { APP_GESTION_TECNICA } from '../../../../core/version';
@@ -42,7 +43,7 @@ const ESTADO_INFO: Record<string, EstadoInfo> = {
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FechaPipe, FormsModule],
   selector: 'app-seguimiento',
   templateUrl: './seguimiento.component.html',
   styleUrls: ['./seguimiento.component.scss']

@@ -17,7 +17,8 @@ describe('FechaEntregaPickerComponent', () => {
 
   it('abre el almanaque y muestra el mes con sus días', () => {
     const boton = fixture.nativeElement.querySelector('.fecha-picker__toggle') as HTMLButtonElement;
-    expect(boton.textContent?.trim()).toBe('calendar_month');
+    expect(boton.querySelector('.fecha-picker__icono')?.textContent).toBe('calendar_month');
+    expect(boton.querySelector('.fecha-picker__texto')?.textContent).toBe('Seleccioná una fecha');
     expect(boton.getAttribute('aria-label')).toBe('Abrir almanaque');
 
     boton.click();

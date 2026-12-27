@@ -1,9 +1,5 @@
 <div class="remito-page" *ngIf="orden && form; else sinOrden" [formGroup]="form">
 
-  <div class="rr-toast" *ngIf="mensaje" [class.rr-toast--error]="mensaje.tipo === 'error'">
-    <span class="material-symbols-outlined">{{ mensaje.tipo === 'success' ? 'check_circle' : 'error' }}</span>
-    {{ mensaje.texto }}
-  </div>
 
   <div class="rr-controls">
     <div class="rr-controls__acciones">

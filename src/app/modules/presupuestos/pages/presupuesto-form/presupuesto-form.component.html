@@ -162,7 +162,7 @@
                   <div class="pf-sugerencia__avatar">#{{ o.nro }}</div>
                   <div class="pf-sugerencia__info">
                     <p>Orden #{{ o.nro }} — {{ o.nombre }}</p>
-                    <small>{{ o.tipoEquipo || 'Orden de trabajo' }} · {{ o.fecha }}</small>
+                    <small>{{ o.tipoEquipo || 'Orden de trabajo' }} · {{ o.fecha | fecha }}</small>
                   </div>
                   <span class="material-symbols-outlined">arrow_forward</span>
                 </div>
@@ -179,7 +179,7 @@
               <div class="pf-cliente-vinculado__avatar">#{{ ordenVinculada.nro }}</div>
               <div class="pf-cliente-vinculado__info">
                 <p><span>Orden:</span> #{{ ordenVinculada.nro }} — {{ ordenVinculada.nombre }}</p>
-                <small>{{ ordenVinculada.tipoEquipo || 'Orden de trabajo' }} · {{ ordenVinculada.fecha }}</small>
+                <small>{{ ordenVinculada.tipoEquipo || 'Orden de trabajo' }} · {{ ordenVinculada.fecha | fecha }}</small>
               </div>
               <button type="button" class="pf-btn-desvincular" (click)="desvincularOrden()">
                 <span class="material-symbols-outlined">close</span>
@@ -278,7 +278,7 @@
                   <span class="pf-fecha-entrega__etiqueta">Fecha estimada</span>
                 </div>
                 <div class="pf-fecha-entrega__fila">
-                  <span class="pf-fecha-entrega__valor">{{ f['fechaEntrega'].value || 'Sin definir' }}</span>
+                  <span class="pf-fecha-entrega__valor">{{ f['fechaEntrega'].value | fecha:'Sin definir' }}</span>
                   <app-fecha-entrega-picker class="pf-picker-preview"
                     [value]="f['fechaEntrega'].value" (valueChange)="setFechaEntrega($event)"></app-fecha-entrega-picker>
                 </div>
@@ -826,7 +826,7 @@
         </button>
         <button type="button" class="pf-btn btn-solid btn-solid--red" (click)="cancelar()">Cerrar</button>
       </div>
-      <span class="pf-mensaje" [class.pf-mensaje--error]="mensajeError">{{ mensaje }}</span>
+      <app-aviso [(texto)]="mensaje" [error]="mensajeError"></app-aviso>
     </div>
   </form>
 </div>

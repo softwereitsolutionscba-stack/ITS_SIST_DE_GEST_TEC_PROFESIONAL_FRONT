@@ -1,12 +1,5 @@
 <div class="usuarios-page">
 
-  <!-- Toast -->
-  <div class="toast-wrap" *ngIf="toast">
-    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
-      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
-      {{ toast.message }}
-    </div>
-  </div>
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -166,7 +159,7 @@
       <div *ngIf="usuarioDetalle.rol === 'Técnico Externo'"><span>Técnico</span><strong>{{ nombreTecnico(usuarioDetalle.tecnicoId) }}</strong></div>
       <div><span>Estado</span><strong>{{ usuarioDetalle.activo ? 'Activo' : 'Inactivo' }}</strong></div>
       <div><span>Bloqueo</span><strong>{{ estaBloqueado(usuarioDetalle) ? 'Bloqueado' : 'Sin bloqueo' }}</strong></div>
-      <div><span>Alta</span><strong>{{ usuarioDetalle.fechaCreacion || '—' }}</strong></div>
+      <div><span>Alta</span><strong>{{ usuarioDetalle.fechaCreacion | fecha }}</strong></div>
     </div>
   </div>
 

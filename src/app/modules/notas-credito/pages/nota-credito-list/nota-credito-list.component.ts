@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ConfirmacionService } from '../../../../core/ui/confirmacion.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { formatearImporte } from '../../../../core/utils/importes.utils';
@@ -13,6 +14,8 @@ import { NotasCreditoService } from '../../notas-credito.service';
   styleUrls: ['./nota-credito-list.component.scss']
 })
 export class NotaCreditoListComponent implements OnInit {
+  private readonly confirmacion = inject(ConfirmacionService);
+
   notas: NotaCredito[] = [];
   busqueda = '';
   mensaje = '';
@@ -83,7 +86,7 @@ export class NotaCreditoListComponent implements OnInit {
   }
 
   async eliminar(n: NotaCredito): Promise<void> {
-    if (!confirm(`¿Eliminar la nota de crédito #${n.nro} de ${n.nombre}?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar esta nota de crédito?', `Nota #${n.nro} · ${n.nombre}`)) return;
     await this.service.delete(n.id);
     this.cargar();
     this.mensaje = `Nota de crédito #${n.nro} eliminada.`;

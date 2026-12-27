@@ -1,3 +1,5 @@
+import { hoyISO } from '../../core/utils/fechas.utils';
+import { AvisosService } from '../../core/ui/avisos.service';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -63,6 +65,8 @@ type TabModule =
   imports: [CommonModule, FormsModule, RouterLink, HorasDesarrolloComponent, FechaEntregaPickerComponent]
 })
 export class AvisosReportesComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+
   tab: TabModule = 'nuevo';
   tipoNuevo: TipoComunicacion = 'Aviso';
   form: any;
@@ -261,7 +265,7 @@ export class AvisosReportesComponent implements OnInit {
       modulo: '',
       descripcionProblema: '',
       solucionImplementada: '',
-      fechaIntervencion: new Date().toISOString().slice(0, 10),
+      fechaIntervencion: hoyISO(),
       versionAnterior: '',
       versionNueva: '',
       commitGit: '',
@@ -475,6 +479,7 @@ export class AvisosReportesComponent implements OnInit {
   private mostrarMensaje(texto: string, error = false): void {
     this.mensaje = texto;
     this.mensajeError = error;
+    this.avisos.mostrar(error ? 'error' : 'success', texto);
   }
 
   // ── Bandejas ────────────────────────────────────────────────────────────

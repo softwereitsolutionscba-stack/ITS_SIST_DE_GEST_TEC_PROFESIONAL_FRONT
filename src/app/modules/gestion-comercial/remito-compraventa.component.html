@@ -19,7 +19,7 @@
     </button>
   </div>
 
-  <p class="rc-mensaje" *ngIf="mensaje" [class.rc-mensaje--error]="mensajeError">{{ mensaje }}</p>
+  <app-aviso [(texto)]="mensaje" [error]="mensajeError"></app-aviso>
 
   <ng-container *ngIf="documento === 'remito'">
   <form class="rc-form" (ngSubmit)="guardar()" *ngIf="!imprimiendo">

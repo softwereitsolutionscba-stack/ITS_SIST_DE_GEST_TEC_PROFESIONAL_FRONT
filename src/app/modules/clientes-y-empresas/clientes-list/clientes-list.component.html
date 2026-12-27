@@ -1,12 +1,5 @@
 <div class="clientes-page">
 
-  <!-- Toast -->
-  <div class="toast-wrap" *ngIf="toast">
-    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
-      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
-      {{ toast.message }}
-    </div>
-  </div>
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -138,7 +131,7 @@
                 {{ c.activo ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
-            <td class="cell-muted">{{ c.fechaCreacion || '—' }}</td>
+            <td class="cell-muted">{{ c.fechaCreacion | fecha }}</td>
             <td class="cell-actions">
               <div class="action-btns">
                 <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(c)" title="Contactar por WhatsApp">
@@ -277,7 +270,7 @@
       </div>
       <div class="cliente-detalle__item">
         <span class="detalle-label">Alta</span>
-        <strong>{{ clienteSeleccionado.fechaCreacion || '—' }}</strong>
+        <strong>{{ clienteSeleccionado.fechaCreacion | fecha }}</strong>
       </div>
     </div>
   </div>

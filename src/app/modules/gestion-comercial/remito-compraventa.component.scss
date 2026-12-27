@@ -10,11 +10,6 @@ $font: 'Inter', sans-serif;
   h1 { margin: 0 0 4px; font: 800 24px $font; color: $primary; }
   p { margin: 0; font: 500 13px $font; color: #6d7a77; }
 }
-.rc-mensaje {
-  margin: 0 0 14px; padding: 10px 14px; border-radius: 9px;
-  background: #eefaf7; color: $primary; font: 600 12.5px $font;
-  &--error { background: #fef2f2; color: #00685f; }
-}
 .rc-form {
   display: flex; flex-direction: column; gap: 14px;
   fieldset {

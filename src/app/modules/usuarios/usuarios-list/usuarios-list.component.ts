@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { AvisosService } from '../../../core/ui/avisos.service';
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Usuario, UserRole } from '../usuario.model';
 import { PermisoKey, PERMISOS, permisosPorRol } from '../permisos.model';
@@ -16,6 +18,9 @@ import { dividirNombreCompleto, unirNombreApellido } from '../../../core/utils/n
   styleUrls: ['./usuarios-list.component.scss']
 })
 export class UsuariosListComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+  private readonly confirmacion = inject(ConfirmacionService);
+
   usuarios: Usuario[] = [];
   tecnicos: Tecnico[] = [];
   dialogVisible = false;
@@ -25,8 +30,6 @@ export class UsuariosListComponent implements OnInit {
   usuarioForm!: FormGroup;
   busqueda = '';
   currentUserId = 0;
-  toast: { type: 'success' | 'error'; message: string } | null = null;
-  private toastTimer: any;
 
   esAdmin = false;
   readonly roles: { label: string; value: UserRole; descripcion: string }[] = [
@@ -134,8 +137,7 @@ export class UsuariosListComponent implements OnInit {
     private service: UsuariosService,
     private tecnicosService: TecnicosService,
     private authService: AuthService,
-    private fb: FormBuilder,
-    private cdr: ChangeDetectorRef
+    private fb: FormBuilder
   ) {}
 
   ngOnInit(): void {
@@ -231,7 +233,7 @@ export class UsuariosListComponent implements OnInit {
       this.showToast('error', 'No podés eliminar tu propio usuario.');
       return;
     }
-    if (!confirm(`¿Eliminar al usuario "${usuario.nombre}"?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar este usuario?', usuario.nombre)) return;
     try {
       await this.service.delete(usuario.id);
       this.loadUsuarios();
@@ -323,11 +325,6 @@ export class UsuariosListComponent implements OnInit {
   closeDialog(): void { this.dialogVisible = false; }
 
   private showToast(type: 'success' | 'error', message: string): void {
-    clearTimeout(this.toastTimer);
-    this.toast = { type, message };
-    this.toastTimer = setTimeout(() => {
-      this.toast = null;
-      this.cdr.detectChanges();
-    }, 2000);
+    this.avisos.mostrar(type, message);
   }
 }

@@ -1,5 +1,7 @@
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
+import { AvisoComponent } from '../../../core/ui/aviso.component';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
 import { AlmacenApi } from '../../datos/almacen-api.service';
 import { ApiService, mensajeDeError } from '../../datos/api.service';
@@ -10,9 +12,9 @@ import { AuthService } from '../../services/auth.service';
 @Component({
   selector: 'app-importar-datos',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AvisoComponent],
   template: `
-    <section class="importar" *ngIf="esAdmin && (pendientes.length || mensaje)">
+    <section class="importar" *ngIf="esAdmin && (pendientes.length)">
       <h2><span class="material-symbols-outlined">cloud_upload</span> Datos guardados en este navegador</h2>
       <ng-container *ngIf="pendientes.length">
         <p>
@@ -25,7 +27,7 @@ import { AuthService } from '../../services/auth.service';
           {{ importando ? 'Importando…' : 'Importar al servidor' }}
         </button>
       </ng-container>
-      <p class="mensaje" role="status" [class.error]="hayError" *ngIf="mensaje">{{ mensaje }}</p>
+      <app-aviso [(texto)]="mensaje" [error]="hayError"></app-aviso>
     </section>
   `,
   styles: [`
@@ -34,11 +36,11 @@ import { AuthService } from '../../services/auth.service';
     p { margin: 0 0 10px; }
     button { border: 0; border-radius: 10px; padding: 10px 18px; background: #c2410c; color: #fff; font-weight: 700; }
     button:disabled { opacity: .6; }
-    .mensaje { margin: 10px 0 0; font-weight: 600; color: #166534; }
-    .mensaje.error { color: #b91c1c; }
   `]
 })
 export class ImportarDatosComponent {
+  private readonly confirmacion = inject(ConfirmacionService);
+
   readonly esAdmin: boolean;
   pendientes = resumenLocal();
   importando = false;
@@ -54,7 +56,10 @@ export class ImportarDatosComponent {
   }
 
   async importar(): Promise<void> {
-    if (!confirm(`Se van a copiar al servidor: ${this.resumen}. Solo se puede hacer una vez. ¿Continuar?`)) return;
+    const acepta = await this.confirmacion.preguntar({
+      titulo: '¿Copiar los datos al servidor?', nombre: this.resumen, detalle: 'Solo se puede hacer una vez.', aceptar: 'Importar'
+    });
+    if (!acepta) return;
     this.importando = true;
     this.mensaje = '';
     try {

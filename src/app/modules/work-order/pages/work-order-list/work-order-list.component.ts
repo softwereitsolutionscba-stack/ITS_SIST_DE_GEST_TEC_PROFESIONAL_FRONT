@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { AvisosService } from '../../../../core/ui/avisos.service';
+import { ConfirmacionService } from '../../../../core/ui/confirmacion.service';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { WorkOrder, WorkOrderService } from '../../work-order.service';
 import { Tecnico } from '../../../tecnicos/tecnico.model';
@@ -16,14 +18,15 @@ import { ClientesYEmpresasService } from '../../../clientes-y-empresas/clientes.
   styleUrls: ['./work-order-list.component.scss']
 })
 export class WorkOrderListComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+  private readonly confirmacion = inject(ConfirmacionService);
+
   ordenes: WorkOrder[] = [];
   busqueda = '';
   filtroEstados: WorkOrder['estado'][] = [];
   filtroUrgente = false;
   filtroDropdownOpen = false;
-  toast: { type: 'success' | 'error'; message: string } | null = null;
   userRole: UserRole = 'Administrador';
-  private toastTimer: any;
 
   editandoFechaId: number | null = null;
   fechaEditTemp = '';
@@ -226,7 +229,7 @@ export class WorkOrderListComponent implements OnInit {
   }
 
   async confirmarEliminar(orden: WorkOrder): Promise<void> {
-    if (!confirm(`¿Eliminar la orden #${orden.nro} de "${orden.nombre}"?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar esta orden?', `Orden #${orden.nro} · ${orden.nombre}`)) return;
     try {
       await this.service.delete(orden.id);
       this.loadOrdenes();
@@ -248,11 +251,6 @@ export class WorkOrderListComponent implements OnInit {
   }
 
   private showToast(type: 'success' | 'error', message: string): void {
-    clearTimeout(this.toastTimer);
-    this.toast = { type, message };
-    this.toastTimer = setTimeout(() => {
-      this.toast = null;
-      this.cdr.detectChanges();
-    }, 2000);
+    this.avisos.mostrar(type, message);
   }
 }

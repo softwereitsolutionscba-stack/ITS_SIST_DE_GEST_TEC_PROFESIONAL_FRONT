@@ -10,7 +10,7 @@
     </button>
   </div>
 
-  <p class="nc-mensaje" *ngIf="mensaje" [class.nc-mensaje--error]="mensajeError">{{ mensaje }}</p>
+  <app-aviso [(texto)]="mensaje" [error]="mensajeError"></app-aviso>
 
   <form [formGroup]="form" (ngSubmit)="guardar()" class="nc-form">
     <section class="nc-card nc-vincular">
@@ -92,7 +92,6 @@
             header="Clientes y empresas registradas" icon="business"
             placeholder="— Elegir cliente o empresa —" [searchPlaceholder]="'Buscar cliente o empresa...'"
             (ngModelChange)="onEmpresaChange()"></app-select-moderno>
-          <small class="nc-mensaje" *ngIf="mensaje && !mensajeError">{{ mensaje }}</small>
         </div>
         <div class="nc-field">
           <label for="nc-fecha">Fecha</label>

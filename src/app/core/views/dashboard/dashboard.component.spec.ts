@@ -2,7 +2,9 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 
+import { WorkOrder, WorkOrderService } from '../../../modules/work-order/work-order.service';
 import { DashboardComponent } from './dashboard.component';
+import { FechaPipe } from '../../../core/utils/fecha.pipe';
 
 describe('DashboardComponent', () => {
   let component: DashboardComponent;
@@ -12,7 +14,7 @@ describe('DashboardComponent', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       declarations: [DashboardComponent],
-      imports: [RouterTestingModule],
+      imports: [FechaPipe, RouterTestingModule],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
 
@@ -33,7 +35,7 @@ describe('DashboardComponent', () => {
     const vista = fixture.nativeElement as HTMLElement;
     expect(vista.querySelector('.page-subtitle')?.textContent).toContain('Resumen general del taller');
     expect(vista.querySelector('.page-header > div:first-child .page-saludo__texto')?.textContent).toBe('Buen día');
-    expect(vista.querySelector('.page-saludo__empresa')?.textContent).toBe('IT Solutions - Softwere');
+    expect(vista.querySelector('.page-empresa__nombre')?.textContent).toBe('itSolutionsSoftware');
     expect(vista.querySelector('.page-date')?.textContent).toContain('2026');
     expect(vista.querySelector('.page-hora')?.textContent).toBe('10:05:03');
   });
@@ -45,8 +47,8 @@ describe('DashboardComponent', () => {
     const fecha = vista.querySelector('.page-date') as HTMLElement;
     const hora = vista.querySelector('.page-hora') as HTMLElement;
 
-    expect(getComputedStyle(fecha).fontSize).toBe('16px');
-    expect(getComputedStyle(hora).fontSize).toBe('24px');
+    expect(getComputedStyle(fecha).fontSize).toBe('18px');
+    expect(getComputedStyle(hora).fontSize).toBe('28px');
   });
 
   it('cambia el saludo según la hora del día', () => {
@@ -68,5 +70,18 @@ describe('DashboardComponent', () => {
 
     expect(component.saludoEmpresa).toBe('Buen día');
     expect(fixture.nativeElement.querySelector('.page-hora')).toBeTruthy();
+  });
+
+  it('muestra en «Últimas órdenes» el número real y la fecha como día/mes/año', async () => {
+    const ordenes = TestBed.inject(WorkOrderService);
+    const orden = await ordenes.save({
+      estado: 'Ingresada', fecha: '2026-12-05', nombre: 'Ana Torres', telefono: '351', tipoEquipo: 'Notebook', marca: 'Acer', falla: 'No enciende'
+    });
+    await ordenes.update(orden.id, { nro: 154 } as Partial<WorkOrder>);
+    fixture.detectChanges();
+
+    const fila = fixture.nativeElement.querySelector('.orders-table tbody tr') as HTMLElement;
+    expect(fila.querySelector('.cell-id')?.textContent).toBe('#154');
+    expect(fila.querySelector('.cell-date')?.textContent).toBe('05/12/2026');
   });
 });

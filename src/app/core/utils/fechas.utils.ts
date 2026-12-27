@@ -27,12 +27,16 @@ function aFecha(valor?: string | null): Date | undefined {
   return undefined;
 }
 
+const ZONA_ARGENTINA = 'America/Argentina/Buenos_Aires';
+
+/** Fecha de hoy en Argentina (AAAA-MM-DD), sin importar la hora ni la zona del equipo. */
 export function hoyISO(): string {
-  const hoy = new Date();
-  const anio = String(hoy.getFullYear()).padStart(4, '0');
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoy.getDate()).padStart(2, '0');
-  return `${anio}-${mes}-${dia}`;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_ARGENTINA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+/** Fecha de hoy en Argentina tal como se guarda en órdenes y presupuestos (d/m/aaaa). */
+export function hoyTexto(): string {
+  return new Date().toLocaleDateString('es-AR', { timeZone: ZONA_ARGENTINA });
 }
 
 export function formatearFechaDocumento(valor?: string | null): string {

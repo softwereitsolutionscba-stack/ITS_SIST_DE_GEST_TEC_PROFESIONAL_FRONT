@@ -1,3 +1,5 @@
+import { AvisoComponent } from '../../core/ui/aviso.component';
+import { FechaPipe } from '../../core/utils/fecha.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -9,7 +11,7 @@ import { PresupuestoPrintComponent } from './pages/presupuesto-print/presupuesto
 import { FechaEntregaPickerComponent } from '../../core/components/fecha-entrega-picker/fecha-entrega-picker.component';
 
 @NgModule({
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, PresupuestosRoutingModule, FechaEntregaPickerComponent],
+  imports: [CommonModule, AvisoComponent, FechaPipe, FormsModule, ReactiveFormsModule, PresupuestosRoutingModule, FechaEntregaPickerComponent],
   declarations: [
     PresupuestoListComponent,
     PresupuestoFormComponent,

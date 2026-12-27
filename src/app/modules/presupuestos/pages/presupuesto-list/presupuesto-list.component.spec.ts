@@ -7,6 +7,8 @@ import { Presupuesto } from '../../presupuesto.model';
 import { PresupuestosService } from '../../presupuestos.service';
 import { WorkOrderService } from '../../../work-order/work-order.service';
 import { PresupuestoListComponent } from './presupuesto-list.component';
+import { ConfirmacionService } from '../../../../core/ui/confirmacion.service';
+import { FechaPipe } from '../../../../core/utils/fecha.pipe';
 
 describe('PresupuestoListComponent - buscador', () => {
   let component: PresupuestoListComponent;
@@ -35,7 +37,7 @@ describe('PresupuestoListComponent - buscador', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       declarations: [PresupuestoListComponent],
-      imports: [FormsModule, RouterTestingModule],
+      imports: [FechaPipe, FormsModule, RouterTestingModule],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
 
@@ -129,7 +131,7 @@ describe('PresupuestoListComponent - buscador', () => {
     const presupuesto = component.presupuestos.find(p => p.id === primero.id)!;
 
     expect(component.accionEnsamblaje(presupuesto)).toBe('Mover a ensamblar');
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmacionService), 'preguntar').and.resolveTo(true);
     await component.moverAEnsamblar(presupuesto);
 
     expect(service.getById(primero.id)?.estadoEnsamblaje).toBe('Pendiente');
@@ -139,7 +141,7 @@ describe('PresupuestoListComponent - buscador', () => {
 
   it('mueve un presupuesto a confirmar desde el desplegable del listado', async () => {
     const service = TestBed.inject(PresupuestosService);
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmacionService), 'preguntar').and.resolveTo(true);
     const presupuesto = component.presupuestos.find(p => p.id === primero.id)!;
 
     expect(component.opcionesMovimiento(presupuesto).map(op => op.valor)).toContain('confirmar');
@@ -153,7 +155,7 @@ describe('PresupuestoListComponent - buscador', () => {
     const service = TestBed.inject(PresupuestosService);
     await service.update(segundo.id, { tipo: 'Venta de equipo nuevo', estado: 'Aceptado' });
     component.cargar();
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmacionService), 'preguntar').and.resolveTo(true);
     const presupuesto = component.presupuestos.find(p => p.id === segundo.id)!;
 
     expect(component.esVentaEquipo(presupuesto)).toBeTrue();
@@ -167,7 +169,7 @@ describe('PresupuestoListComponent - buscador', () => {
   it('mueve una reparación aceptada a equipos a reparar creando su orden', async () => {
     const service = TestBed.inject(PresupuestosService);
     const ordenes = TestBed.inject(WorkOrderService);
-    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(TestBed.inject(ConfirmacionService), 'preguntar').and.resolveTo(true);
     const presupuesto = component.presupuestos.find(p => p.id === primero.id)!;
     const cantidad = ordenes.getAll().length;
 
@@ -178,5 +180,12 @@ describe('PresupuestoListComponent - buscador', () => {
     expect(service.getById(primero.id)?.estado).toBe('Aceptado');
     expect(service.getById(primero.id)?.ordenReparacionNro).toBeTruthy();
     expect(ordenes.getAll().length).toBe(cantidad + 1);
+  });
+
+  it('muestra «Sin importe» cuando el presupuesto no tiene valor', () => {
+    const presupuesto = component.presupuestos[0];
+    expect(component.valor({ ...presupuesto, sinCosto: false, costo: null })).toBe('Sin importe');
+    expect(component.valor({ ...presupuesto, sinCosto: false, costo: 25000 })).toBe('$ 25.000');
+    expect(component.valor({ ...presupuesto, sinCosto: true, costo: null })).toBe('Sin costo');
   });
 });

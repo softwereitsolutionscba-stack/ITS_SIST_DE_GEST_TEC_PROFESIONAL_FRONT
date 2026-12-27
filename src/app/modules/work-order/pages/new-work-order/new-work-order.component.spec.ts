@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 
 import { ClientesYEmpresasService } from '../../../clientes-y-empresas/clientes.service';
+import { CatalogoEquiposService } from '../../../../core/services/catalogo-equipos.service';
 import { WorkOrder } from '../../work-order.service';
 import { NewWorkOrderComponent } from './new-work-order.component';
 
@@ -138,7 +139,7 @@ describe('NewWorkOrderComponent', () => {
 
   it('permite la carga directa con seña y calcula el saldo', () => {
     const monto = { target: { value: '20.000' } } as unknown as Event;
-    component.onImporteInput(monto, 'costoEstimado');
+    component.onImporteInput(monto, 'costoTotalManual');
     component.form.patchValue({ sena: 1000 });
     component.onSoloPresupuestoChange(false);
 
@@ -147,7 +148,8 @@ describe('NewWorkOrderComponent', () => {
     expect(component.saldoPagar).toBe(19000);
 
     component.onSoloPresupuestoChange(true);
-    expect(component.f['sena'].value).toBeNull();
+    // La seña ya recibida se conserva al cambiar de modalidad.
+    expect(component.f['sena'].value).toBe(1000);
   });
 
   it('interpreta las ordenes antiguas sin soloPresupuesto como presupuesto', () => {
@@ -212,7 +214,7 @@ describe('NewWorkOrderComponent', () => {
     expect(component.f['marca'].value).toBe('Xiaomi');
     expect(component.marcas).toContain('Xiaomi');
     expect(component.marcaDropdownOpen).toBeFalse();
-    expect(JSON.parse(localStorage.getItem('marcas') ?? '[]')).toContain('Xiaomi');
+    expect(TestBed.inject(CatalogoEquiposService).getMarcas('Celular')).toContain('Xiaomi');
   });
 
   it('muestra "Cargar nuevo modelo" solo si el modelo no está registrado', () => {
@@ -227,14 +229,14 @@ describe('NewWorkOrderComponent', () => {
   it('carga un modelo nuevo con el botón verde y lo guarda en el catálogo', async () => {
     component.modelos = ['Galaxy A54'];
     component.modeloDropdownOpen = true;
-    component.form.patchValue({ modelo: 'Galaxy A56' });
+    component.form.patchValue({ marca: 'Samsung', modelo: 'Galaxy A56' });
 
     await component.cargarNuevoModelo();
 
     expect(component.f['modelo'].value).toBe('Galaxy A56');
     expect(component.modelos).toContain('Galaxy A56');
     expect(component.modeloDropdownOpen).toBeFalse();
-    expect(JSON.parse(localStorage.getItem('modelos') ?? '[]')).toContain('Galaxy A56');
+    expect(TestBed.inject(CatalogoEquiposService).getModelos('Celular', 'Samsung')).toContain('Galaxy A56');
   });
 
   it('carga el tipo de equipo escribiéndolo sin el campo "Especificá el dispositivo"', async () => {
@@ -617,6 +619,7 @@ describe('NewWorkOrderComponent', () => {
   });
 
   it('descuenta el presupuesto del saldo cuando la política es cobrar', () => {
+    component.onCobrarPresupuestoHabilitadoChange(true);
     component.form.patchValue({
       costoTotalManual: 16000,
       costoEstimado: 10000,
@@ -689,6 +692,7 @@ describe('NewWorkOrderComponent', () => {
   });
 
   it('descuenta el presupuesto solo si la política es cobrar', () => {
+    component.onCobrarPresupuestoHabilitadoChange(true);
     component.form.patchValue({
       soloPresupuesto: true,
       costoEstimado: 10000,
@@ -705,5 +709,33 @@ describe('NewWorkOrderComponent', () => {
 
     component.onCobrarCostoMinimoChange(false);
     expect(component.f['cobrarCostoMinimo'].value).toBeFalse();
+  });
+
+  it('avisa que hay cambios sin guardar solo si la persona modificó algo', () => {
+    expect(component.tieneCambiosSinGuardar()).toBeFalse();
+
+    component.recordarInicio();
+    component.form.patchValue({ falla: 'No enciende' });
+    expect(component.tieneCambiosSinGuardar()).toBeTrue();
+
+    component.form.patchValue({ falla: '' });
+    expect(component.tieneCambiosSinGuardar()).toBeFalse();
+  });
+
+  it('conserva el costo total al reabrir y guardar una orden con seña, presupuesto y recargo', () => {
+    const orden = {
+      id: 1, nro: 1, estado: 'Ingresada', fecha: '05/12/2026', nombre: 'Ana Torres', telefono: '351', tipoEquipo: 'Notebook', marca: 'Acer', falla: 'x',
+      soloPresupuesto: true, politicaPresupuesto: 'cobrar', cobrarCostoMinimo: false,
+      costoEstimado: 10000, sena: 5000, costoTotalCalculado: 20000, montoTotal: 5000, saldoPagar: 5000
+    } as unknown as WorkOrder;
+
+    (component as any).patchForm(orden);
+    expect(component.costoTotal).toBe(20000);
+    expect(component.montoTotalCalculado).toBe(5000);
+
+    // Lo que se guardó la segunda vez vuelve a dar lo mismo.
+    (component as any).patchForm({ ...orden, costoTotalCalculado: component.costoTotal, montoTotal: component.montoTotalCalculado });
+    expect(component.costoTotal).toBe(20000);
+    expect(component.montoTotalCalculado).toBe(5000);
   });
 });

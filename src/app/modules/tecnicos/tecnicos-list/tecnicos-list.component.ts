@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { AvisosService } from '../../../core/ui/avisos.service';
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Tecnico } from '../tecnico.model';
 import { TecnicosService, TecnicoRequest } from '../tecnicos.service';
@@ -23,6 +25,9 @@ interface CargaTrabajo {
   styleUrls: ['./tecnicos-list.component.scss']
 })
 export class TecnicosListComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+  private readonly confirmacion = inject(ConfirmacionService);
+
   tecnicos: Tecnico[] = [];
   busqueda = '';
   filtroActivo: Filtro = 'todos';
@@ -31,9 +36,7 @@ export class TecnicosListComponent implements OnInit {
   tecnicoDetalle: Tecnico | null = null;
   editingId: number | null = null;
   tecnicoForm!: FormGroup;
-  toast: { type: 'success' | 'error'; message: string } | null = null;
   espDropdownOpen = false;
-  private toastTimer: any;
 
   especialidades: string[] = [];
   private cargaPorTecnico = new Map<number, CargaTrabajo>();
@@ -246,7 +249,7 @@ export class TecnicosListComponent implements OnInit {
   }
 
   async confirmDelete(tecnico: Tecnico): Promise<void> {
-    if (!confirm(`¿Eliminar al técnico "${tecnico.nombre}"?`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar este técnico?', tecnico.nombre)) return;
     try {
       await this.service.delete(tecnico.id);
       this.loadTecnicos();
@@ -270,11 +273,6 @@ export class TecnicosListComponent implements OnInit {
   }
 
   private showToast(type: 'success' | 'error', message: string): void {
-    clearTimeout(this.toastTimer);
-    this.toast = { type, message };
-    this.toastTimer = setTimeout(() => {
-      this.toast = null;
-      this.cdr.detectChanges();
-    }, 2000);
+    this.avisos.mostrar(type, message);
   }
 }

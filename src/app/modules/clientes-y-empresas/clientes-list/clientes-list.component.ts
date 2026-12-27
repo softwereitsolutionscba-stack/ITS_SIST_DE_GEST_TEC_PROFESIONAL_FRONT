@@ -1,4 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { AvisosService } from '../../../core/ui/avisos.service';
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
+import { Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Cliente, HistorialEquipo } from '../cliente.model';
 import { ClientesYEmpresasService } from '../clientes.service';
 import { linkWhatsApp, normalizarTelefonoWhatsApp } from '../../../core/utils/whatsapp.utils';
@@ -14,6 +18,9 @@ type TipoFiltro = 'todos' | 'clientes' | 'empresas';
   styleUrls: ['./clientes-list.component.scss']
 })
 export class ClientesListComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+  private readonly confirmacion = inject(ConfirmacionService);
+
   clientes: Cliente[] = [];
   busqueda = '';
   filtroActivo: Filtro = 'todos';
@@ -24,8 +31,6 @@ export class ClientesListComponent implements OnInit {
 
   dialogVisible = false;
   editingCliente: Cliente | undefined;
-  toast: { type: 'success' | 'error'; message: string } | null = null;
-  private toastTimer: any;
 
   get clientesFiltrados(): Cliente[] {
     let lista = this.clientes;
@@ -51,7 +56,16 @@ export class ClientesListComponent implements OnInit {
     );
   }
 
-  constructor(private service: ClientesYEmpresasService, private cdr: ChangeDetectorRef) {}
+  constructor(private service: ClientesYEmpresasService, private route: ActivatedRoute, private router: Router) {
+    // El buscador de la barra superior abre un cliente con ?ver=ID.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(parametros => {
+      const id = Number(parametros.get('ver'));
+      const cliente = id ? this.service.getAll().find(c => c.id === id) : undefined;
+      if (cliente) this.verCliente(cliente);
+      // Se quita de la dirección para poder volver a buscar el mismo cliente.
+      if (id) this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    });
+  }
 
   ngOnInit(): void {
     this.loadClientes();
@@ -91,7 +105,7 @@ export class ClientesListComponent implements OnInit {
   }
 
   async confirmDelete(cliente: Cliente): Promise<void> {
-    if (!confirm(`¿Eliminar a ${cliente.tipo === 'cliente' ? 'cliente' : 'empresa'} "${cliente.nombre}"?`)) return;
+    if (!await this.confirmacion.eliminar(`¿Eliminar ${cliente.tipo === 'cliente' ? 'este cliente' : 'esta empresa'}?`, cliente.nombre)) return;
     try {
       await this.service.delete(cliente.id);
       this.loadClientes();
@@ -154,11 +168,6 @@ export class ClientesListComponent implements OnInit {
   }
 
   private showToast(type: 'success' | 'error', message: string): void {
-    clearTimeout(this.toastTimer);
-    this.toast = { type, message };
-    this.toastTimer = setTimeout(() => {
-      this.toast = null;
-      this.cdr.detectChanges();
-    }, 2000);
+    this.avisos.mostrar(type, message);
   }
 }

@@ -1,3 +1,4 @@
+import { FechaPipe } from '../../core/utils/fecha.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -16,6 +17,7 @@ import { FechaEntregaPickerComponent } from '../../core/components/fecha-entrega
 @NgModule({
   imports: [
     CommonModule,
+    FechaPipe,
     FormsModule,
     ReactiveFormsModule,
     RouterModule,

@@ -1,0 +1,29 @@
+<span class="material-symbols-outlined icono" aria-hidden="true">search</span>
+<input type="search" role="combobox" autocomplete="off" placeholder="Buscar nombre, teléfono o N° de orden"
+  aria-label="Buscar clientes, órdenes y presupuestos" aria-controls="buscador-resultados" aria-autocomplete="list"
+  [attr.aria-expanded]="abierto() && hayConsulta()"
+  [attr.aria-activedescendant]="grupos().length ? 'buscador-' + activo() : null"
+  [value]="consulta()" (focus)="abrir()" (input)="escribir($any($event.target).value)" (keydown)="onTecla($event)" />
+
+@if (abierto() && hayConsulta()) {
+  <div class="panel" id="buscador-resultados" role="listbox" aria-label="Resultados">
+    @for (grupo of grupos(); track grupo.nombre) {
+      <div role="group" [attr.aria-label]="grupo.nombre">
+        <p class="grupo">{{ grupo.nombre }}</p>
+        @for (item of grupo.items; track item.indice) {
+          <button type="button" class="item" role="option" tabindex="-1" [id]="'buscador-' + item.indice"
+            [class.item--activo]="item.indice === activo()" [attr.aria-selected]="item.indice === activo()"
+            (mouseenter)="activo.set(item.indice)" (click)="elegir(item)">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ grupo.icono }}</span>
+            <span class="textos">
+              <strong>{{ item.titulo }}</strong>
+              <small>{{ item.detalle }}</small>
+            </span>
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="vacio">No encontramos nada con «{{ consulta() }}».</p>
+    }
+  </div>
+}

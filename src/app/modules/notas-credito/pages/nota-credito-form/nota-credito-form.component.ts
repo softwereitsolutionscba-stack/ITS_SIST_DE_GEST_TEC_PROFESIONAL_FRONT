@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { AvisosService } from '../../../../core/ui/avisos.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -25,6 +26,8 @@ import { dividirNombreCompleto } from '../../../../core/utils/nombres.utils';
   styleUrls: ['./nota-credito-form.component.scss']
 })
 export class NotaCreditoFormComponent implements OnInit {
+  private readonly avisos = inject(AvisosService);
+
   form: FormGroup;
   modoEdicion = false;
   id: number | null = null;
@@ -323,6 +326,7 @@ export class NotaCreditoFormComponent implements OnInit {
     } else {
       await this.service.save(datos);
     }
+    this.avisos.mostrar('success', this.modoEdicion ? 'Nota de crédito actualizada.' : 'Nota de crédito guardada.');
 
     this.router.navigate(['/notas-credito']);
   }

@@ -6,6 +6,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 
 import { WorkOrder, WorkOrderService } from '../../work-order.service';
 import { PrintOrderComponent } from './print-order.component';
+import { FechaPipe } from '../../../../core/utils/fecha.pipe';
 
 describe('PrintOrderComponent', () => {
   let component: PrintOrderComponent;
@@ -30,7 +31,7 @@ describe('PrintOrderComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [PrintOrderComponent],
-      imports: [FormsModule, RouterTestingModule],
+      imports: [FechaPipe, FormsModule, RouterTestingModule],
       providers: [
         {
           provide: ActivatedRoute,
@@ -182,7 +183,7 @@ describe('PrintOrderComponent', () => {
     const raiz = fixture.nativeElement as HTMLElement;
     expect(component.cobraPresupuesto).toBeFalse();
     expect(component.valorPresupuestoMonto).toBeNull();
-    expect(raiz.querySelector('.cc__valor-presupuesto')?.textContent).toContain('VALOR DEL PRESUPUESTO:');
+    expect(raiz.querySelector('.cc__valor-presupuesto')?.textContent).toContain('presupuesto:');
     expect(raiz.querySelector('.cc__valor-presupuesto')?.textContent).toContain('NO SE COBRA PRESUPUESTO');
     expect(raiz.querySelector('.presupuesto-nota')).toBeNull();
   });

@@ -16,7 +16,7 @@ describe('PoliticasGarantiaComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('reutiliza la política con vigencia y aviso sin costo', () => {
+  it('muestra la política de Configuración, la misma para todas las órdenes', () => {
     component.orden = {
       id: 1, nro: 1, estado: 'Ingresada', fecha: '29/11/2026', nombre: 'Ana Torres',
       telefono: '555', tipoEquipo: 'Notebook', marca: 'Acer', falla: 'No enciende',
@@ -26,8 +26,7 @@ describe('PoliticasGarantiaComponent', () => {
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texto).toContain('30 días en equipos informáticos');
-    expect(texto).toContain('EL PRESUPUESTO INDICADO ES SIN COSTO.');
-    expect(texto).toContain('vigencia por 15 días');
+    expect(texto).toContain('Todo presupuesto tiene vigencia por 7 días');
   });
 
   it('avisa que no hay soporte gratuito cuando la orden tiene costo', () => {

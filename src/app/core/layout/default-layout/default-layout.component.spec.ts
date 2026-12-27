@@ -2,6 +2,9 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 
+import { AuthService } from '../../services/auth.service';
+import { CambiosSinGuardarService } from '../../ui/cambios-sin-guardar';
+import { ConfirmacionService } from '../../ui/confirmacion.service';
 import { APP_PIE, APP_VERSION_LABEL } from '../../version';
 import { DefaultLayoutComponent } from './default-layout.component';
 
@@ -49,11 +52,11 @@ describe('DefaultLayoutComponent', () => {
     const nombre = fixture.nativeElement.querySelector('.brand-name') as HTMLElement;
     const sub = fixture.nativeElement.querySelector('.brand-sub') as HTMLElement;
 
-    expect(it.textContent?.trim()).toBe('IT');
+    expect(it.textContent?.trim()).toBe('it');
     expect(getComputedStyle(it).color).toBe('rgb(0, 104, 95)');
-    expect(parseFloat(getComputedStyle(nombre).fontSize)).toBe(23);
-    expect(parseFloat(getComputedStyle(sub).fontSize)).toBe(12.5);
-    expect(nombre.textContent?.trim()).toBe('IT Solutions - Softwere');
+    expect(parseFloat(getComputedStyle(nombre).fontSize)).toBe(27);
+    expect(parseFloat(getComputedStyle(sub).fontSize)).toBe(15);
+    expect(nombre.textContent?.replace(/\s+/g, '')).toBe('itSolutionsSoftware');
   });
 
   it('muestra el logo de la empresa contratante en el encabezado', () => {
@@ -75,13 +78,13 @@ describe('DefaultLayoutComponent', () => {
       .map(label => (label.textContent ?? '').trim());
 
     const ayuda = labels.findIndex(label => label.startsWith('Ayuda'));
-    const mesa = labels.indexOf('mesa de ayuda soporte');
+    const mesa = labels.indexOf('Mesa de ayuda');
     const cerrar = labels.indexOf('Cerrar sesión');
 
     expect(ayuda).toBe(cerrar - 1);
     expect(mesa).toBe(ayuda - 1);
     expect((fixture.nativeElement.querySelector('.app-nav-menu') as HTMLElement).textContent)
-      .not.toContain('mesa de ayuda soporte');
+      .not.toContain('Mesa de ayuda');
   });
 
   it('muestra «Cerrar sesión» con texto e icono rojos en el menú lateral', () => {
@@ -161,5 +164,18 @@ describe('DefaultLayoutComponent', () => {
 
     expect(component.notifPanelOpen).toBeFalse();
     expect(fixture.nativeElement.querySelector('.notif-panel')).toBeNull();
+  });
+
+  it('avisa antes de cerrar sesión si hay cambios sin guardar', async () => {
+    const auth = spyOn(TestBed.inject(AuthService), 'logout');
+    const confirmar = spyOn(TestBed.inject(ConfirmacionService), 'preguntar').and.resolveTo(false);
+    TestBed.inject(CambiosSinGuardarService).registrar({ tieneCambiosSinGuardar: () => true });
+
+    await component.logout();
+    expect(auth).not.toHaveBeenCalled();
+
+    confirmar.and.resolveTo(true);
+    await component.logout();
+    expect(auth).toHaveBeenCalled();
   });
 });

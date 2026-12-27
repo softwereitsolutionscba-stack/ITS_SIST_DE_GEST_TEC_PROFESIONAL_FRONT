@@ -1,12 +1,5 @@
 <div class="tecnicos-page">
 
-  <!-- Toast -->
-  <div class="toast-wrap" *ngIf="toast">
-    <div class="toast" [class.toast--success]="toast.type === 'success'" [class.toast--error]="toast.type === 'error'">
-      <span class="material-symbols-outlined">{{ toast.type === 'success' ? 'check_circle' : 'error' }}</span>
-      {{ toast.message }}
-    </div>
-  </div>
 
   <!-- Encabezado -->
   <div class="page-header">
@@ -97,7 +90,7 @@
                 {{ t.activo ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
-            <td class="cell-muted">{{ t.fechaIngreso || '—' }}</td>
+            <td class="cell-muted">{{ t.fechaIngreso | fecha }}</td>
             <td class="cell-actions">
               <div class="action-btns">
                 <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
@@ -225,7 +218,7 @@
       <div><span>Especialidades</span><strong>{{ tecnicoDetalle.especialidades?.join(', ') || '—' }}</strong></div>
       <div><span>Estado</span><strong>{{ tecnicoDetalle.activo ? 'Activo' : 'Inactivo / bloqueado' }}</strong></div>
       <div><span>Carga</span><strong>{{ cargaDe(tecnicoDetalle.id).activos }} activos · {{ cargaDe(tecnicoDetalle.id).total }} en total</strong></div>
-      <div><span>Ingreso</span><strong>{{ tecnicoDetalle.fechaIngreso || '—' }}</strong></div>
+      <div><span>Ingreso</span><strong>{{ tecnicoDetalle.fechaIngreso | fecha }}</strong></div>
     </div>
   </div>
 
