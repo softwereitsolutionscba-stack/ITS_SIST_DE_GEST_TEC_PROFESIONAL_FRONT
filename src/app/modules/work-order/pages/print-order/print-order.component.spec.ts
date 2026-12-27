@@ -223,4 +223,25 @@ describe('PrintOrderComponent', () => {
     expect(raiz.querySelector('.presupuesto-item--descuento')).toBeNull();
     expect(component.saldoFinal).toBe(45000);
   });
+
+  it('muestra el mismo valor de presupuesto en la copia técnica y en la del cliente', () => {
+    component.orden = {
+      ...orden, politicaPresupuesto: 'cobrar', costoEstimado: 10000, sena: 5000,
+      costoTotalCalculado: 20000, montoTotal: 5000, saldoPagar: 5000
+    };
+    fixture.detectChanges();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    const tecnica = raiz.querySelector('.presupuesto-item--valor')?.textContent;
+    expect(tecnica).toContain('VALOR DEL PRESUPUESTO:');
+    expect(tecnica).toContain('$ 10.000');
+    expect(raiz.querySelector('.cc__valor-presupuesto')?.textContent).toContain('$ 10.000');
+    expect(component.saldoAbonarConDescuento).toBe(5000);
+  });
+
+  it('rotula como total el importe cuando no se cobra el presupuesto', () => {
+    component.orden = { ...orden, politicaPresupuesto: 'noCobrar', costoTotalCalculado: 20000, montoTotal: 20000 };
+    expect(component.etiquetaImportePresupuesto).toBe('TOTAL:');
+    expect(component.importePresupuestoTexto).toBe('$ 20.000');
+  });
 });

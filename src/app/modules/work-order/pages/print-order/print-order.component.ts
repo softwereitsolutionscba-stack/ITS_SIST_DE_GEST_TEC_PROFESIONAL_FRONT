@@ -143,13 +143,15 @@ export class PrintOrderComponent implements OnInit {
   get etiquetaImportePresupuesto(): string {
     if (this.orden?.urgente) return 'COSTO TOTAL:';
     // Sin valor del presupuesto cobrado se informa el total de la reparación.
-    if (!this.cobraPresupuesto && this.totalFinal > 0) return 'TOTAL:';
+    if (this.valorPresupuestoMonto == null && this.totalFinal > 0) return 'TOTAL:';
     return 'VALOR DEL PRESUPUESTO:';
   }
 
   /** Importe o leyenda “no se cobra” según lo definido en la orden. */
   get importePresupuestoTexto(): string {
-    if (this.totalFinal > 0) return `$ ${this.formatearImporte(this.totalFinal)}`;
+    // Tiene que coincidir con el rótulo y con la copia del cliente.
+    const importe = this.orden?.urgente ? this.totalFinal : (this.valorPresupuestoMonto ?? this.totalFinal);
+    if (importe > 0) return `$ ${this.formatearImporte(importe)}`;
     return 'NO SE COBRA PRESUPUESTO';
   }
 
