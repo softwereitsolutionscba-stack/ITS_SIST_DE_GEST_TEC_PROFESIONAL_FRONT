@@ -1,12 +1,24 @@
 import { Injectable } from '@angular/core';
 
 import { Almacen } from '../../core/datos/almacen';
+import type { ListaControl } from './lista-control';
 
 export interface HistorialEntry {
   fecha: string;
   usuario: string;
   de: string | null;
   a: string;
+}
+
+/** Pago recibido, aparte de la seña. */
+export interface Pago {
+  id: string;
+  fecha: string;
+  importe: number;
+  medio: string;
+  /** Quién lo cobró. */
+  usuario: string;
+  registradoEn?: string;
 }
 
 /** Datos específicos de un equipo tercerizado */
@@ -105,6 +117,10 @@ export interface WorkOrder {
   historial?: HistorialEntry[];
   /** Datos específicos de equipos tercerizados */
   datosTercerizado?: DatosTercerizado;
+  /** Se cambian solo con `registrarPago` y `quitarPago`. */
+  pagos?: Pago[];
+  /** Qué funcionaba al recibir el equipo. */
+  listaControl?: ListaControl;
 }
 
 @Injectable({
@@ -127,6 +143,14 @@ export class WorkOrderService {
 
   update(id: number, data: Partial<Omit<WorkOrder, 'id'>>): Promise<WorkOrder> {
     return this.almacen.actualizar<WorkOrder>('ordenes', id, data);
+  }
+
+  registrarPago(id: number, pago: Pick<Pago, 'fecha' | 'importe' | 'medio'>): Promise<WorkOrder> {
+    return this.almacen.registrarPago<WorkOrder>(id, pago);
+  }
+
+  quitarPago(id: number, pagoId: string): Promise<WorkOrder> {
+    return this.almacen.quitarPago<WorkOrder>(id, pagoId);
   }
 
   delete(id: number): Promise<void> {

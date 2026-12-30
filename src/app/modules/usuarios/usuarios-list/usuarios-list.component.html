@@ -35,17 +35,17 @@
       <table class="usuarios-table">
         <thead>
           <tr>
-            <th>Nombre</th>
-            <th>Usuario</th>
-            <th>Email</th>
-            <th>Rol</th>
-            <th>Técnico vinculado</th>
-            <th>Estado</th>
+            <th appOrden="nombre" [tabla]="tabla">Nombre</th>
+            <th appOrden="usuario" [tabla]="tabla">Usuario</th>
+            <th appOrden="email" [tabla]="tabla">Email</th>
+            <th appOrden="rol" [tabla]="tabla">Rol</th>
+            <th appOrden="tecnico" [tabla]="tabla">Técnico vinculado</th>
+            <th appOrden="estado" [tabla]="tabla">Estado</th>
             <th style="width:120px">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let u of usuariosFiltrados">
+          <tr *ngFor="let u of filas; trackBy: porId">
             <td class="cell-nombre">{{ u.nombre }}</td>
             <td>{{ u.nombreUsuario }}</td>
             <td>{{ u.email || '—' }}</td>
@@ -54,30 +54,24 @@
             <td><span class="badge" [ngClass]="u.activo ? 'badge--green' : 'badge--gray'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span></td>
             <td>
               <div class="action-btns">
-                <button class="btn-icon btn-icon--view" (click)="verDetalle(u)" title="Ver detalle del usuario">
-                  <span class="material-symbols-outlined">visibility</span>
-                </button>
-                <button class="btn-icon btn-icon--edit" (click)="editUsuario(u)" title="Editar">
-                  <span class="material-symbols-outlined">edit</span>
-                </button>
-                <button class="btn-icon btn-icon--delete" (click)="confirmDelete(u)" title="Eliminar"
-                  [disabled]="u.id === currentUserId">
-                  <span class="material-symbols-outlined">delete</span>
-                </button>
-                <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="toggleBloqueo(u)" title="Bloquear/Desbloquear">
-                  <span class="material-symbols-outlined">{{ estaBloqueado(u) ? 'lock_open' : 'lock' }}</span>
-                </button>
-                <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="cambiarPassword(u)" title="Cambiar contraseña">
-                  <span class="material-symbols-outlined">lock_reset</span>
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="usuariosFiltrados.length === 0">
-            <td colspan="7">
-              <div class="empty-state">
-                <span class="material-symbols-outlined">manage_accounts</span>
-                <p>No se encontraron usuarios.</p>
+                <app-menu-acciones>
+                  <button class="btn-icon btn-icon--view" (click)="verDetalle(u)" title="Ver detalle del usuario">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  <button class="btn-icon btn-icon--edit" (click)="editUsuario(u)" title="Editar">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  <button class="btn-icon btn-icon--delete" (click)="confirmDelete(u)" title="Eliminar"
+                    [disabled]="u.id === currentUserId">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                  <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="toggleBloqueo(u)" title="Bloquear/Desbloquear">
+                    <span class="material-symbols-outlined">{{ estaBloqueado(u) ? 'lock_open' : 'lock' }}</span>
+                  </button>
+                  <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="cambiarPassword(u)" title="Cambiar contraseña">
+                    <span class="material-symbols-outlined">lock_reset</span>
+                  </button>
+                </app-menu-acciones>
               </div>
             </td>
           </tr>
@@ -93,7 +87,7 @@
       <input type="text" [(ngModel)]="busqueda" placeholder="Filtrar usuario..." />
     </div>
 
-    <div class="usuario-card" *ngFor="let u of usuariosFiltrados">
+    <div class="usuario-card" *ngFor="let u of filas; trackBy: porId">
       <div class="card-top">
         <div class="card-avatar" [ngClass]="getRolBadge(u.rol)">
           {{ u.nombre.charAt(0).toUpperCase() }}
@@ -118,30 +112,31 @@
       </div>
 
       <div class="card-actions">
-        <button class="btn-icon btn-icon--view" (click)="verDetalle(u)" title="Ver detalle del usuario">
-          <span class="material-symbols-outlined">visibility</span>
-        </button>
-        <button class="btn-icon btn-icon--edit" (click)="editUsuario(u)" title="Editar">
-          <span class="material-symbols-outlined">edit</span>
-        </button>
-        <button class="btn-icon btn-icon--delete" (click)="confirmDelete(u)" title="Eliminar"
-          [disabled]="u.id === currentUserId">
-          <span class="material-symbols-outlined">delete</span>
-        </button>
-        <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="toggleBloqueo(u)" title="Bloquear/Desbloquear">
-          <span class="material-symbols-outlined">{{ estaBloqueado(u) ? 'lock_open' : 'lock' }}</span>
-        </button>
-        <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="cambiarPassword(u)" title="Cambiar contraseña">
-          <span class="material-symbols-outlined">lock_reset</span>
-        </button>
+        <app-menu-acciones>
+          <button class="btn-icon btn-icon--view" (click)="verDetalle(u)" title="Ver detalle del usuario">
+            <span class="material-symbols-outlined">visibility</span>
+          </button>
+          <button class="btn-icon btn-icon--edit" (click)="editUsuario(u)" title="Editar">
+            <span class="material-symbols-outlined">edit</span>
+          </button>
+          <button class="btn-icon btn-icon--delete" (click)="confirmDelete(u)" title="Eliminar"
+            [disabled]="u.id === currentUserId">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+          <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="toggleBloqueo(u)" title="Bloquear/Desbloquear">
+            <span class="material-symbols-outlined">{{ estaBloqueado(u) ? 'lock_open' : 'lock' }}</span>
+          </button>
+          <button class="btn-icon btn-icon--permiso" *ngIf="esAdmin && !esPropioUsuario(u)" (click)="cambiarPassword(u)" title="Cambiar contraseña">
+            <span class="material-symbols-outlined">lock_reset</span>
+          </button>
+        </app-menu-acciones>
       </div>
     </div>
 
-    <div class="empty-state" *ngIf="usuariosFiltrados.length === 0">
-      <span class="material-symbols-outlined">manage_accounts</span>
-      <p>No se encontraron usuarios.</p>
-    </div>
   </div>
+
+  <app-vacio *ngIf="usuariosFiltrados.length === 0" icono="manage_accounts" [filtrado]="true"></app-vacio>
+  <app-paginador [tabla]="tabla"></app-paginador>
 
   <!-- ── Detalle del usuario ── -->
   <div class="dialog-overlay" *ngIf="detalleVisible && usuarioDetalle" (click)="cerrarDetalle()"></div>
@@ -228,7 +223,7 @@
             <div class="tipo-equipo-dropdown">
               <div class="tipo-equipo-dropdown__header">Roles registrados</div>
               <input type="text" class="tipo-equipo-search" placeholder="Filtrar rol..."
-                [(ngModel)]="rolBusqueda" name="rolBusqueda" autocomplete="off" />
+                [(ngModel)]="rolBusqueda" [ngModelOptions]="{ standalone: true }" autocomplete="off" />
               <button type="button" class="marca-option" *ngFor="let r of rolesFiltrados"
                 [class.tipo-equipo-option--activo]="rolSeleccionado === r.value"
                 (click)="seleccionarRol(r.value, $event)">

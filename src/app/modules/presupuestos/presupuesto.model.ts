@@ -115,4 +115,6 @@ export interface Presupuesto {
   ordenReparacionId?: number;
   ordenReparacionNro?: number;
   historial?: PresupuestoHistorialEntry[];
+  /** Código del enlace del cliente; lo asigna el servidor. */
+  enlace?: string;
 }

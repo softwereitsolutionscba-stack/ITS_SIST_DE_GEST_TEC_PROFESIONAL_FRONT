@@ -1,3 +1,4 @@
+import { alHaberNovedades } from '../../../core/services/novedades.service';
 import { AvisosService } from '../../../core/ui/avisos.service';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -5,7 +6,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { DatosTercerizado, WorkOrder, WorkOrderService } from '../../work-order/work-order.service';
 import { Tecnico } from '../../tecnicos/tecnico.model';
 import { TecnicosService } from '../../tecnicos/tecnicos.service';
-import { formatearFechaDocumento, hoyISO } from '../../../core/utils/fechas.utils';
+import { porId, Tabla } from '../../../core/ui/tabla';
+import { fechaISO, formatearFechaDocumento, hoyISO } from '../../../core/utils/fechas.utils';
 import { linkWhatsApp } from '../../../core/utils/whatsapp.utils';
 import { Cliente } from '../../clientes-y-empresas/cliente.model';
 import { ClientesYEmpresasService } from '../../clientes-y-empresas/clientes.service';
@@ -87,7 +89,9 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
     private clientesService: ClientesYEmpresasService,
     private router: Router,
     private authService: AuthService
-  ) {}
+  ) {
+    alHaberNovedades(() => this.cargar());
+  }
 
   ngOnInit(): void {
     // Módulo de uso exclusivamente interno: un técnico externo no puede verlo.
@@ -144,6 +148,16 @@ export class TercerizadosListComponent implements OnInit, OnDestroy {
       garantiaEmpresa: datos?.garantiaEmpresa?.trim() || orden.garantia?.trim() || '',
       activa: ESTADOS_ACTIVOS.includes(orden.estado)
     };
+  }
+
+  readonly porId = porId;
+  readonly tabla = new Tabla<OrdenTercerizada>({
+    tercerizador: o => o.tercerizador?.nombre, nro: o => o.nro, cliente: o => o.nombre, estado: o => o.estado,
+    fecha: o => fechaISO(o.fechaIngresoTerc), garantia: o => o.garantiaEmpresa
+  }, 'nro', true);
+
+  get filas(): OrdenTercerizada[] {
+    return this.tabla.ver(this.ordenesFiltradas, this.busqueda, this.soloActivas, this.tercerizadorFiltro);
   }
 
   get ordenesFiltradas(): OrdenTercerizada[] {

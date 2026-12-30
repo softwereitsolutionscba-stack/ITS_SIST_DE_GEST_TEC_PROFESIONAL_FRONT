@@ -1,4 +1,5 @@
 <div class="form-page">
+  <app-aviso-edicion [control]="edicion"></app-aviso-edicion>
 
 
   <!-- Header -->
@@ -164,7 +165,7 @@
                 (click)="elegirClienteRegistrado(c)">
                 <div class="sugerencia-avatar">{{ iniciales(c.nombre) }}</div>
                 <div class="sugerencia-info">
-                  <p class="sugerencia-nombre">{{ c.nombre }} <span class="sugerencia-tipo" *ngIf="c.tipo === 'empresa'" style="font-size:10px;font-weight:700;color:#00685f;background:#eefaf5;padding:1px 6px;border-radius:4px;">Empresa</span></p>
+                  <p class="sugerencia-nombre">{{ c.nombre }} <span class="sugerencia-tipo" *ngIf="c.tipo === 'empresa'" style="font-size:10px;font-weight:700;color:var(--t-00685f, #00685f);background:var(--f-eefaf5, #eefaf5);padding:1px 6px;border-radius:4px;">Empresa</span></p>
                   <p class="sugerencia-tel">{{ c.telefono }}</p>
                 </div>
                 <span class="material-symbols-outlined sugerencia-arrow">arrow_forward</span>
@@ -177,7 +178,7 @@
               <div class="sugerencia-item" *ngFor="let c of sugerencias" (mousedown)="seleccionarCliente(c)">
                 <div class="sugerencia-avatar">{{ iniciales(c.nombre) }}</div>
                 <div class="sugerencia-info">
-                  <p class="sugerencia-nombre">{{ c.nombre }} <span class="sugerencia-tipo" *ngIf="c.tipo === 'empresa'" style="font-size:10px;font-weight:700;color:#00685f;background:#eefaf5;padding:1px 6px;border-radius:4px;">Empresa</span></p>
+                  <p class="sugerencia-nombre">{{ c.nombre }} <span class="sugerencia-tipo" *ngIf="c.tipo === 'empresa'" style="font-size:10px;font-weight:700;color:var(--t-00685f, #00685f);background:var(--f-eefaf5, #eefaf5);padding:1px 6px;border-radius:4px;">Empresa</span></p>
                   <p class="sugerencia-tel">{{ c.telefono }}</p>
                 </div>
                 <span class="material-symbols-outlined sugerencia-arrow">arrow_forward</span>
@@ -202,7 +203,7 @@
                 </p>
               </div>
               <p class="vinculado-tel">
-                <span class="vinculado-empresa" *ngIf="clienteSeleccionado.tipo === 'empresa'" style="display:block;font-size:10px;font-weight:700;color:#00685f;">La orden será para una empresa</span>
+                <span class="vinculado-empresa" *ngIf="clienteSeleccionado.tipo === 'empresa'" style="display:block;font-size:10px;font-weight:700;color:var(--t-00685f, #00685f);">La orden será para una empresa</span>
                 {{ clienteSeleccionado.telefono }}
               </p>
             </div>
@@ -524,6 +525,17 @@
           </div>
         </div>
 
+        <!-- Card: Pagos -->
+        <div class="form-card form-card--entrega" *ngIf="ordenGuardada && userRole !== 'Técnico Externo'">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">account_balance_wallet</span>
+            <h3>Pagos</h3>
+          </div>
+          <div class="card-body">
+            <app-pagos-orden [orden]="ordenGuardada" [aCobrar]="aCobrar" (cambio)="ordenGuardada = $event"></app-pagos-orden>
+          </div>
+        </div>
+
         <!-- Card: Garantía (obligatoria desde Lista) -->
         <div class="form-card form-card--garantia"
           *ngIf="estadoActual === 'Lista para entregar' || estadoActual === 'Entregada'">
@@ -615,6 +627,26 @@
           </div>
         </div>
 
+        <!-- Card: Lista de control -->
+        <div class="form-card">
+          <div class="card-header">
+            <span class="material-symbols-outlined card-icon">checklist</span>
+            <h3>Lista de control al recibir</h3>
+          </div>
+          <div class="card-body">
+            <small class="field-hint">Probá el equipo delante del cliente. Lo que marques se imprime en el comprobante que firma.</small>
+            <div class="control" *ngFor="let c of controles" role="radiogroup" [attr.aria-label]="c.texto">
+              <span>{{ c.texto }}</span>
+              <button type="button" role="radio" class="control--si" [attr.aria-checked]="listaControl[c.clave] === 'si'"
+                (click)="responderControl(c.clave, 'si')">Sí</button>
+              <button type="button" role="radio" class="control--no" [attr.aria-checked]="listaControl[c.clave] === 'no'"
+                (click)="responderControl(c.clave, 'no')">No</button>
+              <button type="button" role="radio" [attr.aria-checked]="!listaControl[c.clave]"
+                (click)="responderControl(c.clave)">No se comprobó</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Card: Seguridad del Dispositivo -->
         <div class="form-card">
           <div class="card-header">
@@ -635,13 +667,25 @@
                 *ngIf="f['tipoBloqueo'].value === 'PIN' || f['tipoBloqueo'].value === 'Contraseña'">
                 <label>{{ f['tipoBloqueo'].value }}</label>
                 <div class="pin-input-wrap">
-                  <input type="text" formControlName="pin"
+                  <input type="text" formControlName="pin" [class.pin-tapado]="pinOculto" [readonly]="pinOculto"
                     placeholder="Código de desbloqueo" autocomplete="off" />
                 </div>
+                <button type="button" class="btn-limpiar-patron" *ngIf="ordenGuardada?.pin" (click)="pinOculto = !pinOculto">
+                  <span class="material-symbols-outlined">{{ pinOculto ? 'visibility' : 'visibility_off' }}</span>
+                  {{ pinOculto ? 'Mostrar' : 'Ocultar' }}
+                </button>
+                <small class="field-hint" *ngIf="modoEdicion && estadoGuardado === 'Entregada'">Se borró al entregar el equipo.</small>
               </div>
 
               <div class="field field--full" *ngIf="f['tipoBloqueo'].value === 'Patrón'">
                 <label>Patrón de desbloqueo</label>
+                <div class="patron-tapado" *ngIf="pinOculto; else patronVisible">
+                  <strong>••••</strong>
+                  <button type="button" class="btn-limpiar-patron" (click)="pinOculto = false">
+                    <span class="material-symbols-outlined">visibility</span> Mostrar
+                  </button>
+                </div>
+                <ng-template #patronVisible>
                 <div class="patron-wrap">
                   <svg class="patron-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
                     <line *ngFor="let seg of patternSegments"
@@ -673,7 +717,11 @@
                     <span class="material-symbols-outlined">restart_alt</span>
                     Limpiar patrón
                   </button>
+                  <button type="button" class="btn-limpiar-patron" *ngIf="ordenGuardada?.pin" (click)="pinOculto = true">
+                    <span class="material-symbols-outlined">visibility_off</span> Ocultar
+                  </button>
                 </div>
+                </ng-template>
               </div>
 
             </div>
@@ -793,7 +841,7 @@
                   placeholder="0" autocomplete="off" />
               </div>
               <small class="field-hint" *ngIf="equipoCostoMinimo"
-                style="flex: 1 1 100%; display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0; color: #00685f;">
+                style="flex: 1 1 100%; display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0; color: var(--t-00685f, #00685f);">
                 <ng-container *ngIf="costoMinimoGuardadoEquipo > 0; else sinMinimoGuardado">
                   <span class="material-symbols-outlined" style="font-size: 14px;">check_circle</span>
                   Monto guardado para <strong>{{ equipoCostoMinimo }}</strong>. Podés cambiarlo; se actualiza en Configuración.

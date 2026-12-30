@@ -61,6 +61,15 @@
     </div>
   </div>
 
+  <div class="ingresos" *ngIf="ingresos.length">
+    <a class="ingreso" *ngFor="let i of ingresos" routerLink="/reportes" title="Ver reportes">
+      <span class="material-symbols-outlined">{{ i.icono }}</span>
+      <span class="ingreso__titulo">{{ i.titulo }}</span>
+      <strong>{{ i.importe }}</strong>
+      <small>{{ i.ayuda }}</small>
+    </a>
+  </div>
+
   <!-- Contenido principal -->
   <div class="main-grid">
 
@@ -119,7 +128,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let order of recentOrders">
+              <tr *ngFor="let order of recentOrders" class="fila-orden" tabindex="0" [title]="'Abrir orden #' + order.nro"
+                (click)="abrirOrden(order)" (keydown.enter)="abrirOrden(order)">
                 <td class="cell-id">#{{ order.nro }}</td>
                 <td class="cell-name">{{ order.nombre }}</td>
                 <td class="cell-device">{{ order.tipoEquipo }} <span class="text-muted">{{ order.marca }}</span></td>

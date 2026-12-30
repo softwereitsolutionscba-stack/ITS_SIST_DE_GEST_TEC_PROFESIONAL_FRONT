@@ -1,4 +1,7 @@
 import { FechaPipe } from '../../core/utils/fecha.pipe';
+import { OrdenDirective, PaginadorComponent } from '../../core/ui/tabla';
+import { MenuAccionesComponent } from '../../core/ui/menu-acciones.component';
+import { VacioComponent } from '../../core/ui/vacio.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Routes } from '@angular/router';
@@ -17,7 +20,11 @@ const routes: Routes = [
     FechaPipe,
     RouterModule.forChild(routes),
     ReactiveFormsModule,
-    FormsModule
+    FormsModule,
+    OrdenDirective,
+    PaginadorComponent,
+    MenuAccionesComponent,
+    VacioComponent
   ]
 })
 export class UsuariosModule { }

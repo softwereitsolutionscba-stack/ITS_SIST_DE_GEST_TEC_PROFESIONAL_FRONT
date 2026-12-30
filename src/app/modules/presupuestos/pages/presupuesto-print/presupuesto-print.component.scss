@@ -15,8 +15,8 @@ $font: 'Inter', sans-serif;
   justify-content: flex-end;
   gap: 10px;
   padding: 12px 32px;
-  background: #fff;
-  border-top: 1px solid #e2e8f0;
+  background: var(--f-ffffff, #fff);
+  border-top: 1px solid var(--b-e2e8f0, #e2e8f0);
   box-shadow: 0 -2px 8px rgba(0,0,0,.06);
 
   @media (max-width: 768px) { left: 0; padding: 10px 16px; }
@@ -37,7 +37,7 @@ $font: 'Inter', sans-serif;
   .fa-whatsapp { font-size: 16px; line-height: 1; }
 
   &--primary { border: none; background: $primary; color: #fff; }
-  &--light { border: 1px solid #bcc9c6; background: transparent; color: $on-surface; }
+  &--light { border: 1px solid var(--b-bcc9c6, #bcc9c6); background: transparent; color: var(--t-191c1e, $on-surface); }
   &--exit {
     border: none;
     background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
@@ -55,11 +55,11 @@ $font: 'Inter', sans-serif;
   min-height: 297mm;
   padding: 18mm 20mm;
   margin: 2rem auto;
-  background: #fff;
+  background: var(--f-ffffff, #fff);
   box-shadow: 0 0 24px rgba(0,0,0,.12);
   font-family: $font;
   font-size: 11px;
-  color: $on-surface;
+  color: var(--t-191c1e, $on-surface);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -70,7 +70,7 @@ $font: 'Inter', sans-serif;
   align-items: flex-start;
   margin-bottom: 18px;
   padding-bottom: 14px;
-  border-bottom: 2px solid $on-surface;
+  border-bottom: 2px solid var(--b-191c1e, $on-surface);
 }
 
 .a4__brand {
@@ -87,7 +87,7 @@ $font: 'Inter', sans-serif;
     margin: 0 0 2px;
     font-size: 26px;
     font-weight: 800;
-    color: $primary;
+    color: var(--t-00685f, $primary);
     letter-spacing: -.02em;
   }
 
@@ -99,7 +99,7 @@ $font: 'Inter', sans-serif;
     text-transform: uppercase;
     letter-spacing: .06em;
     line-height: 1.4;
-    color: $primary;
+    color: var(--t-00685f, $primary);
   }
 }
 
@@ -118,7 +118,7 @@ $font: 'Inter', sans-serif;
   font-size: 15px;
   font-weight: 800;
   letter-spacing: .06em;
-  color: $on-surface;
+  color: var(--t-191c1e, $on-surface);
 }
 
 .a4__section { margin-bottom: 18px; }
@@ -148,7 +148,7 @@ $font: 'Inter', sans-serif;
   span {
     flex: 1;
     min-height: 18px;
-    border-bottom: 1px solid $on-surface;
+    border-bottom: 1px solid var(--b-191c1e, $on-surface);
     padding-bottom: 1px;
   }
 }
@@ -156,18 +156,18 @@ $font: 'Inter', sans-serif;
 .pp-seccion-detalle { break-inside: avoid; }
 
 .pp-detalle-card {
-  border: 1px solid #cbd5d1;
+  border: 1px solid var(--b-cbd5d1, #cbd5d1);
   border-radius: 6px;
   overflow: hidden;
-  background: #fff;
+  background: var(--f-ffffff, #fff);
 
   &__head {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 7px 10px;
-    background: #f1f5f4;
-    border-bottom: 1px solid #cbd5d1;
+    background: var(--f-f1f5f4, #f1f5f4);
+    border-bottom: 1px solid var(--b-cbd5d1, #cbd5d1);
   }
 
   &__num {
@@ -193,9 +193,9 @@ $font: 'Inter', sans-serif;
 
 .pp-chip {
   padding: 2px 8px;
-  border: 1px solid $primary;
+  border: 1px solid var(--b-00685f, $primary);
   border-radius: 999px;
-  color: $primary;
+  color: var(--t-00685f, $primary);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: .04em;
@@ -206,7 +206,7 @@ $font: 'Inter', sans-serif;
   margin: 0;
   min-height: 48px;
   padding: 9px 12px;
-  border-bottom: 1px solid #eef2f1;
+  border-bottom: 1px solid var(--b-eef2f1, #eef2f1);
   font-size: 10px;
   font-weight: 600;
   line-height: 1.55;
@@ -214,7 +214,7 @@ $font: 'Inter', sans-serif;
 }
 
 .pp-items {
-  border-top: 1px solid #cbd5d1;
+  border-top: 1px solid var(--b-cbd5d1, #cbd5d1);
 
   &__head,
   &__subtotal {
@@ -223,18 +223,18 @@ $font: 'Inter', sans-serif;
     justify-content: space-between;
     gap: 8px;
     padding: 5px 12px;
-    background: #f8faf9;
+    background: var(--f-f8faf9, #f8faf9);
     font-size: 8px;
     font-weight: 800;
     letter-spacing: .04em;
     text-transform: uppercase;
   }
 
-  &__head { border-bottom: 1px solid #eef2f1; color: #52605d; }
+  &__head { border-bottom: 1px solid var(--b-eef2f1, #eef2f1); color: var(--t-52605d, #52605d); }
 
   &__subtotal {
-    border-top: 1px solid #cbd5d1;
-    color: $primary;
+    border-top: 1px solid var(--b-cbd5d1, #cbd5d1);
+    color: var(--t-00685f, $primary);
 
     strong { font-size: 10px; }
   }
@@ -246,7 +246,7 @@ $font: 'Inter', sans-serif;
   justify-content: space-between;
   gap: 12px;
   padding: 6px 12px;
-  border-bottom: 1px solid #eef2f1;
+  border-bottom: 1px solid var(--b-eef2f1, #eef2f1);
   font-size: 9px;
 
   &__detalle {
@@ -259,7 +259,7 @@ $font: 'Inter', sans-serif;
       display: block;
       margin-top: 1px;
       font-weight: 500;
-      color: #52605d;
+      color: var(--t-52605d, #52605d);
       overflow-wrap: anywhere;
     }
   }
@@ -277,7 +277,7 @@ $font: 'Inter', sans-serif;
     font-weight: 800;
     letter-spacing: .04em;
     text-transform: uppercase;
-    color: $primary;
+    color: var(--t-00685f, $primary);
   }
 
   &__tipo {
@@ -286,7 +286,7 @@ $font: 'Inter', sans-serif;
     padding: 1px 5px;
     border: 1px solid rgba(0,104,95,.4);
     border-radius: 999px;
-    color: $primary;
+    color: var(--t-00685f, $primary);
     font-size: 7px;
     font-weight: 800;
     text-transform: uppercase;
@@ -307,9 +307,9 @@ $font: 'Inter', sans-serif;
   gap: 10px;
   font-size: 8px;
   line-height: 1.4;
-  color: #334155;
+  color: var(--t-334155, #334155);
 
-  small { font-weight: 500; color: #64748b; }
+  small { font-weight: 500; color: var(--t-64748b, #64748b); }
   span:last-child { font-weight: 700; white-space: nowrap; }
 }
 
@@ -318,7 +318,7 @@ $font: 'Inter', sans-serif;
   flex-wrap: wrap;
   gap: 10px 24px;
   padding: 10px 12px;
-  border: 1px solid $on-surface;
+  border: 1px solid var(--b-191c1e, $on-surface);
 }
 
 .pp-total { display: flex; align-items: baseline; gap: 6px; }
@@ -345,19 +345,19 @@ $font: 'Inter', sans-serif;
   font-size: 10px;
   font-weight: 800;
   text-align: center;
-  color: $primary;
+  color: var(--t-00685f, $primary);
   letter-spacing: .04em;
 }
 
 .pp-terminos p {
   margin: 0;
   padding: 8px 10px;
-  border: 1px solid #bcc9c6;
+  border: 1px solid var(--b-bcc9c6, #bcc9c6);
   border-radius: 4px;
   font-size: 8px;
   line-height: 1.5;
   text-align: justify;
-  color: #3d4947;
+  color: var(--t-3d4947, #3d4947);
 }
 
 .a4__firmas {
@@ -373,7 +373,7 @@ $font: 'Inter', sans-serif;
   align-items: center;
   gap: 6px;
 
-  &__linea { width: 100%; height: 34px; border-bottom: 1px solid $on-surface; }
+  &__linea { width: 100%; height: 34px; border-bottom: 1px solid var(--b-191c1e, $on-surface); }
 
   span {
     font-size: 10px;
@@ -407,7 +407,7 @@ $font: 'Inter', sans-serif;
   .material-symbols-outlined { font-size: 16px; }
 }
 
-.a4__footer-note { margin: 0; font-size: 9px; color: #6d7a77; }
+.a4__footer-note { margin: 0; font-size: 9px; color: var(--t-6d7a77, #6d7a77); }
 
 @media print {
   @page { size: A4 portrait; margin: 0; }

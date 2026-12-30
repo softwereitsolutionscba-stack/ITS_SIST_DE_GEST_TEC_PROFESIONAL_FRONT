@@ -51,18 +51,26 @@ export class AyudaComponent {
     { id: 'sec-seguimiento', label: '6. Seguimiento público' },
     { id: 'sec-clientes',   label: '7. Clientes' },
     { id: 'sec-tecnicos',   label: '8. Técnicos' },
-    { id: 'sec-usuarios',   label: '9. Usuarios' },
+    {
+      id: 'sec-usuarios', label: '9. Usuarios',
+      sub: [
+        { id: 'sec-papelera', label: 'Papelera' },
+        { id: 'sec-cambios',  label: 'Registro de cambios' }
+      ]
+    },
     {
       id: 'sec-presupuestos', label: '10. Presupuestos',
       sub: [
-        { id: 'sec-presupuestos-nuevo',    label: '10.1 Crear un presupuesto' },
-        { id: 'sec-presupuestos-imprimir', label: '10.2 Imprimir o descargar' }
+        { id: 'sec-presupuestos-nuevo',    label: '10.2 Crear un presupuesto' },
+        { id: 'sec-presupuestos-orden',    label: '10.3 Convertir en orden' },
+        { id: 'sec-presupuestos-enlace',   label: 'Respuesta del cliente' },
+        { id: 'sec-presupuestos-imprimir', label: '10.4 Imprimir o descargar' }
       ]
     },
     {
       id: 'sec-configuracion', label: '11. Configuración',
       sub: [
-        { id: 'sec-config-notif', label: '11.1 Notificaciones del taller' }
+        { id: 'sec-config-notif', label: '11.2 Notificaciones del taller' }
       ]
     },
     { id: 'sec-horas',      label: '12. Registro de horas de desarrollo' },

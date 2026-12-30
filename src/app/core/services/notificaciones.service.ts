@@ -205,11 +205,13 @@ export class NotificacionesService {
         ? 'AVISO RECIBIDO'
         : n.tipo === 'Reporte'
           ? 'REPORTE ASIGNADO'
-          : 'ACTUALIZACIÓN DISPONIBLE';
+          : n.tipo === 'Presupuesto'
+            ? n.titulo
+            : 'ACTUALIZACIÓN DISPONIBLE';
       notificaciones.push({
         id: n.id,
         titulo,
-        detalle: `${n.detalle}${n.destinatarioNombre ? ` Para: ${n.destinatarioNombre}.` : ''}`,
+        detalle: `${n.detalle}${n.destinatarioNombre && n.tipo !== 'Presupuesto' ? ` Para: ${n.destinatarioNombre}.` : ''}`,
         canal: 'Interno',
         nivel: nivelPrioridad(n.prioridad),
         ruta: n.ruta,

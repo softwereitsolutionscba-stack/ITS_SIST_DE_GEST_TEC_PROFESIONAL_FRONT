@@ -12,7 +12,7 @@ export type Recurso = keyof typeof RECURSOS;
 export type ClaveConfiguracion =
   | 'nombre-empresa' | 'logo-empresa' | 'imagen-sistema' | 'politica-garantia' | 'etiqueta-usuario' | 'sidebar'
   | 'notificaciones' | 'recepcion' | 'remito' | 'compraventa' | 'nota-credito' | 'presupuesto' | 'campos-presupuesto'
-  | 'avisos-reportes' | 'desarrollo';
+  | 'avisos-reportes' | 'desarrollo' | 'seguridad';
 
 /** Marcas y modelos de un tipo de equipo, sin mezclar categorías. */
 export interface CatalogoTipoEquipo {
@@ -44,6 +44,10 @@ export abstract class Almacen {
   abstract actualizar<T>(recurso: Recurso, id: number, cambios: object): Promise<T>;
   abstract borrar(recurso: Recurso, id: number): Promise<void>;
 
+  /** Los pagos se guardan aparte de la orden. Las dos devuelven la orden completa. */
+  abstract registrarPago<T>(ordenId: number, pago: { fecha: string; importe: number; medio: string }): Promise<T>;
+  abstract quitarPago<T>(ordenId: number, pagoId: string): Promise<T>;
+
   abstract configuracion<T>(clave: ClaveConfiguracion): T | null;
   abstract guardarConfiguracion(clave: ClaveConfiguracion, valor: unknown): Promise<void>;
   abstract quitarConfiguracion(clave: ClaveConfiguracion): Promise<void>;
@@ -54,4 +58,7 @@ export abstract class Almacen {
   abstract especialidades(): string[];
   abstract agregarEspecialidad(nombre: string): Promise<void>;
   abstract firmas(): FirmaGuardada[];
+
+  /** Trae lo último del servidor sin mostrar «Cargando...». */
+  abstract refrescar(): Promise<void>;
 }

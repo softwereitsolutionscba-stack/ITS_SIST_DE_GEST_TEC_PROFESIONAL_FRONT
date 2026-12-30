@@ -1,3 +1,4 @@
+import { alHaberNovedades } from '../../../core/services/novedades.service';
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ChartConfiguration, ChartType } from 'chart.js';
@@ -5,6 +6,10 @@ import { WorkOrderService, WorkOrder } from '../../../modules/work-order/work-or
 import { TecnicosService } from '../../../modules/tecnicos/tecnicos.service';
 import { Presupuesto } from '../../../modules/presupuestos/presupuesto.model';
 import { PresupuestosService } from '../../../modules/presupuestos/presupuestos.service';
+import { cobradoEntre, pendienteDeCobro } from '../../../modules/work-order/pagos.utils';
+import { AuthService } from '../../services/auth.service';
+import { hoyISO } from '../../utils/fechas.utils';
+import { formatearImporte } from '../../utils/importes.utils';
 import { APP_EMPRESA } from '../../version';
 
 const ESTADOS_ACTIVOS_TERCERIZADOS: WorkOrder['estado'][] = [
@@ -54,6 +59,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   statsPerEstado: { estado: WorkOrder['estado']; count: number; info: EstadoInfo }[] = [];
   statsCards: { estado: WorkOrder['estado']; count: number; info: EstadoInfo }[] = [];
   totalOrdenes = 0;
+  /** Solo para quienes tienen permiso de Reportes. */
+  ingresos: { titulo: string; importe: string; ayuda: string; icono: string }[] = [];
 
   statusChartData: ChartConfiguration['data'] = { datasets: [{ data: [] }], labels: [] };
   statusChartOptions: ChartConfiguration['options'] = {
@@ -70,12 +77,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private workOrderService: WorkOrderService,
     private tecnicosService: TecnicosService,
     private presupuestosService: PresupuestosService,
-    private router: Router
-  ) {}
+    private router: Router,
+    private authService: AuthService
+  ) {
+    alHaberNovedades(() => this.leer());
+  }
 
   ngOnInit(): void {
     this.actualizarHora();
     this.relojTimer = window.setInterval(() => this.actualizarHora(), 1000);
+    this.leer();
+  }
+
+  private leer(): void {
     this.orders = this.workOrderService.getAll();
     this.ensamblajes = this.presupuestosService.getParaEnsamblar();
     this.calcStats();
@@ -85,9 +99,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
       s.estado === 'En Reparación Externa' ? { ...s, count: tercerizadosCount } : s
     );
     this.buildChart();
+    if (this.authService.tienePermiso('reportes')) this.calcularIngresos();
     this.recentOrders = [...this.orders]
       .filter(o => ESTADOS_CONFIG[o.estado]?.activo)
-      .sort((a, b) => b.id - a.id)
+      .sort((a, b) => b.nro - a.nro) // los id son al azar: no indican el orden de carga
       .slice(0, 10);
   }
 
@@ -141,6 +156,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.orders.filter(o =>
       o.tecnicoId != null && externos.has(o.tecnicoId) && ESTADOS_ACTIVOS_TERCERIZADOS.includes(o.estado)
     ).length;
+  }
+
+  private calcularIngresos(): void {
+    const hoy = hoyISO();
+    const pesos = (n: number) => `$ ${formatearImporte(n)}`;
+    this.ingresos = [
+      { titulo: 'Cobrado hoy', importe: pesos(cobradoEntre(this.orders, hoy, hoy)), ayuda: 'Señas y pagos de hoy', icono: 'today' },
+      { titulo: 'Cobrado este mes', importe: pesos(cobradoEntre(this.orders, hoy.slice(0, 8) + '01', hoy)), ayuda: 'Desde el día 1', icono: 'calendar_month' },
+      { titulo: 'Pendiente de cobro', importe: pesos(pendienteDeCobro(this.orders)), ayuda: 'Saldo de los trabajos aceptados', icono: 'hourglass_top' }
+    ];
+  }
+
+  abrirOrden(orden: WorkOrder): void {
+    this.router.navigate(['/ordenes', orden.id, 'editar']);
   }
 
   private buildChart(): void {

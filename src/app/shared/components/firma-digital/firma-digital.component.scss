@@ -6,9 +6,9 @@
 
   &__pad-wrap {
     position: relative;
-    border: 1px dashed #bcc9c6;
+    border: 1px dashed var(--b-bcc9c6, #bcc9c6);
     border-radius: 10px;
-    background: #fff;
+    background: var(--f-ffffff, #fff);
     overflow: hidden;
     touch-action: none;
   }
@@ -24,7 +24,7 @@
   &__linea {
     position: absolute;
     left: 12px; right: 12px; bottom: 38px;
-    height: 1px; background: #d7dee6; pointer-events: none;
+    height: 1px; background: var(--f-d7dee6, #d7dee6); pointer-events: none;
   }
 
   &__hint {
@@ -43,12 +43,12 @@
 
   &__campo {
     display: flex; flex-direction: column; gap: 4px;
-    span { font: 600 11px 'Inter', sans-serif; color: #334155; }
+    span { font: 600 11px 'Inter', sans-serif; color: var(--t-334155, #334155); }
     input {
       width: 100%; box-sizing: border-box;
-      padding: 8px 10px; border: 1px solid #d7dee6; border-radius: 8px;
+      padding: 8px 10px; border: 1px solid var(--b-d7dee6, #d7dee6); border-radius: 8px;
       font: 500 12.5px 'Inter', sans-serif; outline: none;
-      &:focus { border-color: #00685f; box-shadow: 0 0 0 2px rgba(0,104,95,.12); }
+      &:focus { border-color: var(--b-00685f, #00685f); box-shadow: 0 0 0 2px rgba(0,104,95,.12); }
     }
   }
 
@@ -60,7 +60,7 @@
     font: 700 12.5px 'Inter', sans-serif;
     .material-symbols-outlined { font-size: 17px; }
 
-    &--ghost { border: 1px solid #cbd5e1; background: #fff; color: #334155; &:hover { background: #f1f5f9; } }
+    &--ghost { border: 1px solid var(--b-cbd5e1, #cbd5e1); background: var(--f-ffffff, #fff); color: var(--t-334155, #334155); &:hover { background: var(--f-f1f5f9, #f1f5f9); } }
     &--ok { border: none; background: #00685f; color: #fff; &:hover { background: #00564e; } }
   }
 }

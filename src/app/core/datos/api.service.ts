@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 
@@ -21,8 +21,8 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
 export class ApiService {
   constructor(private readonly http: HttpClient) {}
 
-  get<T>(ruta: string): Promise<T> {
-    return this.pedir(this.http.get<T>(environment.apiUrl + ruta));
+  get<T>(ruta: string, context?: HttpContext): Promise<T> {
+    return this.pedir(this.http.get<T>(environment.apiUrl + ruta, { context }));
   }
 
   post<T>(ruta: string, cuerpo: unknown = {}): Promise<T> {
@@ -35,8 +35,8 @@ export class ApiService {
     return this.pedir(this.http.put<T>(environment.apiUrl + ruta, datos));
   }
 
-  delete(ruta: string): Promise<void> {
-    return this.pedir(this.http.delete<void>(environment.apiUrl + ruta));
+  delete<T = void>(ruta: string): Promise<T> {
+    return this.pedir(this.http.delete<T>(environment.apiUrl + ruta));
   }
 
   private async pedir<T>(pedido: Observable<T>): Promise<T> {

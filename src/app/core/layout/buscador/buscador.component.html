@@ -1,5 +1,9 @@
 <span class="material-symbols-outlined icono" aria-hidden="true">search</span>
-<input type="search" role="combobox" autocomplete="off" placeholder="Buscar nombre, teléfono o N° de orden"
+<!-- Al apretarla no toma el foco: se ocultaría antes de completar el toque. Con teclado se llega directo al campo. -->
+<button type="button" class="lupa" tabindex="-1" aria-label="Abrir el buscador" title="Buscar" (mousedown)="$event.preventDefault()" (click)="campo.focus()">
+  <span class="material-symbols-outlined" aria-hidden="true">search</span>
+</button>
+<input #campo type="search" role="combobox" autocomplete="off" placeholder="Buscar nombre, teléfono o N° de orden"
   aria-label="Buscar clientes, órdenes y presupuestos" aria-controls="buscador-resultados" aria-autocomplete="list"
   [attr.aria-expanded]="abierto() && hayConsulta()"
   [attr.aria-activedescendant]="grupos().length ? 'buscador-' + activo() : null"

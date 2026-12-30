@@ -50,6 +50,16 @@ describe('BuscadorComponent', () => {
     expect(titulos()).toEqual([`Orden #${orden.nro} · José Pérez`]);
   });
 
+  it('la lupa del celular no pierde el toque y lleva al campo', () => {
+    fixture.detectChanges();
+    const lupa = fixture.nativeElement.querySelector('.lupa') as HTMLButtonElement;
+    const apretar = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    lupa.dispatchEvent(apretar);
+    expect(apretar.defaultPrevented).toBeTrue();
+    lupa.click();
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('input'));
+  });
+
   it('no muestra lo que el usuario no tiene permitido', async () => {
     permisos = ['ordenes'];
     await component.abrir();

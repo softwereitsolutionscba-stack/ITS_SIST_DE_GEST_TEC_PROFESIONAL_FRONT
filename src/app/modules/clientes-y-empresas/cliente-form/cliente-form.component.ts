@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core';
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
+import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Cliente } from '../cliente.model';
 import { ClientesYEmpresasService } from '../clientes.service';
@@ -16,7 +17,13 @@ export class ClienteFormComponent implements OnInit {
   @Input() nombreInicial = '';
   @Input() tipoInicial: 'cliente' | 'empresa' = 'cliente';
   @Output() saved = new EventEmitter<Cliente>();
+  /** Eligió usar un cliente que ya estaba cargado. Sin escucharlo, llega por `saved`. */
+  @Output() existente = new EventEmitter<Cliente>();
   @Output() cancelled = new EventEmitter<void>();
+
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly avisados = new Set<string>();
+  private revision?: Promise<boolean>;
 
   form!: FormGroup;
   error = '';
@@ -41,6 +48,7 @@ export class ClienteFormComponent implements OnInit {
     this.form = this.fb.group({
       nombre:        [nombreCompleto.nombre, Validators.required],
       apellido:      [nombreCompleto.apellido, Validators.required],
+      dni:           [this.cliente?.dni ?? ''],
       email:         [this.cliente?.email     ?? '', [Validators.required, Validators.email]],
       telefono:      [this.cliente?.telefono  ?? '', Validators.required],
       domicilio:     [this.cliente?.domicilio ?? '', Validators.required],
@@ -101,12 +109,33 @@ export class ClienteFormComponent implements OnInit {
     });
   }
 
+  /** Avisa si ya existe alguien con ese DNI, CUIT o teléfono. Devuelve true si se eligió usar ese cliente. */
+  revisarRepetido(): Promise<boolean> {
+    return this.revision ??= this.preguntarRepetido().finally(() => this.revision = undefined);
+  }
+
+  private async preguntarRepetido(): Promise<boolean> {
+    if (this.esEdicion) return false;
+    const { dni, cuit, telefono } = this.form.value;
+    const repetido = this.service.buscarRepetido(this.esEmpresa ? { cuit, telefono } : { dni, telefono });
+    const clave = `${repetido?.cliente.id}|${repetido?.por}`;
+    if (!repetido || this.avisados.has(clave)) return false;
+    this.avisados.add(clave);
+    const usar = await this.confirmacion.preguntar({
+      titulo: 'Este cliente ya está cargado', nombre: repetido.cliente.nombre,
+      detalle: `Ya existe con este ${repetido.por}. ¿Usar ese cliente?`, aceptar: 'Usar ese cliente', cancelar: 'Seguir creando'
+    });
+    if (usar) (this.existente.observed ? this.existente : this.saved).emit(repetido.cliente);
+    return usar;
+  }
+
   async onSubmit(): Promise<void> {
     this.error = '';
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
+    if (await this.revisarRepetido()) return;
     const fv = this.form.value;
     const nombreFinal = this.tipoSeleccion === 'empresa'
       ? (fv.razonSocial || unirNombreApellido(fv.nombre, fv.apellido))
@@ -115,6 +144,7 @@ export class ClienteFormComponent implements OnInit {
       nombre: nombreFinal,
       nombres: this.tipoSeleccion === 'cliente' ? (String(fv.nombre ?? '').trim() || undefined) : undefined,
       apellido: this.tipoSeleccion === 'cliente' ? (String(fv.apellido ?? '').trim() || undefined) : undefined,
+      dni: this.tipoSeleccion === 'cliente' ? (String(fv.dni ?? '').trim() || undefined) : undefined,
       email: fv.email,
       telefono: fv.telefono,
       domicilio: fv.domicilio || undefined,

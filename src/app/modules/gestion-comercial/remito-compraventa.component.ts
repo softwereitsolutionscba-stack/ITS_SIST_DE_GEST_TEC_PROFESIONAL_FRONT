@@ -1,3 +1,4 @@
+import { alHaberNovedades } from '../../core/services/novedades.service';
 import { ConfirmacionService } from '../../core/ui/confirmacion.service';
 import { AvisoComponent } from '../../core/ui/aviso.component';
 import { Component, OnInit, inject } from '@angular/core';
@@ -122,7 +123,13 @@ export class RemitoCompraventaComponent implements OnInit {
     private clientesService: ClientesYEmpresasService,
     private ordenesService: WorkOrderService,
     private router: Router
-  ) {}
+  ) {
+    alHaberNovedades(() => {
+      this.cargar();
+      this.cargarNotas();
+      this.cargarClientesYOrdenes();
+    });
+  }
 
   ngOnInit(): void {
     this.cargarCatalogos();

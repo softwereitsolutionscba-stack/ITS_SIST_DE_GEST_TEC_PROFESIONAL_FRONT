@@ -73,17 +73,17 @@
       <table class="terc-table">
         <thead>
           <tr>
-            <th>Tercerizado a</th>
-            <th>#Orden</th>
-            <th>Equipo / Cliente</th>
-            <th>Estado</th>
-            <th>Fechas</th>
-            <th>Garantía</th>
+            <th appOrden="tercerizador" [tabla]="tabla">Tercerizado a</th>
+            <th appOrden="nro" [tabla]="tabla">#Orden</th>
+            <th appOrden="cliente" [tabla]="tabla">Equipo / Cliente</th>
+            <th appOrden="estado" [tabla]="tabla">Estado</th>
+            <th appOrden="fecha" [tabla]="tabla">Fechas</th>
+            <th appOrden="garantia" [tabla]="tabla">Garantía</th>
             <th style="text-align:right">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let o of ordenesFiltradas" (click)="verDetalle(o)" class="fila-clickable">
+          <tr *ngFor="let o of filas; trackBy: porId" (click)="verDetalle(o)" class="fila-clickable">
             <td>
               <div class="terc-cell" *ngIf="o.tercerizador; else sinTercerizador">
                 <div class="avatar">{{ iniciales(o.tercerizador.nombre) }}</div>
@@ -126,38 +126,28 @@
             </td>
             <td class="cell-actions" (click)="$event.stopPropagation()">
               <div class="action-btns">
-                <button type="button" class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
-                  <span class="material-symbols-outlined">visibility</span>
-                </button>
-                <a *ngIf="o.tercerizador?.telefono" class="btn-icon btn-icon--whatsapp" [href]="whatsappUrl(o)"
-                  target="_blank" rel="noopener" title="WhatsApp del tercerizador">
-                  <i class="fa fa-whatsapp"></i>
-                </a>
-                <button type="button" class="btn-icon" *ngIf="clienteDeOrden(o)"
-                  [class.btn-icon--historial]="!clienteBloqueado(o)"
-                  [class.btn-icon--delete]="clienteBloqueado(o)"
-                  (click)="toggleBloqueoCliente(o)"
-                  [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
-                  <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
-                </button>
-                <button type="button" class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir orden">
-                  <span class="material-symbols-outlined">print</span>
-                </button>
-                <button type="button" class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar orden">
-                  <span class="material-symbols-outlined">edit</span>
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="ordenesFiltradas.length === 0">
-            <td colspan="7">
-              <div class="empty-state">
-                <span class="material-symbols-outlined">handyman</span>
-                <p>No hay equipos tercerizados{{ soloActivas ? ' en curso' : '' }}.</p>
-                <button type="button" class="btn-primary btn-primary--sm" (click)="abrirVincular()">
-                  <span class="material-symbols-outlined">link</span>
-                  Vincular una orden existente
-                </button>
+                <app-menu-acciones>
+                  <button type="button" class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  <a *ngIf="o.tercerizador?.telefono" class="btn-icon btn-icon--whatsapp" [href]="whatsappUrl(o)"
+                    target="_blank" rel="noopener" title="WhatsApp del tercerizador">
+                    <i class="fa fa-whatsapp"></i>
+                  </a>
+                  <button type="button" class="btn-icon" *ngIf="clienteDeOrden(o)"
+                    [class.btn-icon--historial]="!clienteBloqueado(o)"
+                    [class.btn-icon--delete]="clienteBloqueado(o)"
+                    (click)="toggleBloqueoCliente(o)"
+                    [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
+                    <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir orden">
+                    <span class="material-symbols-outlined">print</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar orden">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                </app-menu-acciones>
               </div>
             </td>
           </tr>
@@ -165,12 +155,9 @@
       </table>
     </div>
 
-    <div class="table-footer" *ngIf="ordenesFiltradas.length > 0">
-      <span>
-        Mostrando {{ ordenesFiltradas.length }} de {{ ordenes.length }} equipos tercerizados ·
-        {{ totalEnCurso }} en curso · {{ totalFinalizadas }} finalizadas
-      </span>
-    </div>
+    <app-vacio *ngIf="ordenesFiltradas.length === 0" icono="handyman" mensaje="Todavía no hay equipos tercerizados"
+      boton="Vincular una orden existente" [filtrado]="ordenes.length > 0" (crear)="abrirVincular()"></app-vacio>
+    <app-paginador [tabla]="tabla"></app-paginador>
 
   </div>
 

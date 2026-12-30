@@ -5,20 +5,14 @@ import { calcularSaldo, formatearImporte as formatearImportes } from '../../../.
 import { dividirNombreCompleto, nombresDePila } from '../../../../core/utils/nombres.utils';
 import { separarAccesorios } from '../../../../core/utils/accesorios.utils';
 import { linkWhatsApp } from '../../../../core/utils/whatsapp.utils';
+import { controlesComprobados } from '../../lista-control';
+import { totalPagado } from '../../pagos.utils';
 import { LogoEmpresaService } from '../../../../core/services/logo-empresa.service';
 import { ConfiguracionPresupuestoService } from '../../configuracion-presupuesto.service';
 import { APP_ENCABEZADO_DOCUMENTO, APP_GESTION_TECNICA } from '../../../../core/version';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { canvasBlancoYNegro } from '../../../../core/utils/pdf.utils';
-
-interface DotPos { x: number; y: number; }
-
-const DOT_POSITIONS: DotPos[] = [
-  {x: 30, y: 30}, {x: 90, y: 30}, {x: 150, y: 30},
-  {x: 30, y: 90}, {x: 90, y: 90}, {x: 150, y: 90},
-  {x: 30, y: 150}, {x: 90, y: 150}, {x: 150, y: 150},
-];
 
 @Component({
   standalone: false,
@@ -37,9 +31,6 @@ export class PrintOrderComponent implements OnInit {
   guardadoRecientemente = false;
   compacto = false;
 
-  patronDots: number[] = [];   // secuencia de índices 1-9
-  dotPositions = DOT_POSITIONS;
-
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -55,10 +46,6 @@ export class PrintOrderComponent implements OnInit {
     this.orden = this.service.getById(id);
     if (!this.orden) { this.router.navigate(['/ordenes']); return; }
 
-    if (this.orden.tipoBloqueo === 'Patrón' && this.orden.pin) {
-      this.patronDots = this.orden.pin.split('').map(Number).filter(n => n >= 1 && n <= 9);
-    }
-
     const base = `${window.location.protocol}//${window.location.host}`;
     this.seguimientoUrl = `${base}/seguimiento/${this.orden.id}`;
     this.esVistaPrevia = this.route.snapshot.queryParamMap.get('preview') === '1';
@@ -67,6 +54,21 @@ export class PrintOrderComponent implements OnInit {
     if (this.route.snapshot.queryParamMap.get('pdf') === '1') {
       setTimeout(() => this.descargarPDF(), 300);
     }
+  }
+
+  /** Qué funcionaba al recibir el equipo; solo lo que se comprobó. */
+  get controles(): { texto: string; respuesta: string }[] {
+    return controlesComprobados(this.orden?.listaControl);
+  }
+
+  /** Clave del equipo para la parte del cliente. El patrón va como secuencia de puntos (1 a 9). */
+  get claveCliente(): string {
+    if (!this.orden?.pin) return '';
+    return this.tipoBloqueo === 'Patrón' ? `Patrón ${[...this.orden.pin].join(' - ')}` : `${this.tipoBloqueo} ${this.orden.pin}`;
+  }
+
+  get pagado(): number {
+    return totalPagado(this.orden);
   }
 
   /** Logo de la empresa contratante: solo en presupuestos y copia cliente. */
@@ -177,8 +179,8 @@ export class PrintOrderComponent implements OnInit {
     if (!this.orden) return 0;
     const saldo = calcularSaldo(this.orden.costoFinal, this.orden.sena);
     // Si la reparación se realizó, el presupuesto abonado se acredita en el saldo.
-    if (!this.mostrarAvisoDescuentoPresupuesto) return saldo;
-    return Math.max(0, saldo - this.descuentoPresupuestoMonto);
+    const descuento = this.mostrarAvisoDescuentoPresupuesto ? this.descuentoPresupuestoMonto : 0;
+    return Math.max(0, saldo - descuento - this.pagado);
   }
 
   /** Costo mínimo por equipo y modalidad, guardado en la orden o tomado desde Configuración. */
@@ -218,7 +220,11 @@ export class PrintOrderComponent implements OnInit {
     return Number(this.orden?.recargoUrgencia ?? 0) || 0;
   }
 
+  /** Total antes de la seña, para que «total − seña − pagos» dé el saldo impreso. */
   get totalFinal(): number {
+    // El montoTotal y el saldo de la orden ya tienen la seña restada.
+    const saldo = Number(this.orden?.saldoPagar);
+    if (Number.isFinite(saldo) && saldo > 0) return saldo + (Number(this.orden?.sena) || 0);
     const montoTotal = Number(this.orden?.montoTotal);
     if (Number.isFinite(montoTotal) && montoTotal > 0) return montoTotal;
     const calculado = Number(this.orden?.costoTotalCalculado);
@@ -236,25 +242,11 @@ export class PrintOrderComponent implements OnInit {
 
   /** Saldo a abonar si se acepta la reparación: ya incluye el descuento del presupuesto. */
   get saldoAbonarConDescuento(): number {
-    return this.saldoPagarDirecto;
+    return Math.max(0, this.saldoPagarDirecto - this.pagado);
   }
 
   formatearImporte(valor: number | string | null | undefined): string {
     return formatearImportes(valor);
-  }
-
-  get patronSegments(): Array<{x1:number; y1:number; x2:number; y2:number}> {
-    const segs = [];
-    for (let i = 0; i < this.patronDots.length - 1; i++) {
-      const a = DOT_POSITIONS[this.patronDots[i] - 1];
-      const b = DOT_POSITIONS[this.patronDots[i + 1] - 1];
-      segs.push({x1: a.x, y1: a.y, x2: b.x, y2: b.y});
-    }
-    return segs;
-  }
-
-  dotStepOf(dotNumber: number): number {
-    return this.patronDots.indexOf(dotNumber); // -1 si no está en el patrón
   }
 
   imprimir(): void {

@@ -28,13 +28,13 @@ $text-heading: #191c1e;
 .page-title {
   font-size: 22px;
   font-weight: 700;
-  color: $text-heading;
+  color: var(--t-191c1e, $text-heading);
   margin: 0 0 2px;
 }
 
 .page-subtitle {
   font-size: 13px;
-  color: $text-muted;
+  color: var(--t-6d7a77, $text-muted);
   margin: 0;
 }
 
@@ -60,7 +60,7 @@ $text-heading: #191c1e;
 }
 
 .toc-card {
-  background: #fff;
+  background: var(--f-ffffff, #fff);
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
   overflow: hidden;
@@ -75,9 +75,9 @@ $text-heading: #191c1e;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .06em;
-  color: $primary;
-  border-bottom: 1px solid $border;
-  background: #f0faf9;
+  color: var(--t-00685f, $primary);
+  border-bottom: 1px solid var(--b-e2e8f0, $border);
+  background: var(--f-f0faf9, #f0faf9);
 
   .material-symbols-outlined { font-size: 17px; }
 }
@@ -92,7 +92,7 @@ $text-heading: #191c1e;
   display: block;
   padding: 7px 16px;
   font-size: 13px;
-  color: $text;
+  color: var(--t-334155, $text);
   text-decoration: none;
   cursor: pointer;
   border-left: 3px solid transparent;
@@ -100,24 +100,24 @@ $text-heading: #191c1e;
   user-select: none;
 
   &:hover {
-    background: $bg;
-    color: $primary;
+    background: var(--f-f8fafc, $bg);
+    color: var(--t-00685f, $primary);
   }
 
   &.active {
-    color: $primary;
+    color: var(--t-00685f, $primary);
     font-weight: 600;
-    border-left-color: $primary;
-    background: #f0faf9;
+    border-left-color: var(--b-00685f, $primary);
+    background: var(--f-f0faf9, #f0faf9);
   }
 
   &--sub {
     padding-left: 28px;
     font-size: 12px;
-    color: $text-muted;
+    color: var(--t-6d7a77, $text-muted);
 
     &.active {
-      color: $primary;
+      color: var(--t-00685f, $primary);
       font-weight: 500;
     }
   }
@@ -132,7 +132,7 @@ $text-heading: #191c1e;
 
 // ── Sección ─────────────────────────────────────────────
 .manual-section {
-  background: #fff;
+  background: var(--f-ffffff, #fff);
   border-radius: 12px;
   padding: 28px 32px;
   box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
@@ -148,16 +148,16 @@ $text-heading: #191c1e;
     gap: 12px;
     font-size: 17px;
     font-weight: 700;
-    color: $text-heading;
+    color: var(--t-191c1e, $text-heading);
     margin: 0 0 18px;
     padding-bottom: 14px;
-    border-bottom: 2px solid $bg;
+    border-bottom: 2px solid var(--b-f8fafc, $bg);
   }
 
   h3 {
     font-size: 14px;
     font-weight: 600;
-    color: $text-heading;
+    color: var(--t-191c1e, $text-heading);
     margin: 22px 0 10px;
 
     &:first-of-type { margin-top: 4px; }
@@ -166,7 +166,7 @@ $text-heading: #191c1e;
   h4 {
     font-size: 11.5px;
     font-weight: 600;
-    color: $text-muted;
+    color: var(--t-6d7a77, $text-muted);
     text-transform: uppercase;
     letter-spacing: .06em;
     margin: 18px 0 8px;
@@ -174,14 +174,14 @@ $text-heading: #191c1e;
 
   p {
     font-size: 14px;
-    color: $text;
+    color: var(--t-334155, $text);
     line-height: 1.7;
     margin: 0 0 10px;
   }
 
   ul, ol {
     font-size: 14px;
-    color: $text;
+    color: var(--t-334155, $text);
     line-height: 1.7;
     margin: 0 0 12px;
     padding-left: 20px;
@@ -189,11 +189,11 @@ $text-heading: #191c1e;
     li { margin-bottom: 4px; }
   }
 
-  strong { color: $text-heading; }
+  strong { color: var(--t-191c1e, $text-heading); }
 
   code {
-    background: #f1f5f9;
-    color: #0f172a;
+    background: var(--f-f1f5f9, #f1f5f9);
+    color: var(--t-0f172a, #0f172a);
     font-size: 12.5px;
     padding: 2px 6px;
     border-radius: 4px;
@@ -233,7 +233,7 @@ $text-heading: #191c1e;
   overflow-x: auto;
   margin: 10px 0 14px;
   border-radius: 8px;
-  border: 1px solid $border;
+  border: 1px solid var(--b-e2e8f0, $border);
 }
 
 .manual-table {
@@ -250,23 +250,23 @@ $text-heading: #191c1e;
     text-transform: uppercase;
     letter-spacing: .05em;
     color: #94a3b8;
-    background: $bg;
-    border-bottom: 1px solid $border;
+    background: var(--f-f8fafc, $bg);
+    border-bottom: 1px solid var(--b-e2e8f0, $border);
   }
 
   td {
     padding: 11px 14px;
-    color: $text;
-    border-bottom: 1px solid #f8fafc;
+    color: var(--t-334155, $text);
+    border-bottom: 1px solid var(--b-f8fafc, #f8fafc);
     vertical-align: top;
     line-height: 1.55;
   }
 
   tbody tr:last-child td { border-bottom: none; }
-  tbody tr:hover td      { background: #fafcff; }
+  tbody tr:hover td      { background: var(--f-fafcff, #fafcff); }
 }
 
-.check { color: $primary; font-weight: 700; font-size: 15px; }
+.check { color: var(--t-00685f, $primary); font-weight: 700; font-size: 15px; }
 .dash  { color: #cbd5e1; }
 
 // ── Callouts ────────────────────────────────────────────
@@ -294,27 +294,27 @@ $text-heading: #191c1e;
   }
 
   &--info {
-    background: #eff6ff;
+    background: var(--f-eff6ff, #eff6ff);
     border-left: 4px solid #3b82f6;
-    color: #1e40af;
-    .callout__icon { color: #3b82f6; }
-    strong { color: #1e3a8a; }
+    color: var(--t-1e40af, #1e40af);
+    .callout__icon { color: var(--t-3b82f6, #3b82f6); }
+    strong { color: var(--t-1e3a8a, #1e3a8a); }
   }
 
   &--tip {
-    background: #f0faf9;
-    border-left: 4px solid $primary;
-    color: #00403b;
-    .callout__icon { color: $primary; }
-    strong { color: #002f2b; }
+    background: var(--f-f0faf9, #f0faf9);
+    border-left: 4px solid var(--b-00685f, $primary);
+    color: var(--t-00403b, #00403b);
+    .callout__icon { color: var(--t-00685f, $primary); }
+    strong { color: var(--t-002f2b, #002f2b); }
   }
 
   &--warning {
-    background: #fef9ec;
+    background: var(--f-fef9ec, #fef9ec);
     border-left: 4px solid #f59e0b;
-    color: #78350f;
+    color: var(--t-78350f, #78350f);
     .callout__icon { color: #f59e0b; }
-    strong { color: #451a03; }
+    strong { color: var(--t-451a03, #451a03); }
   }
 }
 
@@ -348,16 +348,16 @@ $text-heading: #191c1e;
   display: flex;
   gap: 12px;
   padding: 14px;
-  background: $bg;
+  background: var(--f-f8fafc, $bg);
   border-radius: 10px;
-  border: 1px solid $border;
+  border: 1px solid var(--b-e2e8f0, $border);
 
   &__icon {
     flex-shrink: 0;
     width: 36px;
     height: 36px;
-    background: #e6f4f3;
-    color: $primary;
+    background: var(--f-e6f4f3, #e6f4f3);
+    color: var(--t-00685f, $primary);
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -369,13 +369,13 @@ $text-heading: #191c1e;
   strong {
     display: block;
     font-size: 13px;
-    color: $text-heading;
+    color: var(--t-191c1e, $text-heading);
     margin-bottom: 4px;
   }
 
   p {
     font-size: 12.5px;
-    color: $text-muted;
+    color: var(--t-6d7a77, $text-muted);
     margin: 0;
     line-height: 1.5;
   }
@@ -399,7 +399,7 @@ $text-heading: #191c1e;
 }
 
 .faq-item {
-  border: 1px solid $border;
+  border: 1px solid var(--b-e2e8f0, $border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -411,12 +411,12 @@ $text-heading: #191c1e;
   padding: 13px 16px;
   font-size: 13.5px;
   font-weight: 600;
-  color: $text-heading;
-  background: $bg;
+  color: var(--t-191c1e, $text-heading);
+  background: var(--f-f8fafc, $bg);
 
   .material-symbols-outlined {
     font-size: 18px;
-    color: $primary;
+    color: var(--t-00685f, $primary);
     flex-shrink: 0;
   }
 }
@@ -424,10 +424,10 @@ $text-heading: #191c1e;
 .faq-a {
   padding: 12px 16px;
   font-size: 13.5px;
-  color: $text;
+  color: var(--t-334155, $text);
   line-height: 1.65;
-  background: #fff;
-  border-top: 1px solid $border;
+  background: var(--f-ffffff, #fff);
+  border-top: 1px solid var(--b-e2e8f0, $border);
 
-  strong { color: $text-heading; }
+  strong { color: var(--t-191c1e, $text-heading); }
 }

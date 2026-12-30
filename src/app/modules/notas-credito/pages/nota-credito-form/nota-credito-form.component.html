@@ -54,7 +54,7 @@
       </div>
 
       <div class="nc-vincular__panel" *ngIf="vinculoModo">
-        <input type="text" [(ngModel)]="vinculoBusqueda" name="vinculoBusquedaNc"
+        <input type="text" [(ngModel)]="vinculoBusqueda"
           [ngModelOptions]="{standalone: true}"
           [placeholder]="vinculoModo === 'cliente' ? 'Buscar por nombre, empresa, DNI, CUIT, teléfono o ID...' : 'Buscar por cliente, teléfono, DNI o N° de orden...'" />
         <ng-container *ngIf="vinculoModo === 'cliente'">

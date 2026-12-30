@@ -20,6 +20,7 @@ import { HorasDesarrolloService } from '../../../modules/control-interno/horas-d
 import { PoliticaGarantiaService } from '../../services/politica-garantia.service';
 import { ConfiguracionCompraventaService, DatosEmpresaCompraventa } from '../../services/configuracion-compraventa.service';
 import { ImportarDatosComponent } from './importar-datos.component';
+import { ConfiguracionSeguridadService } from '../../services/configuracion-seguridad.service';
 import { ConfiguracionRecepcionService } from '../../services/configuracion-recepcion.service';
 
 interface ReglaConfigurable {
@@ -345,6 +346,34 @@ interface ReglaConfigurable {
         </div>
       </div>
 
+      <div class="config-card">
+        <div class="config-header">
+          <span class="material-symbols-outlined">lock_reset</span>
+          <div>
+            <h2>Contraseñas</h2>
+            <p>Qué pasa cuando alguien entra por primera vez.</p>
+          </div>
+        </div>
+
+        <div class="config-body">
+          <label class="config-checkbox">
+            <input type="checkbox" [(ngModel)]="pedirCambioInicial" />
+            <span>Pedir que cada persona cambie su contraseña en el primer ingreso</span>
+          </label>
+          <small>
+            Al activarlo, quien entre con una contraseña que le puso otra persona va a tener que elegir una propia para seguir.
+            Conviene activarlo cuando el sistema ya esté en uso.
+          </small>
+          <div class="config-actions">
+            <button type="button" class="btn-save" (click)="guardarSeguridad()">
+              <span class="material-symbols-outlined">save</span>
+              Guardar
+            </button>
+            <app-aviso [(texto)]="mensajeSeguridad"></app-aviso>
+          </div>
+        </div>
+      </div>
+
       <div class="config-card config-card--notif">
         <div class="config-header">
           <span class="material-symbols-outlined">notifications</span>
@@ -418,8 +447,8 @@ interface ReglaConfigurable {
     .config-page { display: flex; flex-direction: column; gap: 18px; padding: 24px; }
     .config-card {
       max-width: 560px;
-      background: #fff;
-      border: 1px solid #e2e8f0;
+      background: var(--f-ffffff, #fff);
+      border: 1px solid var(--b-e2e8f0, #e2e8f0);
       border-radius: 12px;
       box-shadow: 0 2px 12px rgba(15,23,42,.06);
     }
@@ -429,33 +458,33 @@ interface ReglaConfigurable {
       align-items: center;
       gap: 12px;
       padding: 16px 20px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--f-f8fafc, #f8fafc);
+      border-bottom: 1px solid var(--b-e2e8f0, #e2e8f0);
       border-radius: 12px 12px 0 0;
     }
-    .config-header .material-symbols-outlined { color: #00685f; font-size: 26px; }
-    .config-header h2 { margin: 0; font: 600 17px 'Inter', sans-serif; color: #1e293b; }
+    .config-header .material-symbols-outlined { color: var(--t-00685f, #00685f); font-size: 26px; }
+    .config-header h2 { margin: 0; font: 600 17px 'Inter', sans-serif; color: var(--t-1e293b, #1e293b); }
     .config-header p { margin: 2px 0 0; font: 500 12px 'Inter', sans-serif; color: #94a3b8; }
     .config-body { display: flex; flex-direction: column; gap: 8px; padding: 20px; }
-    .config-body label { font: 600 13px 'Inter', sans-serif; color: #334155; }
+    .config-body label { font: 600 13px 'Inter', sans-serif; color: var(--t-334155, #334155); }
     .config-body small { font: 400 11px 'Inter', sans-serif; color: #94a3b8; }
     .config-body input, .config-body select, .config-body textarea {
       width: 100%;
       min-height: 38px;
       padding: 0 12px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--b-e2e8f0, #e2e8f0);
       border-radius: 9px;
-      background: #fff;
+      background: var(--f-ffffff, #fff);
       font: 600 13px 'Inter', sans-serif;
-      color: #191c1e;
+      color: var(--t-191c1e, #191c1e);
       outline: none;
     }
     .config-body textarea { padding: 9px 12px; resize: vertical; font-weight: 400; }
     .config-body input:focus, .config-body select:focus, .config-body textarea:focus {
-      border-color: #00685f;
+      border-color: var(--b-00685f, #00685f);
       box-shadow: 0 0 0 2px rgba(0,104,95,.15);
     }
-    .config-intro { margin: 0 0 6px; font: 400 12px 'Inter', sans-serif; color: #64748b; }
+    .config-intro { margin: 0 0 6px; font: 400 12px 'Inter', sans-serif; color: var(--t-64748b, #64748b); }
 
     // ── Logo de la empresa contratante ────────────────────────
     .logo-input { display: none; }
@@ -466,9 +495,9 @@ interface ReglaConfigurable {
       min-height: 92px;
       margin: 4px 0 6px;
       padding: 12px;
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed var(--b-cbd5e1, #cbd5e1);
       border-radius: 10px;
-      background: #f8fafc;
+      background: var(--f-f8fafc, #f8fafc);
 
       img { max-width: 100%; max-height: 70px; object-fit: contain; }
       .material-symbols-outlined { font-size: 38px; color: #94a3b8; }
@@ -480,17 +509,17 @@ interface ReglaConfigurable {
       gap: 6px;
       margin-top: 14px;
       padding-top: 14px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--b-e2e8f0, #e2e8f0);
 
-      label { font: 600 13px 'Inter', sans-serif; color: #334155; }
+      label { font: 600 13px 'Inter', sans-serif; color: var(--t-334155, #334155); }
       input {
         max-width: 360px;
         padding: 9px 12px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--b-cbd5e1, #cbd5e1);
         border-radius: 8px;
         font: 400 14px 'Inter', sans-serif;
-        color: #191c1e;
-        &:focus { outline: none; border-color: #00685f; box-shadow: 0 0 0 3px rgba(0, 104, 95, .12); }
+        color: var(--t-191c1e, #191c1e);
+        &:focus { outline: none; border-color: var(--b-00685f, #00685f); box-shadow: 0 0 0 3px rgba(0, 104, 95, .12); }
       }
     }
     .btn-danger {
@@ -513,49 +542,49 @@ interface ReglaConfigurable {
     .config-card select.select-moderno {
       min-height: 44px !important;
       padding: 11px 42px 11px 14px !important;
-      border: 1px solid #cbdedb !important;
+      border: 1px solid var(--b-cbdedb, #cbdedb) !important;
       border-radius: 11px !important;
-      background-color: #fff !important;
+      background-color: var(--f-ffffff, #fff) !important;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2300685f' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
       background-repeat: no-repeat !important;
       background-position: right 14px center !important;
       background-size: 18px !important;
       box-shadow: 0 2px 6px rgba(15, 23, 42, .05) !important;
-      color: #163b37 !important;
+      color: var(--t-163b37, #163b37) !important;
       font: 600 13px 'Inter', sans-serif !important;
       transition: border-color .18s, box-shadow .18s, background-color .18s, transform .18s !important;
 
       &:hover {
         border-color: #7fb8b0 !important;
-        background-color: #fbfffe !important;
+        background-color: var(--f-fbfffe, #fbfffe) !important;
         box-shadow: 0 4px 12px rgba(0, 104, 95, .10) !important;
         transform: translateY(-1px) !important;
       }
 
       &:focus {
-        border-color: #00685f !important;
+        border-color: var(--b-00685f, #00685f) !important;
         box-shadow: 0 0 0 3px rgba(0, 104, 95, .14), 0 4px 12px rgba(0, 104, 95, .10) !important;
       }
 
       // Estado abierto: el field se resalta y la flecha rota hacia arriba.
       &:open {
-        border-color: #00685f !important;
-        background-color: #f6fcfa !important;
+        border-color: var(--b-00685f, #00685f) !important;
+        background-color: var(--f-f6fcfa, #f6fcfa) !important;
         box-shadow: 0 0 0 3px rgba(0, 104, 95, .14), 0 8px 20px rgba(0, 104, 95, .14) !important;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2300685f' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E") !important;
       }
 
       option {
         padding: 10px 14px !important;
-        background: #ffffff !important;
-        color: #163b37 !important;
+        background: var(--f-ffffff, #ffffff) !important;
+        color: var(--t-163b37, #163b37) !important;
         font: 600 13px 'Inter', sans-serif !important;
       }
 
       option:checked,
       option:hover {
-        background: #e6f4f3 !important;
-        color: #00685f !important;
+        background: var(--f-e6f4f3, #e6f4f3) !important;
+        color: var(--t-00685f, #00685f) !important;
       }
     }
 
@@ -566,16 +595,16 @@ interface ReglaConfigurable {
       padding: 14px 16px;
       border: 1px solid rgba(0, 104, 95, .20);
       border-radius: 14px;
-      background: linear-gradient(135deg, #f6fcfa 0%, #ffffff 70%);
+      background: linear-gradient(135deg, var(--f-f6fcfa, #f6fcfa) 0%, var(--f-ffffff, #ffffff) 70%);
       box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
       transition: border-color .18s, box-shadow .18s;
 
       &:hover { border-color: rgba(0, 104, 95, .38); box-shadow: 0 6px 18px rgba(0, 104, 95, .10); }
-      &:focus-within { border-color: #00685f; box-shadow: 0 0 0 3px rgba(0, 104, 95, .12), 0 6px 18px rgba(0, 104, 95, .10); }
+      &:focus-within { border-color: var(--b-00685f, #00685f); box-shadow: 0 0 0 3px rgba(0, 104, 95, .12), 0 6px 18px rgba(0, 104, 95, .10); }
 
       select { width: 100% !important; }
 
-      small { color: #64748b; font: 500 11px/1.5 'Inter', sans-serif; }
+      small { color: var(--t-64748b, #64748b); font: 500 11px/1.5 'Inter', sans-serif; }
     }
 
     .config-select-frame__head {
@@ -583,8 +612,8 @@ interface ReglaConfigurable {
       align-items: center;
       gap: 8px;
 
-      label { margin: 0; color: #163b37; font: 700 12px 'Inter', sans-serif; }
-      > .material-symbols-outlined { font-size: 20px; color: #00685f; }
+      label { margin: 0; color: var(--t-163b37, #163b37); font: 700 12px 'Inter', sans-serif; }
+      > .material-symbols-outlined { font-size: 20px; color: var(--t-00685f, #00685f); }
     }
 
     .config-select-frame__badge {
@@ -592,7 +621,7 @@ interface ReglaConfigurable {
       padding: 4px 10px;
       border-radius: 999px;
       background: rgba(0, 104, 95, .10);
-      color: #00685f;
+      color: var(--t-00685f, #00685f);
       font: 700 11px 'Inter', sans-serif;
       white-space: nowrap;
     }
@@ -602,17 +631,17 @@ interface ReglaConfigurable {
       flex-direction: column;
       gap: 8px;
       padding: 14px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--b-e2e8f0, #e2e8f0);
       border-radius: 10px;
-      background: #f8fafc;
+      background: var(--f-f8fafc, #f8fafc);
     }
     .notif-mensaje {
       display: block;
       padding: 10px 12px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--b-e2e8f0, #e2e8f0);
       border-radius: 9px;
-      background: #f8fafc;
-      color: #334155;
+      background: var(--f-f8fafc, #f8fafc);
+      color: var(--t-334155, #334155);
       font: 500 12px/1.6 'Inter', sans-serif;
       user-select: none;
     }
@@ -623,10 +652,10 @@ interface ReglaConfigurable {
       gap: 2px;
       margin: 0 2px;
       padding: 1px 7px;
-      border: 1px solid #c7d2fe;
+      border: 1px solid var(--b-c7d2fe, #c7d2fe);
       border-radius: 6px;
-      background: #eef2ff;
-      color: #4338ca;
+      background: var(--f-eef2ff, #eef2ff);
+      color: var(--t-4338ca, #4338ca);
       font: 700 11px 'Inter', sans-serif;
       white-space: nowrap;
       cursor: default;
@@ -635,14 +664,14 @@ interface ReglaConfigurable {
     }
 
     .notif-regla__head { display: flex; flex-direction: column; gap: 4px; }
-    .notif-regla__head strong { font: 600 13px 'Inter', sans-serif; color: #334155; }
+    .notif-regla__head strong { font: 600 13px 'Inter', sans-serif; color: var(--t-334155, #334155); }
     .notif-regla__grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
     .notif-regla__grid > div { display: flex; flex-direction: column; gap: 6px; }
-    .notif-regla__grid label { font: 600 12px 'Inter', sans-serif; color: #475569; }
+    .notif-regla__grid label { font: 600 12px 'Inter', sans-serif; color: var(--t-475569, #475569); }
     .config-prefix { position: relative; }
     .config-prefix span {
       position: absolute;
@@ -650,10 +679,10 @@ interface ReglaConfigurable {
       top: 50%;
       transform: translateY(-50%);
       font: 600 13px 'Inter', sans-serif;
-      color: #64748b;
+      color: var(--t-64748b, #64748b);
     }
     .config-prefix input { padding-left: 28px !important; }
-    .config-prefix input:disabled { background: #f1f5f9; color: #94a3b8; }
+    .config-prefix input:disabled { background: var(--f-f1f5f9, #f1f5f9); color: #94a3b8; }
     .config-checkbox {
       display: inline-flex;
       align-items: center;
@@ -682,26 +711,26 @@ interface ReglaConfigurable {
       align-items: center;
       gap: 6px;
       padding: 9px 16px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--b-cbd5e1, #cbd5e1);
       border-radius: 8px;
-      background: #fff;
-      color: #475569;
+      background: var(--f-ffffff, #fff);
+      color: var(--t-475569, #475569);
       font: 600 14px 'Inter', sans-serif;
       cursor: pointer;
     }
     .btn-light .material-symbols-outlined { font-size: 18px; }
-    .btn-light:hover { background: #f1f5f9; }
+    .btn-light:hover { background: var(--f-f1f5f9, #f1f5f9); }
 
     .config-costos-minimos {
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--b-e2e8f0, #e2e8f0);
       display: flex;
       flex-direction: column;
       gap: 6px;
 
-      > label { font: 700 13px 'Inter', sans-serif; color: #334155; }
-      > small { color: #64748b; font: 500 11px/1.5 'Inter', sans-serif; }
+      > label { font: 700 13px 'Inter', sans-serif; color: var(--t-334155, #334155); }
+      > small { color: var(--t-64748b, #64748b); font: 500 11px/1.5 'Inter', sans-serif; }
     }
     .config-costos-minimos__grid {
       display: grid;
@@ -714,18 +743,18 @@ interface ReglaConfigurable {
       flex-direction: column;
       gap: 5px;
       padding: 10px;
-      border: 1px solid #dbe4e8;
+      border: 1px solid var(--b-dbe4e8, #dbe4e8);
       border-radius: 10px;
-      background: #f8fafc;
+      background: var(--f-f8fafc, #f8fafc);
     }
     .config-costo-minimo__equipo {
       font: 700 12px 'Inter', sans-serif;
-      color: #00685f;
+      color: var(--t-00685f, #00685f);
     }
     .config-costo-minimo__modo {
       margin-top: 4px;
       font: 600 11px 'Inter', sans-serif;
-      color: #64748b;
+      color: var(--t-64748b, #64748b);
     }
     .config-costo-minimo .config-prefix {
       margin: 0;
@@ -779,6 +808,9 @@ export class ConfiguracionComponent implements OnInit {
   permitirTecnicosRecibir = false;
   mensajeRecepcion = '';
 
+  pedirCambioInicial = false;
+  mensajeSeguridad = '';
+
   constructor(
     private readonly configService: ConfiguracionPresupuestoService,
     private readonly notificacionesService: ConfiguracionNotificacionesService,
@@ -788,6 +820,7 @@ export class ConfiguracionComponent implements OnInit {
     private readonly politicaGarantiaService: PoliticaGarantiaService,
     private readonly configuracionCompraventaService: ConfiguracionCompraventaService,
     private readonly configuracionRecepcionService: ConfiguracionRecepcionService,
+    private readonly configuracionSeguridadService: ConfiguracionSeguridadService,
     private readonly tiposEquipoService: TiposEquipoService
   ) {}
 
@@ -841,6 +874,14 @@ export class ConfiguracionComponent implements OnInit {
 
     this.permitirTecnicosRecibir = this.configuracionRecepcionService.get().permitirTecnicosRecibir;
     this.mensajeRecepcion = '';
+    this.pedirCambioInicial = this.configuracionSeguridadService.pedirCambioInicial();
+  }
+
+  async guardarSeguridad(): Promise<void> {
+    await this.configuracionSeguridadService.guardar(this.pedirCambioInicial);
+    this.mensajeSeguridad = this.pedirCambioInicial
+      ? 'Se va a pedir una contraseña propia en el primer ingreso.'
+      : 'Ya no se pide cambiar la contraseña en el primer ingreso.';
   }
 
   async guardarConfiguracionRecepcion(): Promise<void> {

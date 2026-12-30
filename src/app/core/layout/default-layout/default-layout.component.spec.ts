@@ -59,6 +59,14 @@ describe('DefaultLayoutComponent', () => {
     expect(nombre.textContent?.replace(/\s+/g, '')).toBe('itSolutionsSoftware');
   });
 
+  it('muestra la Papelera solo a los administradores', () => {
+    const rol = spyOn(TestBed.inject(AuthService), 'getCurrentUserRole').and.returnValue('Administrador');
+    const nombres = () => component.navItemsFiltrados.map(i => i.name);
+    expect(nombres()).toContain('Papelera');
+    rol.and.returnValue('Recepcionista');
+    expect(nombres()).not.toContain('Papelera');
+  });
+
   it('muestra el logo de la empresa contratante en el encabezado', () => {
     localStorage.setItem('st_logo_empresa', JSON.stringify({
       dataUrl: 'data:image/png;base64,iVBORw0KGgo=',

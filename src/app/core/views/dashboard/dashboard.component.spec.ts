@@ -2,6 +2,8 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 
+import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 import { WorkOrder, WorkOrderService } from '../../../modules/work-order/work-order.service';
 import { DashboardComponent } from './dashboard.component';
 import { FechaPipe } from '../../../core/utils/fecha.pipe';
@@ -83,5 +85,34 @@ describe('DashboardComponent', () => {
     const fila = fixture.nativeElement.querySelector('.orders-table tbody tr') as HTMLElement;
     expect(fila.querySelector('.cell-id')?.textContent).toBe('#154');
     expect(fila.querySelector('.cell-date')?.textContent).toBe('05/12/2026');
+  });
+
+  it('«Últimas órdenes» va de la más nueva a la más vieja aunque los id no estén en orden', () => {
+    const base = { estado: 'Ingresada', fecha: '1/12/2026', nombre: 'Ana', telefono: '1', tipoEquipo: 'PC', marca: 'x', falla: 'x' };
+    spyOn(TestBed.inject(WorkOrderService), 'getAll').and.returnValue(
+      [{ ...base, id: 900, nro: 1 }, { ...base, id: 5, nro: 3 }, { ...base, id: 400, nro: 2 }] as WorkOrder[]);
+    fixture.detectChanges();
+    expect(component.recentOrders.map(o => o.nro)).toEqual([3, 2, 1]);
+  });
+
+  it('muestra los ingresos solo con permiso de Reportes', () => {
+    const permiso = spyOn(TestBed.inject(AuthService), 'tienePermiso').and.returnValue(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ingresos')).toBeNull();
+
+    permiso.and.returnValue(true);
+    const otra = TestBed.createComponent(DashboardComponent);
+    otra.detectChanges();
+    expect(otra.nativeElement.querySelector('.ingresos').textContent).toContain('Pendiente de cobro');
+    otra.destroy();
+  });
+
+  it('abre la orden al tocarla en «Últimas órdenes»', async () => {
+    const orden = await TestBed.inject(WorkOrderService).save({
+      estado: 'Ingresada', fecha: '1/12/2026', nombre: 'Ana', telefono: '1', tipoEquipo: 'PC', marca: 'x', falla: 'x' });
+    const ir = spyOn(TestBed.inject(Router), 'navigate');
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.fila-orden').click();
+    expect(ir).toHaveBeenCalledWith(['/ordenes', orden.id, 'editar']);
   });
 });

@@ -80,12 +80,16 @@
         <a class="header-contacto__link" [href]="contactoWhatsAppUrl" target="_blank" rel="noopener"
           title="Contactar por WhatsApp">
           <i class="fa fa-whatsapp"></i>
-          351-7889788
+          <span class="header-contacto__numero">351-7889788</span>
         </a>
       </div>
 
       <!-- Acciones del header -->
       <div class="header-actions">
+        <button class="header-icon-btn" type="button" (click)="tema.alternar()"
+          [title]="tema.oscuro() ? 'Pasar a modo claro' : 'Pasar a modo oscuro'" [attr.aria-pressed]="tema.oscuro()" aria-label="Modo oscuro">
+          <span class="material-symbols-outlined">{{ tema.oscuro() ? 'light_mode' : 'dark_mode' }}</span>
+        </button>
         <div class="notif-wrap">
           <button class="header-icon-btn" [class.header-icon-btn--con-notif]="notificaciones.length > 0"
                   title="Notificaciones del taller" (click)="toggleNotifPanel()">
@@ -142,6 +146,15 @@
             <span class="material-symbols-outlined">account_circle</span>
           </div>
           <div class="user-menu" *ngIf="userMenuOpen">
+            <p class="user-menu-nombre">{{ currentUser }}</p>
+            <button class="user-menu-item" (click)="cambiandoContrasena = true">
+              <span class="material-symbols-outlined">lock_reset</span>
+              Cambiar contraseña
+            </button>
+            <button class="user-menu-item" *ngIf="instalacion.disponible()" (click)="instalacion.instalar()">
+              <span class="material-symbols-outlined">install_desktop</span>
+              Instalar aplicación
+            </button>
             <button class="user-menu-item user-menu-item--logout" (click)="logout()">
               <span class="material-symbols-outlined">logout</span>
               Cerrar sesión
@@ -161,8 +174,8 @@
     <!-- Footer -->
     <footer class="app-footer">
       <div>
-        <span class="footer-status">
-          <span class="status-dot"></span> Todos los sistemas operativos
+        <span class="footer-status" role="status" [class.footer-status--caido]="!conexion.conectado()">
+          <span class="status-dot"></span> {{ conexion.conectado() ? 'Sistema conectado' : 'Sin conexión con el servidor' }}
         </span>
         <span>{{ appVersionLabel }}</span>
       </div>
@@ -171,3 +184,9 @@
 
   </div>
 </div>
+
+<app-cambiar-contrasena *ngIf="cambiandoContrasena || debeCambiarContrasena"
+  [obligatorio]="debeCambiarContrasena"
+  (cerrado)="cambiandoContrasena = false"
+  (salir)="authService.logout()">
+</app-cambiar-contrasena>

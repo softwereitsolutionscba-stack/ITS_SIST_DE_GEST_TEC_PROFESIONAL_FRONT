@@ -38,6 +38,17 @@ export class UsuariosService {
     }
   }
 
+  /** Cambia la contraseña propia. La sesión anterior deja de servir: se sigue con la nueva. */
+  async cambiarContrasena(actual: string, nueva: string): Promise<void> {
+    await this.almacen.escribir(
+      this.almacen.api.post<{ token: string }>('/auth/cambiar-contrasena', { actual, nueva }),
+      ({ token }) => {
+        this.auth.setToken(token);
+        this.almacen.datos.debeCambiarContrasena = false;
+      }
+    );
+  }
+
   create(request: UsuarioRequest): Promise<Usuario> {
     return this.almacen.escribir(this.almacen.api.post<Usuario>('/usuarios', this.cuerpo(request)), u => {
       this.almacen.datos.usuarios.push(u);

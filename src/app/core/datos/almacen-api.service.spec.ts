@@ -6,6 +6,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { responder } from '../../../testing/http';
 import { AuthService } from '../services/auth.service';
+import { CargaService } from '../ui/carga.service';
 import { AlmacenApi } from './almacen-api.service';
 import { apiInterceptor } from './api.interceptor';
 import { ErrorApi } from './api.service';
@@ -53,6 +54,23 @@ describe('AlmacenApi', () => {
     expect(almacen.lista('clientes')).toEqual([]);
   });
 
+  it('actualiza sin mostrar «Cargando...» ni cerrar la sesión, y dice si algo cambió', async () => {
+    const empezar = spyOn(TestBed.inject(CargaService), 'empezar');
+    let hubo = almacen.actualizarSinAviso();
+    await responder('GET', '/datos', datos({ version: 2 }));
+    expect(await hubo).toBeFalse();
+    hubo = almacen.actualizarSinAviso();
+    await responder('GET', '/datos', datos({ version: 3, clientes: [{ id: 1 }] }));
+    expect(await hubo).toBeTrue();
+    expect(almacen.lista('clientes').length).toBe(1);
+
+    const falla = expectAsync(almacen.actualizarSinAviso()).toBeRejected();
+    await responder('GET', '/datos', { error: 'Venció' }, 401);
+    await falla;
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(empezar).not.toHaveBeenCalled();
+  });
+
   it('un campo indefinido se envía como null para vaciarlo', async () => {
     const cambio = almacen.actualizar('ordenes', 3, { fechaEntrega: undefined, estado: 'Aceptada' });
     expect(await responder('PUT', '/ordenes/3', { id: 3 })).toEqual({ fechaEntrega: null, estado: 'Aceptada' });
@@ -84,5 +102,19 @@ describe('AlmacenApi', () => {
     http.flush({ error: 'Sesión vencida' }, { status: 401, statusText: '401' });
     await pedido;
     expect(auth.isLoggedIn()).toBeFalse();
+  });
+
+  it('registrar un pago actualiza la orden en la copia local', async () => {
+    almacen.datos.ordenes = [{ id: 7 }, { id: 8 }];
+    const pago = { fecha: '2026-12-26', importe: 20000, medio: 'Efectivo' };
+    const guardado = almacen.registrarPago<any>(7, pago);
+    expect(await responder('POST', '/ordenes/7/pagos', { id: 7, pagos: [{ id: 'p1' }] })).toEqual(pago);
+    await guardado;
+    expect(almacen.lista<any>('ordenes')).toEqual([{ id: 7, pagos: [{ id: 'p1' }] }, { id: 8 }]);
+
+    const quitado = almacen.quitarPago<any>(7, 'p1');
+    await responder('DELETE', '/ordenes/7/pagos/p1', { id: 7, pagos: [] });
+    await quitado;
+    expect(almacen.lista<any>('ordenes')[0].pagos).toEqual([]);
   });
 });

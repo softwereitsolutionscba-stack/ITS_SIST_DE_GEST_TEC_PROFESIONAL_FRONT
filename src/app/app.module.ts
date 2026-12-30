@@ -23,6 +23,8 @@ import { ManejadorErrores } from './core/datos/manejador-errores';
 import { BuscadorComponent } from './core/layout/buscador/buscador.component';
 import { CargaService } from './core/ui/carga.service';
 import { RecrearAlCambiarId } from './core/ui/recrear-al-cambiar-id';
+import { CambiarContrasenaComponent } from './core/ui/cambiar-contrasena.component';
+import { InstalacionService } from './core/services/instalacion.service';
 import { UiGlobalComponent } from './core/ui/ui-global.component';
 import { inicializarMayusculasGlobales } from './core/services/global-uppercase.service';
 
@@ -34,6 +36,7 @@ import { inicializarMayusculasGlobales } from './core/services/global-uppercase.
     ReactiveFormsModule,
     BuscadorComponent,
     UiGlobalComponent,
+    CambiarContrasenaComponent,
   ],
   declarations: [
     AppComponent,
@@ -45,6 +48,7 @@ import { inicializarMayusculasGlobales } from './core/services/global-uppercase.
     { provide: LOCALE_ID, useValue: 'es' },
     { provide: APP_INITIALIZER, useFactory: inicializarMayusculasGlobales, multi: true },
     { provide: APP_INITIALIZER, useFactory: (carga: CargaService) => () => carga.vigilarBotones(), deps: [CargaService], multi: true },
+    { provide: APP_INITIALIZER, useFactory: (i: InstalacionService) => () => i.escuchar(), deps: [InstalacionService], multi: true },
     { provide: Almacen, useExisting: AlmacenApi },
     { provide: RouteReuseStrategy, useClass: RecrearAlCambiarId },
     { provide: ErrorHandler, useClass: ManejadorErrores },

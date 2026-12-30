@@ -21,10 +21,10 @@ $radius: 12px;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px 8px 14px;
-  border: 1px solid $border;
+  border: 1px solid var(--b-d5e3e1, $border);
   border-radius: $radius;
-  background: $bg-soft;
-  color: $text;
+  background: var(--f-f7fcfb, $bg-soft);
+  color: var(--t-1a2f2c, $text);
   font: 600 13.5px 'Manrope', 'Inter', sans-serif;
   cursor: pointer;
   text-align: left;
@@ -33,39 +33,39 @@ $radius: 12px;
 
   &:hover:not(:disabled) {
     border-color: #8cc0b8;
-    background: #fff;
+    background: var(--f-ffffff, #fff);
     box-shadow: 0 4px 14px rgba(0,104,95,.08);
   }
   &:focus-visible {
     outline: none;
-    border-color: $primary;
+    border-color: var(--b-00685f, $primary);
     box-shadow: 0 0 0 4px $primary-ring;
   }
-  &:disabled { opacity: .6; cursor: not-allowed; background: #f1f5f9; }
+  &:disabled { opacity: .6; cursor: not-allowed; background: var(--f-f1f5f9, #f1f5f9); }
 }
 
 .as.is-open .as-trigger {
-  border-color: $primary;
-  background: #fff;
+  border-color: var(--b-00685f, $primary);
+  background: var(--f-ffffff, #fff);
   box-shadow: 0 0 0 4px $primary-ring, 0 8px 24px rgba(0,104,95,.10);
 }
-.as.is-error .as-trigger { border-color: $danger; }
+.as.is-error .as-trigger { border-color: var(--b-dc2626, $danger); }
 .as.is-error.is-open .as-trigger { box-shadow: 0 0 0 4px rgba(220,38,38,.12); }
 
 .as-value { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
 .as-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.as-text.is-placeholder { color: #7a8f8c; font-weight: 500; }
-.as-placeholder { color: #7a8f8c; font-weight: 500; font-size: 13.5px; }
+.as-text.is-placeholder { color: var(--t-7a8f8c, #7a8f8c); font-weight: 500; }
+.as-placeholder { color: var(--t-7a8f8c, #7a8f8c); font-weight: 500; font-size: 13.5px; }
 
 .as-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; flex-shrink: 0; }
 .as-clear {
   width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
   border-radius: 6px; color: #94a3b8; font-size: 18px; line-height: 1; cursor: pointer;
-  &:hover { background: #fee2e2; color: $danger; }
+  &:hover { background: var(--f-fee2e2, #fee2e2); color: var(--t-dc2626, $danger); }
 }
 .as-arrow {
   width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
-  color: $primary; transition: transform .25s ease;
+  color: var(--t-00685f, $primary); transition: transform .25s ease;
   &.is-open { transform: rotate(180deg); }
 }
 
@@ -73,7 +73,7 @@ $radius: 12px;
   position: absolute;
   left: 0; right: 0;
   top: calc(100% + 6px);
-  background: #fff;
+  background: var(--f-ffffff, #fff);
   border: 1px solid rgba(0,104,95,.14);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(15,23,42,.12), 0 2px 6px rgba(0,104,95,.06);
@@ -86,24 +86,24 @@ $radius: 12px;
 
 .as-search {
   display: flex; align-items: center; gap: 8px;
-  padding: 10px 12px; border-bottom: 1px solid #edf2f1;
+  padding: 10px 12px; border-bottom: 1px solid var(--b-edf2f1, #edf2f1);
 }
-.as-search-icon { color: $muted; flex-shrink: 0; }
+.as-search-icon { color: var(--t-64748b, $muted); flex-shrink: 0; }
 .as-search-input {
   width: 100%; border: none; outline: none; background: transparent;
-  font: 500 13.5px 'Manrope', 'Inter', sans-serif; color: $text;
+  font: 500 13.5px 'Manrope', 'Inter', sans-serif; color: var(--t-1a2f2c, $text);
   &::placeholder { color: #94a3b8; }
 }
 
 .as-multi-actions {
-  display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #edf2f1;
+  display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--b-edf2f1, #edf2f1);
   button {
-    background: none; border: none; padding: 0; color: $primary; font: 600 12px 'Manrope', sans-serif;
+    background: none; border: none; padding: 0; color: var(--t-00685f, $primary); font: 600 12px 'Manrope', sans-serif;
     cursor: pointer; &:hover { text-decoration: underline; }
   }
 }
 
-.as-loading, .as-empty { padding: 16px; text-align: center; color: $muted; font: 500 13px 'Manrope', sans-serif; }
+.as-loading, .as-empty { padding: 16px; text-align: center; color: var(--t-64748b, $muted); font: 500 13px 'Manrope', sans-serif; }
 
 .as-options { overflow-y: auto; padding: 6px; }
 
@@ -112,7 +112,7 @@ $radius: 12px;
   font: 700 11px 'Manrope', sans-serif;
   text-transform: uppercase;
   letter-spacing: .06em;
-  color: $primary;
+  color: var(--t-00685f, $primary);
 }
 
 .as-option {
@@ -121,33 +121,33 @@ $radius: 12px;
   border-radius: 10px;
   cursor: pointer;
   font: 500 13.5px 'Manrope', 'Inter', sans-serif;
-  color: $text;
+  color: var(--t-1a2f2c, $text);
   transition: background .12s ease, color .12s ease;
   position: relative;
 
-  &:hover:not(.is-disabled), &.is-active:not(.is-disabled) { background: $bg-soft; }
-  &.is-selected { background: $primary-soft; color: $primary; font-weight: 600; }
+  &:hover:not(.is-disabled), &.is-active:not(.is-disabled) { background: var(--f-f7fcfb, $bg-soft); }
+  &.is-selected { background: $primary-soft; color: var(--t-00685f, $primary); font-weight: 600; }
   &.is-disabled { opacity: .45; cursor: not-allowed; }
 }
 
 .as-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
 .as-option-label { flex: 1; min-width: 0; }
-.as-option-desc { font-size: 11.5px; color: $muted; font-weight: 500; }
-.as-selected-icon { color: $primary; margin-left: auto; flex-shrink: 0; }
+.as-option-desc { font-size: 11.5px; color: var(--t-64748b, $muted); font-weight: 500; }
+.as-selected-icon { color: var(--t-00685f, $primary); margin-left: auto; flex-shrink: 0; }
 
 .as-check {
   width: 18px; height: 18px; border-radius: 5px;
-  border: 1.5px solid #bfcfcc; background: #fff;
+  border: 1.5px solid var(--b-bfcfcc, #bfcfcc); background: var(--f-ffffff, #fff);
   display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0; color: #fff; transition: all .15s;
 }
-.as-option.is-selected .as-check { background: $primary; border-color: $primary; }
+.as-option.is-selected .as-check { background: $primary; border-color: var(--b-00685f, $primary); }
 
 .as-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
 .as-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 8px; border-radius: 8px;
-  background: $primary-soft; color: $primary;
+  background: $primary-soft; color: var(--t-00685f, $primary);
   font: 600 12px 'Manrope', sans-serif; max-width: 100%;
 }
 .as-chip-x {

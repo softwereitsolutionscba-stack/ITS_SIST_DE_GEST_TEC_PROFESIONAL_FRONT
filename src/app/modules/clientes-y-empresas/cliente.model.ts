@@ -5,6 +5,7 @@ export interface Cliente {
   nombres?: string;
   /** Apellido cargado por separado para no perder los dos nombres. */
   apellido?: string;
+  dni?: string;
   email: string;
   telefono: string;
   domicilio?: string;

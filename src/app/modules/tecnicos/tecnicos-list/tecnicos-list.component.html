@@ -40,18 +40,18 @@
       <table class="tecnicos-table">
         <thead>
           <tr>
-            <th>Técnico</th>
-            <th>Tipo</th>
-            <th>Teléfono</th>
-            <th>Especialidad</th>
-            <th>Carga de trabajo</th>
-            <th>Estado</th>
-            <th>Ingreso</th>
+            <th appOrden="nombre" [tabla]="tabla">Técnico</th>
+            <th appOrden="tipo" [tabla]="tabla">Tipo</th>
+            <th appOrden="telefono" [tabla]="tabla">Teléfono</th>
+            <th appOrden="especialidad" [tabla]="tabla">Especialidad</th>
+            <th appOrden="carga" [tabla]="tabla">Carga de trabajo</th>
+            <th appOrden="estado" [tabla]="tabla">Estado</th>
+            <th appOrden="ingreso" [tabla]="tabla">Ingreso</th>
             <th style="text-align:right">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let t of tecnicosFiltrados">
+          <tr *ngFor="let t of filas; trackBy: porId">
             <td>
               <div class="tecnico-cell">
                 <div class="avatar">{{ iniciales(t.nombre) }}</div>
@@ -93,33 +93,27 @@
             <td class="cell-muted">{{ t.fechaIngreso | fecha }}</td>
             <td class="cell-actions">
               <div class="action-btns">
-                <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
-                  <span class="material-symbols-outlined">visibility</span>
-                </button>
-                <button class="btn-icon btn-icon--whatsapp" *ngIf="t.telefono" (click)="compartirWhatsApp(t)" title="WhatsApp">
-                  <i class="fa fa-whatsapp"></i>
-                </button>
-                <button class="btn-icon"
-                  [class.btn-icon--historial]="t.activo"
-                  [class.btn-icon--delete]="!t.activo"
-                  (click)="toggleBloqueo(t)"
-                  [title]="t.activo ? 'Bloquear técnico' : 'Activar técnico'">
-                  <span class="material-symbols-outlined">{{ t.activo ? 'lock' : 'lock_open' }}</span>
-                </button>
-                <button class="btn-icon btn-icon--edit" (click)="editTecnico(t)" title="Editar">
-                  <span class="material-symbols-outlined">edit</span>
-                </button>
-                <button class="btn-icon btn-icon--delete" (click)="confirmDelete(t)" title="Eliminar">
-                  <span class="material-symbols-outlined">delete</span>
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="tecnicosFiltrados.length === 0">
-            <td colspan="8">
-              <div class="empty-state">
-                <span class="material-symbols-outlined">engineering</span>
-                <p>No se encontraron técnicos.</p>
+                <app-menu-acciones>
+                  <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  <button class="btn-icon btn-icon--whatsapp" *ngIf="t.telefono" (click)="compartirWhatsApp(t)" title="WhatsApp">
+                    <i class="fa fa-whatsapp"></i>
+                  </button>
+                  <button class="btn-icon"
+                    [class.btn-icon--historial]="t.activo"
+                    [class.btn-icon--delete]="!t.activo"
+                    (click)="toggleBloqueo(t)"
+                    [title]="t.activo ? 'Bloquear técnico' : 'Activar técnico'">
+                    <span class="material-symbols-outlined">{{ t.activo ? 'lock' : 'lock_open' }}</span>
+                  </button>
+                  <button class="btn-icon btn-icon--edit" (click)="editTecnico(t)" title="Editar">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  <button class="btn-icon btn-icon--delete" (click)="confirmDelete(t)" title="Eliminar">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </app-menu-acciones>
               </div>
             </td>
           </tr>
@@ -127,14 +121,9 @@
       </table>
     </div>
 
-    <!-- Footer tabla -->
-    <div class="table-footer desktop-only" *ngIf="tecnicosFiltrados.length > 0">
-      <span>Mostrando {{ tecnicosFiltrados.length }} de {{ tecnicos.length }} técnicos</span>
-    </div>
-
     <!-- Cards mobile -->
     <div class="mobile-only">
-      <div class="tecnico-card" *ngFor="let t of tecnicosFiltrados">
+      <div class="tecnico-card" *ngFor="let t of filas; trackBy: porId">
         <div class="card-top">
           <div class="avatar">{{ iniciales(t.nombre) }}</div>
           <div class="card-info">
@@ -171,32 +160,34 @@
           </div>
         </div>
         <div class="card-actions">
-          <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
-            <span class="material-symbols-outlined">visibility</span>
-          </button>
-          <button class="btn-icon btn-icon--whatsapp" *ngIf="t.telefono" (click)="compartirWhatsApp(t)" title="WhatsApp">
-            <i class="fa fa-whatsapp"></i>
-          </button>
-          <button class="btn-icon"
-            [class.btn-icon--historial]="t.activo"
-            [class.btn-icon--delete]="!t.activo"
-            (click)="toggleBloqueo(t)"
-            [title]="t.activo ? 'Bloquear técnico' : 'Activar técnico'">
-            <span class="material-symbols-outlined">{{ t.activo ? 'lock' : 'lock_open' }}</span>
-          </button>
-          <button class="btn-icon btn-icon--edit" (click)="editTecnico(t)" title="Editar">
-            <span class="material-symbols-outlined">edit</span>
-          </button>
-          <button class="btn-icon btn-icon--delete" (click)="confirmDelete(t)" title="Eliminar">
-            <span class="material-symbols-outlined">delete</span>
-          </button>
+          <app-menu-acciones>
+            <button class="btn-icon btn-icon--view" (click)="verDetalle(t)" title="Ver detalle del técnico">
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+            <button class="btn-icon btn-icon--whatsapp" *ngIf="t.telefono" (click)="compartirWhatsApp(t)" title="WhatsApp">
+              <i class="fa fa-whatsapp"></i>
+            </button>
+            <button class="btn-icon"
+              [class.btn-icon--historial]="t.activo"
+              [class.btn-icon--delete]="!t.activo"
+              (click)="toggleBloqueo(t)"
+              [title]="t.activo ? 'Bloquear técnico' : 'Activar técnico'">
+              <span class="material-symbols-outlined">{{ t.activo ? 'lock' : 'lock_open' }}</span>
+            </button>
+            <button class="btn-icon btn-icon--edit" (click)="editTecnico(t)" title="Editar">
+              <span class="material-symbols-outlined">edit</span>
+            </button>
+            <button class="btn-icon btn-icon--delete" (click)="confirmDelete(t)" title="Eliminar">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </app-menu-acciones>
         </div>
       </div>
-      <div class="empty-state" *ngIf="tecnicosFiltrados.length === 0">
-        <span class="material-symbols-outlined">engineering</span>
-        <p>No se encontraron técnicos.</p>
-      </div>
     </div>
+
+    <app-vacio *ngIf="tecnicosFiltrados.length === 0" icono="engineering" mensaje="Todavía no cargaste técnicos"
+      [filtrado]="tecnicos.length > 0"></app-vacio>
+    <app-paginador [tabla]="tabla"></app-paginador>
 
   </div>
 

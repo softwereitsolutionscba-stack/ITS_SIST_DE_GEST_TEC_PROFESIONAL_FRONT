@@ -1,3 +1,4 @@
+import { alHaberNovedades } from '../../../../core/services/novedades.service';
 import { ConfirmacionService } from '../../../../core/ui/confirmacion.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,6 +13,9 @@ interface OpcionMovimiento {
 import { PresupuestoOrdenService } from '../../presupuesto-orden.service';
 import { PresupuestosService } from '../../presupuestos.service';
 import { WorkOrder, WorkOrderService } from '../../../work-order/work-order.service';
+import { exportarExcel } from '../../../../core/utils/excel.utils';
+import { fechaISO } from '../../../../core/utils/fechas.utils';
+import { porId, Tabla } from '../../../../core/ui/tabla';
 import { formatearImporte } from '../../../../core/utils/importes.utils';
 import { linkWhatsApp } from '../../../../core/utils/whatsapp.utils';
 import { Cliente } from '../../../clientes-y-empresas/cliente.model';
@@ -77,7 +81,9 @@ export class PresupuestoListComponent implements OnInit {
     private clientesService: ClientesYEmpresasService,
     private router: Router,
     private route: ActivatedRoute
-  ) {}
+  ) {
+    alHaberNovedades(() => this.cargar());
+  }
 
   ngOnInit(): void {
     this.soloEnsamblaje = this.route.snapshot.queryParamMap.get('ensamblaje') === '1';
@@ -112,6 +118,37 @@ export class PresupuestoListComponent implements OnInit {
       p.ordenReparacionNro ? `reparacion ${p.ordenReparacionNro}` : '',
       p.tipo
     ].join(' '));
+  }
+
+  readonly porId = porId;
+  readonly tabla = new Tabla<Presupuesto>({
+    nro: p => p.nro, fecha: p => fechaISO(p.fecha), cliente: p => p.nombre, tipo: p => p.tipo, orden: p => p.ordenNro ?? p.ordenReparacionNro,
+    valor: p => p.sinCosto ? 0 : p.costo, validez: p => p.dias, estado: p => p.estado, historial: p => this.ultimoEvento(p)
+  }, 'nro', true);
+
+  get filas(): Presupuesto[] {
+    return this.tabla.ver(this.filtrados, this.busqueda, this.soloEnsamblaje);
+  }
+
+  nuevo(): void {
+    this.router.navigate(['/presupuestos/nuevo']);
+  }
+
+  /** Descarga lo que se está viendo: respeta los filtros y el orden, con todas las páginas. */
+  exportar(): void {
+    exportarExcel('Presupuestos', [
+      { titulo: 'N°', valor: p => p.nro, tipo: 'numero' },
+      { titulo: 'Fecha', valor: p => p.fecha, tipo: 'fecha' },
+      { titulo: 'Cliente', valor: p => p.nombre },
+      { titulo: 'DNI', valor: p => p.dni },
+      { titulo: 'Teléfono', valor: p => p.telefono },
+      { titulo: 'Tipo', valor: p => p.tipo },
+      { titulo: 'Detalle', valor: p => p.detalle },
+      { titulo: 'Orden', valor: p => p.ordenNro ?? p.ordenReparacionNro, tipo: 'numero' },
+      { titulo: 'Valor', valor: p => p.sinCosto ? 0 : p.costo, tipo: 'importe' },
+      { titulo: 'Validez (días)', valor: p => p.dias || null, tipo: 'numero' },
+      { titulo: 'Estado', valor: p => p.estado }
+    ], this.tabla.ordenada(this.filtrados));
   }
 
   get filtrados(): Presupuesto[] {
@@ -419,10 +456,7 @@ export class PresupuestoListComponent implements OnInit {
 
   async compartirWhatsApp(p: Presupuesto): Promise<void> {
     const nombre = p.nombre?.trim() || 'cliente';
-    const base = `${window.location.protocol}//${window.location.host}`;
-    const link = `${base}/presupuestos/${p.id}/imprimir`;
-    const mensaje = `Hola ${nombre}, te compartimos el presupuesto #${p.nro} por ${p.dias} días. ` +
-      `Podés verlo en: ${link}`;
+    const mensaje = this.service.mensajeParaCliente(p, nombre);
     await this.service.registrarEvento(p.id, 'Enviado por WhatsApp');
     this.cargar();
     window.open(linkWhatsApp(p.telefono, mensaje), '_blank');

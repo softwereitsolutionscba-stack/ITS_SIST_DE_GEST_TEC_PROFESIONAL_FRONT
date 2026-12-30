@@ -28,6 +28,12 @@ export class PresupuestosService {
     return this.almacen.actualizar<Presupuesto>('presupuestos', id, data);
   }
 
+  /** Texto para el cliente, con el enlace para verlo y responderlo sin usuario ni contraseña. */
+  mensajeParaCliente(p: Presupuesto, nombre: string): string {
+    return `Hola ${nombre}, te compartimos el presupuesto #${p.nro} por ${p.dias} días. ` +
+      `Podés verlo y aceptarlo o rechazarlo en: ${window.location.origin}/presupuesto/${p.enlace}`;
+  }
+
   registrarEvento(id: number, evento: string, detalle?: string): Promise<Presupuesto> {
     return this.actualizarConEvento(id, {}, evento, detalle);
   }

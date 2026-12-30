@@ -1,9 +1,12 @@
 ﻿import { CambiosSinGuardarService, PantallaConCambios } from '../../../../core/ui/cambios-sin-guardar';
+import { ControlEdicion } from '../../../../core/services/novedades.service';
 import { AvisosService } from '../../../../core/ui/avisos.service';
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DatosTercerizado, WorkOrder, WorkOrderService, HistorialEntry } from '../../work-order.service';
+import { TRANSICIONES } from '../../estados-orden';
+import { CONTROLES, ListaControl, RespuestaControl } from '../../lista-control';
 import { MarcasService } from '../../marcas.service';
 import { ModelosService } from '../../modelos.service';
 import { CatalogoEquiposService } from '../../../../core/services/catalogo-equipos.service';
@@ -58,6 +61,7 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
   private yaInteractuo = false;
   private guardado = false;
   private readonly avisos = inject(AvisosService);
+  readonly edicion = new ControlEdicion('ordenes', 'esta orden');
 
   form!: FormGroup;
   modoEdicion = false;
@@ -205,35 +209,7 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
     ])).sort((a, b) => a - b);
   }
 
-  readonly transicionesMapa: Record<string, { estado: WorkOrder['estado']; label: string; icon: string; tipo: 'avance' | 'cierre' | 'cancelar' }[]> = {
-    'Ingresada': [
-      { estado: 'Presupuestada',       label: 'Presupuestar',              icon: 'request_quote',  tipo: 'avance'   },
-      { estado: 'Sin Reparación',      label: 'Sin reparación',            icon: 'build_circle',   tipo: 'cierre'   },
-      { estado: 'Cancelada',           label: 'Cancelar orden',            icon: 'cancel',         tipo: 'cancelar' }
-    ],
-    'Presupuestada': [
-      { estado: 'Aceptada',            label: 'Aceptar',                   icon: 'check_circle',   tipo: 'avance'   },
-      { estado: 'Cancelada',           label: 'Cancelar orden',            icon: 'cancel',         tipo: 'cancelar' }
-    ],
-    'Aceptada': [
-      { estado: 'En Reparación Interna', label: 'Reparación interna',      icon: 'build',          tipo: 'avance'   },
-      { estado: 'En Reparación Externa', label: 'Reparación externa',      icon: 'send',           tipo: 'avance'   }
-    ],
-    'En Reparación Interna': [
-      { estado: 'Lista para entregar',               label: 'Marcar lista',              icon: 'inventory_2',    tipo: 'avance'   }
-    ],
-    'En Reparación Externa': [
-      { estado: 'Lista para entregar',               label: 'Marcar lista',              icon: 'inventory_2',    tipo: 'avance'   }
-    ],
-    'Lista para entregar': [
-      { estado: 'Entregada',           label: 'Registrar entrega',         icon: 'local_shipping', tipo: 'avance'   },
-      { estado: 'Abandonado',          label: 'Marcar abandonado',         icon: 'flag',            tipo: 'cancelar' }
-    ],
-    'Entregada':      [],
-    'Sin Reparación': [],
-    'Cancelada':      [],
-    'Abandonado':     []
-  };
+  readonly transicionesMapa = TRANSICIONES;
 
   get transicionesDisponibles() {
     return this.transicionesMapa[this.estadoActual] ?? [];
@@ -307,6 +283,30 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
     this.f['fechaEntrega'].markAsDirty();
     this.f['fechaEntrega'].markAsTouched();
   }
+
+  /** Orden tal como está guardada, para mostrar y registrar sus pagos. */
+  ordenGuardada: WorkOrder | null = null;
+
+  /** Saldo según lo que hay en pantalla, antes de contar los pagos. */
+  get aCobrar(): number {
+    const final = this.f['costoFinal']?.value;
+    if (final == null || final === '') return this.saldoPagar;
+    return Math.max(0, Number(final) - Number(this.f['sena']?.value ?? 0) - this.presupuestoDescontable);
+  }
+
+  // ── Lista de control ──
+  readonly controles = CONTROLES;
+  listaControl: ListaControl = {};
+
+  /** Sin respuesta queda como «no se comprobó». */
+  responderControl(clave: string, respuesta?: RespuestaControl): void {
+    const { [clave]: _, ...resto } = this.listaControl;
+    this.listaControl = respuesta ? { ...resto, [clave]: respuesta } : resto;
+  }
+
+  // ── PIN del equipo ──
+  /** Al abrir una orden guardada, la clave queda tapada hasta tocar «Mostrar». */
+  pinOculto = false;
 
   tabActivo: 'datos' | 'historial' = 'datos';
   ordenHistorial: HistorialEntry[] = [];
@@ -1178,6 +1178,10 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
         this.nroOrden = orden.nro;
         this.estadoActual = orden.estado;
         this.patchForm(orden);
+        this.ordenGuardada = orden;
+        this.edicion.abrir(id);
+        this.listaControl = { ...orden.listaControl };
+        this.pinOculto = !!orden.pin;
         this.sincronizarBloqueoPresupuesto();
         if (orden.clienteId) {
           const clientes = this.clientesService.getAll();
@@ -1227,7 +1231,8 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
 
   private copiaActual(): string {
     return JSON.stringify([
-      this.form.getRawValue(), this.clienteSeleccionado?.id, this.tecnicoSeleccionado?.id, this.estadoActual
+      this.form.getRawValue(), this.clienteSeleccionado?.id, this.tecnicoSeleccionado?.id, this.estadoActual,
+      CONTROLES.map(c => this.listaControl[c.clave] ?? '')
     ]);
   }
 
@@ -1712,9 +1717,18 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
     }
 
     const fv = this.form.getRawValue();
-    if (fv.tipoBloqueo === 'Contraseña' && !String(fv.pin ?? '').trim()) {
+    // Al entregar el equipo la clave se borra: ahí ya no se pide.
+    if (fv.tipoBloqueo === 'Contraseña' && this.estadoActual !== 'Entregada' && !String(fv.pin ?? '').trim()) {
       this.showToast('error', 'Ingresá la contraseña del equipo.');
       return;
+    }
+
+    if (!await this.edicion.puedeGuardar()) return;
+    // El historial pudo crecer desde que se abrió la orden.
+    const actual = this.modoEdicion ? this.service.getById(this.ordenId!) : undefined;
+    if (actual) {
+      this.ordenHistorial = actual.historial ?? [];
+      this.estadoGuardado = actual.estado;
     }
 
     const tipoActual = String(fv.tipoEquipo === 'Otro' ? fv.tipoEquipoOtro : fv.tipoEquipo ?? '').trim();
@@ -1808,6 +1822,7 @@ export class NewWorkOrderComponent implements OnInit, OnDestroy, PantallaConCamb
       tipoBloqueo:          fv.tipoBloqueo !== 'Sin bloqueo' ? fv.tipoBloqueo : undefined,
       tieneContrasena:      fv.tipoBloqueo === 'Contraseña' ? true : undefined,
       pin:                  (fv.pin || undefined),
+      listaControl:         Object.keys(this.listaControl).length ? this.listaControl : undefined,
       soloPresupuesto:         !!fv.soloPresupuesto,
       diasPresupuesto:         fv.diasPresupuesto != null ? Number(fv.diasPresupuesto) : undefined,
       // Si se cobra el presupuesto, nunca se guarda como "sin costo" y se conserva el valor cargado.

@@ -93,9 +93,7 @@ export async function descargarPdfManual(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'normal');
   const usuario = 'admin';
-  const contrasena = 'admin123';
-  doc.text(`Acceso: ${usuario}`, margen, 84);
-  doc.text(`Contraseña: ${contrasena}`, margen, 90);
+  doc.text(`Usuario inicial: ${usuario}`, margen, 84);
   // Línea decorativa
   doc.setDrawColor(214, 231, 226);
   doc.setLineWidth(1);

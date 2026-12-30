@@ -34,9 +34,25 @@ export function hoyISO(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_ARGENTINA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
+/** Día en Argentina (AAAA-MM-DD) de un momento guardado con hora. */
+export function diaArgentina(momento?: string | null): string {
+  const fecha = new Date(momento ?? '');
+  if (Number.isNaN(fecha.getTime())) return fechaISO(momento);
+  return /^\d{4}-\d{2}-\d{2}$/.test(momento!)
+    ? momento!
+    : new Intl.DateTimeFormat('en-CA', { timeZone: ZONA_ARGENTINA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha);
+}
+
 /** Fecha de hoy en Argentina tal como se guarda en órdenes y presupuestos (d/m/aaaa). */
 export function hoyTexto(): string {
   return new Date().toLocaleDateString('es-AR', { timeZone: ZONA_ARGENTINA });
+}
+
+/** Pasa una fecha guardada (AAAA-MM-DD o d/m/aaaa) a AAAA-MM-DD, para comparar y ordenar. */
+export function fechaISO(valor?: string | null): string {
+  const fecha = aFecha(valor);
+  if (!fecha) return '';
+  return [fecha.getFullYear(), String(fecha.getMonth() + 1).padStart(2, '0'), String(fecha.getDate()).padStart(2, '0')].join('-');
 }
 
 export function formatearFechaDocumento(valor?: string | null): string {

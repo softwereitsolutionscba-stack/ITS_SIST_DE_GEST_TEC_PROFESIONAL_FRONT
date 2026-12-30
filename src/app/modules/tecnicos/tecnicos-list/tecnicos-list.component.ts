@@ -1,3 +1,4 @@
+import { alHaberNovedades } from '../../../core/services/novedades.service';
 import { AvisosService } from '../../../core/ui/avisos.service';
 import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
@@ -7,6 +8,8 @@ import { TecnicosService, TecnicoRequest } from '../tecnicos.service';
 import { WorkOrder, WorkOrderService } from '../../work-order/work-order.service';
 import { dividirNombreCompleto, unirNombreApellido } from '../../../core/utils/nombres.utils';
 import { linkWhatsApp } from '../../../core/utils/whatsapp.utils';
+import { fechaISO } from '../../../core/utils/fechas.utils';
+import { porId, Tabla } from '../../../core/ui/tabla';
 import { mensajeDeError } from '../../../core/datos/api.service';
 type Filtro = 'todos' | 'activos' | 'inactivos';
 
@@ -41,6 +44,16 @@ export class TecnicosListComponent implements OnInit {
   especialidades: string[] = [];
   private cargaPorTecnico = new Map<number, CargaTrabajo>();
 
+  readonly porId = porId;
+  readonly tabla = new Tabla<Tecnico>({
+    nombre: t => t.nombre, tipo: t => t.tipo, telefono: t => t.telefono, especialidad: t => t.especialidades.join(', '),
+    carga: t => this.cargaDe(t.id).activos, estado: t => t.activo ? 'Activo' : 'Inactivo', ingreso: t => fechaISO(t.fechaIngreso)
+  });
+
+  get filas(): Tecnico[] {
+    return this.tabla.ver(this.tecnicosFiltrados, this.busqueda, this.filtroActivo);
+  }
+
   get tecnicosFiltrados(): Tecnico[] {
     let lista = this.tecnicos;
     if (this.filtroActivo === 'activos')   lista = lista.filter(t => t.activo);
@@ -59,7 +72,9 @@ export class TecnicosListComponent implements OnInit {
     private workOrderService: WorkOrderService,
     private fb: FormBuilder,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    alHaberNovedades(() => { this.loadTecnicos(); this.calcularCargaTrabajo(); });
+  }
 
   ngOnInit(): void {
     this.loadTecnicos();

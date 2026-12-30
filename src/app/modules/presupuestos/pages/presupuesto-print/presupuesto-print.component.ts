@@ -103,10 +103,7 @@ export class PresupuestoPrintComponent implements OnInit {
   async compartirWhatsApp(): Promise<void> {
     if (!this.presupuesto) return;
     const nombre = this.nombreCliente || 'cliente';
-    const base = `${window.location.protocol}//${window.location.host}`;
-    const link = `${base}/presupuestos/${this.presupuesto.id}/imprimir`;
-    const mensaje = `Hola ${nombre}, te compartimos el presupuesto #${this.presupuesto.nro} por ${this.presupuesto.dias} días. ` +
-      `Podés verlo en: ${link}`;
+    const mensaje = this.service.mensajeParaCliente(this.presupuesto, nombre);
     await this.service.registrarEvento(this.presupuesto.id, 'Enviado por WhatsApp');
     window.open(linkWhatsApp(this.presupuesto.telefono, mensaje), '_blank');
   }

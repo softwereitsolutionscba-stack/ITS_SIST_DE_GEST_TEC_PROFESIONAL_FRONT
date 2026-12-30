@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
+import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
 import { Cliente } from '../cliente.model';
 import { ClientesYEmpresasService } from '../clientes.service';
 import { ClienteFormComponent } from './cliente-form.component';
@@ -68,5 +69,30 @@ describe('ClienteFormComponent', () => {
 
     expect(component.f['nombre'].value).toBe('Juan Carlos');
     expect(component.f['apellido'].value).toBe('Pérez');
+  });
+
+  it('avisa si el cliente ya existe: se puede usar ese o seguir creando', async () => {
+    localStorage.clear();
+    const servicio = TestBed.inject(ClientesYEmpresasService);
+    const juan = await servicio.create({ nombre: 'Juan Pérez', dni: '30111222', telefono: '3515550101' });
+    const preguntar = spyOn(TestBed.inject(ConfirmacionService), 'preguntar').and.resolveTo(false);
+    component.ngOnInit();
+    component.form.patchValue({ nombre: 'Juan', apellido: 'Perez', dni: '30.111.222', telefono: '3519999999', email: 'j@test.com', domicilio: 'x' });
+    const guardado = spyOn(component.saved, 'emit');
+
+    expect(await component.revisarRepetido()).toBeFalse();
+    expect(preguntar.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({
+      nombre: 'Juan Pérez', detalle: 'Ya existe con este DNI. ¿Usar ese cliente?' }));
+    // Ya respondió: al guardar no vuelve a preguntar lo mismo y crea el nuevo.
+    await component.onSubmit();
+    expect(preguntar).toHaveBeenCalledTimes(1);
+    expect(servicio.getAll().length).toBe(2);
+
+    component.ngOnInit();
+    component.form.patchValue({ telefono: juan.telefono });
+    preguntar.and.resolveTo(true);
+    expect(await component.revisarRepetido()).toBeTrue();
+    expect((guardado.calls.mostRecent().args[0] as Cliente).id).toBe(juan.id);
+    localStorage.clear();
   });
 });

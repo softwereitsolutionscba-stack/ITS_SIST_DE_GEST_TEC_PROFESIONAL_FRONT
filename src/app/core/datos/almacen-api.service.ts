@@ -1,3 +1,4 @@
+import { HttpContext } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
 import type {
@@ -7,6 +8,7 @@ import type { LicenciaDesarrollo, RegistroHoraDesarrollo } from '../../modules/c
 import type { Usuario } from '../../modules/usuarios/usuario.model';
 import { AuthService } from '../services/auth.service';
 import { Almacen, CatalogoEquipos, ClaveConfiguracion, FirmaGuardada, Recurso, RECURSOS } from './almacen';
+import { SIN_AVISO } from './api.interceptor';
 import { ApiService, ErrorApi } from './api.service';
 
 export interface DatosMesa {
@@ -20,6 +22,10 @@ export interface DatosMesa {
 /** Respuesta de `GET /api/datos`: todo lo que el usuario puede ver. */
 export interface DatosSistema extends Record<Recurso, { id: number }[]> {
   usuario: Usuario;
+  /** Cambia cada vez que alguien guarda algo. */
+  version: number;
+  /** La contraseña la puso otra persona y Configuración pide elegir una propia. */
+  debeCambiarContrasena?: boolean;
   usuarios: Usuario[];
   especialidades: string[];
   catalogo: CatalogoEquipos;
@@ -32,7 +38,7 @@ export interface DatosSistema extends Record<Recurso, { id: number }[]> {
 }
 
 const VACIO = (): DatosSistema => ({
-  usuario: null!, usuarios: [], clientes: [], tecnicos: [], ordenes: [], presupuestos: [], notasCredito: [], remitos: [],
+  usuario: null!, version: 0, usuarios: [], clientes: [], tecnicos: [], ordenes: [], presupuestos: [], notasCredito: [], remitos: [],
   especialidades: [], catalogo: {}, tiposEquipo: [], configuracion: {}, firmas: [],
   mesa: { comunicaciones: [], notificaciones: [], areas: [], responsables: [], actualizaciones: [] }, horas: [],
 });
@@ -63,15 +69,27 @@ export class AlmacenApi extends Almacen {
     }
   }
 
-  cargar(): Promise<void> {
-    return this.cargaEnCurso ??= this.pedirDatos().finally(() => this.cargaEnCurso = undefined);
+  cargar(sinAviso = false): Promise<void> {
+    return this.cargaEnCurso ??= this.pedirDatos(sinAviso).finally(() => this.cargaEnCurso = undefined);
   }
 
-  private async pedirDatos(): Promise<void> {
+  refrescar(): Promise<void> {
+    return this.cargar(true);
+  }
+
+  /** Devuelve si había algo distinto: lo que guardó esta misma pantalla ya estaba en la copia. */
+  async actualizarSinAviso(): Promise<boolean> {
+    const copia = () => JSON.stringify({ ...this.datos, version: 0 });
+    const antes = copia();
+    await this.refrescar();
+    return copia() !== antes;
+  }
+
+  private async pedirDatos(sinAviso: boolean): Promise<void> {
     for (;;) {
       const antes = this.escrituras;
       const token = this.auth.getToken();
-      const datos = await this.api.get<DatosSistema>('/datos');
+      const datos = await this.api.get<DatosSistema>('/datos', new HttpContext().set(SIN_AVISO, sinAviso));
       // La sesión cambió mientras se cargaba: estos datos son de otro usuario.
       if (token !== this.auth.getToken()) {
         if (!this.auth.isLoggedIn()) throw new ErrorApi('La sesión terminó.', 401);
@@ -108,15 +126,36 @@ export class AlmacenApi extends Almacen {
   }
 
   actualizar<T>(recurso: Recurso, id: number, cambios: object): Promise<T> {
-    return this.escribir(this.api.put<T>(`${RECURSOS[recurso]}/${id}`, cambios), nuevo => {
-      this.datos[recurso] = this.datos[recurso].map(x => x.id === id ? nuevo as { id: number } : x);
-    });
+    return this.escribir(this.api.put<T>(`${RECURSOS[recurso]}/${id}`, cambios), nuevo => this.reemplazar(recurso, id, nuevo));
+  }
+
+  registrarPago<T>(ordenId: number, pago: { fecha: string; importe: number; medio: string }): Promise<T> {
+    return this.escribir(this.api.post<T>(`/ordenes/${ordenId}/pagos`, pago), orden => this.reemplazar('ordenes', ordenId, orden));
+  }
+
+  quitarPago<T>(ordenId: number, pagoId: string): Promise<T> {
+    return this.escribir(this.api.delete<T>(`/ordenes/${ordenId}/pagos/${pagoId}`), orden => this.reemplazar('ordenes', ordenId, orden));
+  }
+
+  private reemplazar(recurso: Recurso, id: number, nuevo: unknown): void {
+    this.datos[recurso] = this.datos[recurso].map(x => x.id === id ? nuevo as { id: number } : x);
   }
 
   borrar(recurso: Recurso, id: number): Promise<void> {
     return this.escribir(this.api.delete(`${RECURSOS[recurso]}/${id}`), () => {
       this.datos[recurso] = this.datos[recurso].filter(x => x.id !== id);
     });
+  }
+
+  /** Lo borrado que todavía se puede recuperar. Solo para administradores. */
+  papelera<T>(): Promise<T[]> {
+    return this.api.get<T[]>('/papelera');
+  }
+
+  /** Al restaurar también vuelven sus vínculos con otros registros: se piden de nuevo todos los datos. */
+  async restaurar(id: number): Promise<void> {
+    await this.escribir(this.api.post(`/papelera/${id}/restaurar`, {}));
+    await this.cargar();
   }
 
   configuracion<T>(clave: ClaveConfiguracion): T | null {

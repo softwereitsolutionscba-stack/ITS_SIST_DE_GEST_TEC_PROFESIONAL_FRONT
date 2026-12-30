@@ -11,7 +11,8 @@ export type PermisoKey =
   | 'usuarios'
   | 'configuracion'
   | 'controlInterno'
-  | 'avisosReportes';
+  | 'avisosReportes'
+  | 'reportes';
 
 export interface PermisoDef {
   key: PermisoKey;
@@ -29,6 +30,7 @@ export const PERMISOS: PermisoDef[] = [
   { key: 'clientes-y-empresas', label: 'Clientes / Empresas',           descripcion: 'Alta y consulta de clientes y empresas.', icon: 'group', url: '/clientes-y-empresas' },
   { key: 'tecnicos',       label: 'Técnicos',           descripcion: 'Gestión de técnicos y especialidades.', icon: 'engineering', url: '/tecnicos' },
   { key: 'tercerizados',   label: 'Tercerizados',       descripcion: 'Historial interno de trabajos enviados a terceros (solo taller).', icon: 'handyman', url: '/tercerizados' },
+  { key: 'reportes',       label: 'Reportes e ingresos', descripcion: 'Dinero cobrado y pendiente en el Inicio, y reportes por período.', icon: 'bar_chart', url: '/reportes' },
   { key: 'usuarios',       label: 'Usuarios',           descripcion: 'Altas, roles y permisos del sistema.', icon: 'manage_accounts', url: '/usuarios' },
   { key: 'configuracion',  label: 'Configuración',      descripcion: 'Parámetros generales y notificaciones.', icon: 'settings', url: '/configuracion' },
   { key: 'avisosReportes', label: 'Mesa de ayuda', descripcion: 'Módulo único de avisos, reportes, notificaciones y mesa de ayuda.', icon: 'support_agent', url: '/avisos-reportes' },

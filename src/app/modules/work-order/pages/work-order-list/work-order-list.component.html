@@ -8,6 +8,10 @@
       <p class="page-subtitle">Revisá, gestioná y hacé seguimiento de todas las órdenes de reparación.</p>
     </div>
     <div class="page-actions">
+      <button type="button" class="btn-solid btn-solid--blue" (click)="exportar()" [disabled]="!ordenesFiltradas.length">
+        <span class="material-symbols-outlined">download</span>
+        Exportar a Excel
+      </button>
       <button class="btn-nuevo" *ngIf="puedeCrear" (click)="nuevaOrden()">
         <span class="material-symbols-outlined">add_circle</span>
         <span class="btn-label">Nueva Orden</span>
@@ -64,25 +68,50 @@
 
       <!-- Backdrop para cerrar -->
       <div class="filter-backdrop" *ngIf="filtroDropdownOpen" (click)="filtroDropdownOpen = false"></div>
+
+      <div class="filtros-extra">
+        <label *ngIf="userRole !== 'Técnico Externo'">Técnico
+          <select class="select-moderno" [(ngModel)]="filtroTecnico">
+            <option [ngValue]="null">Todos</option>
+            <option [ngValue]="0">Sin técnico</option>
+            <option *ngFor="let t of tecnicos" [ngValue]="t.id">{{ t.nombre }}</option>
+          </select>
+        </label>
+        <label>Ingresó desde <input type="date" [(ngModel)]="filtroDesde" [max]="filtroHasta" /></label>
+        <label>hasta <input type="date" [(ngModel)]="filtroHasta" [min]="filtroDesde" /></label>
+        <button type="button" class="btn-quitar-filtros" *ngIf="hayFiltros" (click)="limpiarTodo()">
+          <span class="material-symbols-outlined">filter_alt_off</span> Quitar filtros
+        </button>
+        <div class="vista" role="group" aria-label="Forma de ver las órdenes">
+          <button type="button" [class.activa]="!tablero" [attr.aria-pressed]="!tablero" (click)="verTablero(false)">
+            <span class="material-symbols-outlined">list</span> Lista</button>
+          <button type="button" [class.activa]="tablero" [attr.aria-pressed]="tablero" (click)="verTablero(true)">
+            <span class="material-symbols-outlined">view_kanban</span> Tablero</button>
+        </div>
+      </div>
     </div>
 
+    <app-tablero-ordenes *ngIf="tablero" [ordenes]="ordenesFiltradas" [nombreTecnico]="nombreTecnicoTablero"
+      [soloLectura]="userRole === 'Recepcionista'" (abrir)="editarOrden($event)" (mover)="moverEnTablero($event)"></app-tablero-ordenes>
+
+    <ng-container *ngIf="!tablero">
     <!-- Tabla desktop -->
     <div class="table-scroll desktop-only">
       <table class="orders-table">
         <thead>
           <tr>
-            <th>Equipo / Cliente</th>
-            <th>#Orden</th>
-            <th>Técnico</th>
-            <th>Estado</th>
-            <th>Prioridad</th>
-            <th>Fecha Ingreso</th>
-            <th>Fecha Entrega</th>
+            <th appOrden="equipo" [tabla]="tabla">Equipo / Cliente</th>
+            <th appOrden="nro" [tabla]="tabla">#Orden</th>
+            <th appOrden="tecnico" [tabla]="tabla">Técnico</th>
+            <th appOrden="estado" [tabla]="tabla">Estado</th>
+            <th appOrden="prioridad" [tabla]="tabla">Prioridad</th>
+            <th appOrden="fecha" [tabla]="tabla">Fecha Ingreso</th>
+            <th appOrden="entrega" [tabla]="tabla">Fecha Entrega</th>
             <th style="text-align:right">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let o of ordenesFiltradas">
+          <tr *ngFor="let o of filas; trackBy: porId">
             <td>
               <div class="equipo-cell">
                 <div class="equipo-icon">
@@ -136,50 +165,40 @@
             </td>
             <td class="cell-actions">
               <div class="action-btns">
-                <button class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
-                  <span class="material-symbols-outlined">visibility</span>
-                </button>
-                <button class="btn-icon btn-icon--link" (click)="copiarLink(o)" title="Copiar link de seguimiento">
-                  <span class="material-symbols-outlined">link</span>
-                </button>
-                <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(o)" title="Compartir vía WhatsApp">
-                  <i class="fa fa-whatsapp"></i>
-                </button>
-                <button class="btn-icon" *ngIf="clienteDeOrden(o)"
-                  [class.btn-icon--historial]="!clienteBloqueado(o)"
-                  [class.btn-icon--delete]="clienteBloqueado(o)"
-                  (click)="toggleBloqueoCliente(o)"
-                  [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
-                  <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
-                </button>
-                <button class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir">
-                  <span class="material-symbols-outlined">print</span>
-                </button>
-                <button class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar">
-                  <span class="material-symbols-outlined">edit</span>
-                </button>
-                <button class="btn-remito"
-                  *ngIf="o.estado === 'Lista para entregar' || o.estado === 'Entregada'"
-                  (click)="remitoRetiro(o)"
-                  [title]="o.estado === 'Entregada' ? 'Ver e imprimir remito de retiro' : 'Registrar retiro e imprimir remito'">
-                  <span class="material-symbols-outlined">receipt_long</span>
-                  {{ o.estado === 'Entregada' ? 'Remito' : 'Retirar' }}
-                </button>
-                <button class="btn-icon btn-icon--delete" *ngIf="puedeEliminar" (click)="confirmarEliminar(o)" title="Eliminar">
-                  <span class="material-symbols-outlined">delete</span>
-                </button>
-              </div>
-            </td>
-          </tr>
-          <tr *ngIf="ordenesFiltradas.length === 0">
-            <td colspan="8">
-              <div class="empty-state">
-                <span class="material-symbols-outlined">assignment</span>
-                <p>No se encontraron órdenes de trabajo.</p>
-                <button class="btn-nuevo" *ngIf="puedeCrear" (click)="nuevaOrden()">
-                  <span class="material-symbols-outlined">add_circle</span>
-                  <span class="btn-label">Nueva Orden</span>
-                </button>
+                <app-menu-acciones>
+                  <button class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                  <button class="btn-icon btn-icon--link" (click)="copiarLink(o)" title="Copiar link de seguimiento">
+                    <span class="material-symbols-outlined">link</span>
+                  </button>
+                  <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(o)" title="Compartir vía WhatsApp">
+                    <i class="fa fa-whatsapp"></i>
+                  </button>
+                  <button class="btn-icon" *ngIf="clienteDeOrden(o)"
+                    [class.btn-icon--historial]="!clienteBloqueado(o)"
+                    [class.btn-icon--delete]="clienteBloqueado(o)"
+                    (click)="toggleBloqueoCliente(o)"
+                    [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
+                    <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
+                  </button>
+                  <button class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir">
+                    <span class="material-symbols-outlined">print</span>
+                  </button>
+                  <button class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  <button class="btn-remito"
+                    *ngIf="o.estado === 'Lista para entregar' || o.estado === 'Entregada'"
+                    (click)="remitoRetiro(o)"
+                    [title]="o.estado === 'Entregada' ? 'Ver e imprimir remito de retiro' : 'Registrar retiro e imprimir remito'">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                    {{ o.estado === 'Entregada' ? 'Remito' : 'Retirar' }}
+                  </button>
+                  <button class="btn-icon btn-icon--delete" *ngIf="puedeEliminar" (click)="confirmarEliminar(o)" title="Eliminar">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </app-menu-acciones>
               </div>
             </td>
           </tr>
@@ -187,14 +206,9 @@
       </table>
     </div>
 
-    <!-- Footer tabla -->
-    <div class="table-footer desktop-only" *ngIf="ordenesFiltradas.length > 0">
-      <span>Mostrando {{ ordenesFiltradas.length }} de {{ ordenes.length }} órdenes</span>
-    </div>
-
     <!-- Cards mobile -->
     <div class="mobile-only">
-      <div class="order-card" *ngFor="let o of ordenesFiltradas">
+      <div class="order-card" *ngFor="let o of filas; trackBy: porId">
         <div class="card-top">
           <div class="equipo-icon">
             <span class="material-symbols-outlined">{{ iconoEquipo(o.tipoEquipo) }}</span>
@@ -259,49 +273,48 @@
           </div>
         </div>
         <div class="card-actions">
-          <button class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
-            <span class="material-symbols-outlined">visibility</span>
-          </button>
-          <button class="btn-icon btn-icon--link" (click)="copiarLink(o)" title="Copiar link de seguimiento">
-            <span class="material-symbols-outlined">link</span>
-          </button>
-          <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(o)" title="Compartir vía WhatsApp">
-            <i class="fa fa-whatsapp"></i>
-          </button>
-          <button class="btn-icon" *ngIf="clienteDeOrden(o)"
-            [class.btn-icon--historial]="!clienteBloqueado(o)"
-            [class.btn-icon--delete]="clienteBloqueado(o)"
-            (click)="toggleBloqueoCliente(o)"
-            [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
-            <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
-          </button>
-          <button class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir">
-            <span class="material-symbols-outlined">print</span>
-          </button>
-          <button class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar">
-            <span class="material-symbols-outlined">edit</span>
-          </button>
-          <button class="btn-remito"
-            *ngIf="o.estado === 'Lista para entregar' || o.estado === 'Entregada'"
-            (click)="remitoRetiro(o)"
-            [title]="o.estado === 'Entregada' ? 'Ver e imprimir remito de retiro' : 'Registrar retiro e imprimir remito'">
-            <span class="material-symbols-outlined">receipt_long</span>
-            {{ o.estado === 'Entregada' ? 'Remito' : 'Retirar' }}
-          </button>
-          <button class="btn-icon btn-icon--delete" *ngIf="puedeEliminar" (click)="confirmarEliminar(o)" title="Eliminar">
-            <span class="material-symbols-outlined">delete</span>
-          </button>
+          <app-menu-acciones>
+            <button class="btn-icon btn-icon--view" (click)="verDetalle(o)" title="Ver detalle">
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+            <button class="btn-icon btn-icon--link" (click)="copiarLink(o)" title="Copiar link de seguimiento">
+              <span class="material-symbols-outlined">link</span>
+            </button>
+            <button class="btn-icon btn-icon--whatsapp" (click)="compartirWhatsApp(o)" title="Compartir vía WhatsApp">
+              <i class="fa fa-whatsapp"></i>
+            </button>
+            <button class="btn-icon" *ngIf="clienteDeOrden(o)"
+              [class.btn-icon--historial]="!clienteBloqueado(o)"
+              [class.btn-icon--delete]="clienteBloqueado(o)"
+              (click)="toggleBloqueoCliente(o)"
+              [title]="clienteBloqueado(o) ? 'Activar cliente' : 'Bloquear cliente'">
+              <span class="material-symbols-outlined">{{ clienteBloqueado(o) ? 'lock_open' : 'lock' }}</span>
+            </button>
+            <button class="btn-icon btn-icon--print" (click)="imprimirOrden(o)" title="Imprimir">
+              <span class="material-symbols-outlined">print</span>
+            </button>
+            <button class="btn-icon btn-icon--edit" (click)="editarOrden(o)" title="Editar">
+              <span class="material-symbols-outlined">edit</span>
+            </button>
+            <button class="btn-remito"
+              *ngIf="o.estado === 'Lista para entregar' || o.estado === 'Entregada'"
+              (click)="remitoRetiro(o)"
+              [title]="o.estado === 'Entregada' ? 'Ver e imprimir remito de retiro' : 'Registrar retiro e imprimir remito'">
+              <span class="material-symbols-outlined">receipt_long</span>
+              {{ o.estado === 'Entregada' ? 'Remito' : 'Retirar' }}
+            </button>
+            <button class="btn-icon btn-icon--delete" *ngIf="puedeEliminar" (click)="confirmarEliminar(o)" title="Eliminar">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </app-menu-acciones>
         </div>
       </div>
-      <div class="empty-state" *ngIf="ordenesFiltradas.length === 0">
-        <span class="material-symbols-outlined">assignment</span>
-        <p>No se encontraron órdenes de trabajo.</p>
-        <button class="btn-nuevo" (click)="nuevaOrden()">
-          <span class="material-symbols-outlined">add_circle</span>
-          <span class="btn-label">Nueva Orden</span>
-        </button>
-      </div>
     </div>
+
+    <app-vacio *ngIf="ordenesFiltradas.length === 0" icono="assignment" mensaje="Todavía no hay órdenes de trabajo"
+      [boton]="puedeCrear ? 'Cargar la primera' : ''" [filtrado]="ordenes.length > 0" (crear)="nuevaOrden()"></app-vacio>
+    <app-paginador [tabla]="tabla"></app-paginador>
+    </ng-container>
 
   </div>
 

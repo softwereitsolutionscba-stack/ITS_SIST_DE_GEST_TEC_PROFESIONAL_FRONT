@@ -54,6 +54,28 @@
         <div class="callout callout--tip">
           <div class="callout__icon"><span class="material-symbols-outlined">check_circle</span></div>
           <div class="callout__body">
+            <strong>29/12/2026 — Pagos, reportes, tablero y seguridad</strong>
+            <ul>
+              <li><strong>Pagos:</strong> cada orden guarda los pagos con importe, medio y fecha, y calcula lo que falta cobrar.</li>
+              <li><strong>Reportes:</strong> nueva pantalla con reparaciones por técnico, días promedio, presupuestos aceptados y dinero cobrado.</li>
+              <li><strong>Tablero:</strong> en Órdenes de trabajo podés ver las órdenes en columnas y arrastrarlas de un estado al siguiente.</li>
+              <li><strong>Lista de control al recibir:</strong> qué funcionaba del equipo, impreso en el comprobante que firma el cliente.</li>
+              <li><strong>Listados:</strong> orden por columna, de a 25 por página, exportación a Excel y filtros por técnico y fecha.</li>
+              <li><strong>Clientes repetidos:</strong> aviso si ya existe alguien con el mismo DNI, CUIT o teléfono.</li>
+              <li><strong>Seguridad:</strong> cambio de la propia contraseña y clave del equipo tapada, cifrada y borrada al entregar.</li>
+              <li><strong>Celular:</strong> botón Acciones en los listados, lupa para abrir el buscador y opción de instalar el sistema como aplicación.</li>
+              <li><strong>Papelera:</strong> lo que se borra se puede recuperar durante 30 días.</li>
+              <li><strong>Respuesta del cliente:</strong> el presupuesto se envía con un enlace para que el cliente lo acepte o lo rechace.</li>
+              <li><strong>Datos al día:</strong> los cambios de otras personas aparecen solos en pocos segundos, y se avisa si dos personas editan la misma orden.</li>
+              <li><strong>Registro de cambios:</strong> quién creó, cambió o borró cada cosa. Solo para administradores.</li>
+              <li><strong>Modo oscuro:</strong> tocá la luna de la barra superior. Cada persona elige el suyo y queda recordado en ese navegador. Los comprobantes se siguen viendo e imprimiendo en blanco.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout--tip">
+          <div class="callout__icon"><span class="material-symbols-outlined">check_circle</span></div>
+          <div class="callout__body">
             <strong>21–22/12/2026 — Actualización integral del sistema y backend SQL</strong>
             <ul>
               <li><strong>Mayúsculas automáticas en todo el sistema:</strong> todos los campos a completar dentro del sistema se escriben en mayúsculas por defecto. Quedan excluidos el <strong>login</strong>, las <strong>contraseñas</strong> y los <strong>emails</strong> (para no romper la validación ni las credenciales).</li>
@@ -227,13 +249,21 @@
         <div class="callout callout--info">
           <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
           <div class="callout__body">
-            <strong>Usuario por defecto (primer uso)</strong>
-            <p>Usuario: <code>admin</code> · Contraseña: <code>admin123</code></p>
-            <p>Si este usuario queda inactivo, con otro rol o con una contraseña diferente, el sistema lo repara automáticamente al abrir la aplicación para que siempre puedas ingresar.</p>
+            <strong>Primer uso</strong>
+            <p>El primer usuario es <code>admin</code>. Su contraseña se define al instalar el servidor.</p>
+            <p>Tres intentos fallidos bloquean el usuario por 15 minutos. Un administrador puede desbloquearlo desde <strong>Usuarios</strong>.</p>
           </div>
         </div>
 
-        <p>El usuario se acepta con o sin espacios y sin importar mayúsculas. Si marcás <strong>Recordar credenciales</strong>, el navegador puede completar el campo automáticamente; si los datos guardados no funcionan, borrá los datos del sitio o abrí la aplicación de nuevo para restaurar el administrador.</p>
+        <p>El usuario se acepta con o sin espacios y sin importar mayúsculas. Si marcás <strong>Recordar credenciales</strong>, el navegador puede completar el campo automáticamente.</p>
+
+        <h3>Cambiar tu contraseña</h3>
+        <p>Hacé clic en tu usuario, arriba a la derecha, y elegí <strong>Cambiar contraseña</strong>. Escribí la actual y dos veces la nueva (mínimo 8 caracteres).</p>
+        <p>Si en <strong>Configuración → Contraseñas</strong> está activado el pedido en el primer ingreso, quien entre con una contraseña que le puso otra persona tiene que elegir una propia para seguir.</p>
+
+        <h3>Instalar el sistema en el celular o la PC</h3>
+        <p>En Chrome o Edge, abrí el menú de tu usuario y elegí <strong>Instalar aplicación</strong>. En iPhone, abrí el sistema en Safari, tocá <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>. Queda con su ícono y se abre sin la barra del navegador. Necesita conexión para funcionar.</p>
+        <p>En el pie de la pantalla se ve si hay conexión con el servidor. Si dice <strong>Sin conexión con el servidor</strong>, no cargues datos hasta que vuelva.</p>
 
         <h3>Cierre de sesión</h3>
         <p>Para cerrar la sesión, hacé clic en el menú superior derecho y seleccioná <strong>Cerrar sesión</strong>, o usá el botón del pie del menú lateral.</p>
@@ -346,8 +376,14 @@
         <h3>Gráfico de distribución</h3>
         <p>El gráfico de dona muestra la proporción de órdenes activas por estado. Podés hacer clic en los ítems de la leyenda para mostrar u ocultar estados.</p>
 
-        <h3>Órdenes recientes</h3>
-        <p>La tabla inferior muestra las 10 órdenes activas más recientes con acceso directo para editarlas.</p>
+        <h3>Últimas órdenes</h3>
+        <p>La tabla inferior muestra las 10 órdenes activas más recientes. Hacé clic en una para abrirla.</p>
+
+        <h3>Ingresos</h3>
+        <p>Quien tiene el permiso <strong>Reportes</strong> ve además <strong>Cobrado hoy</strong>, <strong>Cobrado este mes</strong> y <strong>Pendiente de cobro</strong>. La seña cuenta el día en que ingresó el equipo, y lo pendiente suma los trabajos aceptados que todavía no se terminaron de pagar.</p>
+
+        <h3 id="sec-reportes">Pantalla Reportes</h3>
+        <p>Desde <strong>Reportes</strong>, en el menú, elegís un período y ves reparaciones por técnico, días promedio de reparación, presupuestos aceptados, equipos y marcas más frecuentes y dinero cobrado por medio de pago. Es para administradores; se puede habilitar a otras personas desde <strong>Usuarios</strong>.</p>
       </section>
 
       <!-- 5. Órdenes -->
@@ -359,13 +395,20 @@
         <ul>
           <li><strong>Filtrar</strong> por número de orden, nombre de cliente o equipo usando el campo de búsqueda.</li>
           <li><strong>Filtrar por estado</strong> usando el selector múltiple de estados.</li>
+          <li><strong>Filtrar por técnico y fecha de ingreso.</strong> <strong>Quitar filtros</strong> vuelve a mostrar todo.</li>
+          <li><strong>Ordenar</strong> haciendo clic en el título de una columna. Otro clic invierte el orden.</li>
+          <li><strong>Cambiar de página</strong> o elegir cuántas filas ver, al pie del listado.</li>
+          <li><strong>Exportar a Excel</strong> lo que estás viendo, con los filtros aplicados.</li>
           <li><strong>Editar</strong> una orden haciendo clic en el ícono de edición.</li>
           <li><strong>Imprimir</strong> una orden haciendo clic en el ícono de impresora.</li>
           <li><strong>Copiar el link de seguimiento</strong> para enviárselo al cliente.</li>
           <li><strong>Eliminar</strong> una orden (solo Administradores).</li>
           <li><strong>Crear una nueva orden</strong> con el botón <strong>Nueva orden</strong> (Administrador y Recepcionista).</li>
         </ul>
-        <p>El ícono de cada fila indica el tipo de equipo (celular, notebook, PC, tablet, impresora, etc.).</p>
+        <p>El ícono de cada fila indica el tipo de equipo (celular, notebook, PC, tablet, impresora, etc.). En el celular, los botones de cada fila se abren con <strong>Acciones</strong>.</p>
+
+        <h4>Tablero</h4>
+        <p>El botón <strong>Tablero</strong> muestra las órdenes en columnas: Ingresada, Presupuestada, Aceptada, En reparación y Lista. Arrastrá una tarjeta a la columna siguiente, o usá <strong>Pasar a…</strong> en la tarjeta. El cambio queda en el historial. Si falta algún dato, el sistema dice cuál y ofrece abrir la orden. La entrega se registra desde el remito de retiro.</p>
 
         <h3 id="sec-ordenes-crear">5.2 Crear una orden</h3>
         <p>Para registrar un equipo nuevo, hacé clic en <strong>Nueva orden</strong>. El formulario se divide en secciones:</p>
@@ -415,6 +458,11 @@
           </div>
         </div>
 
+        <p>Una vez guardada, la clave se ve tapada (<strong>••••</strong>) hasta tocar <strong>Mostrar</strong>. Se guarda cifrada y se borra sola cuando la orden pasa a <strong>Entregada</strong>.</p>
+
+        <h4>Lista de control al recibir</h4>
+        <p>Probá el equipo delante del cliente y marcá <strong>Sí</strong> o <strong>No</strong> en Enciende, Pantalla, Cámara, Audio, Carga y Botones. Se imprime en el comprobante que firma el cliente. Lo que quede en <strong>No se comprobó</strong> no se imprime.</p>
+
         <h4>Sección Técnico</h4>
         <p>Filtrá y asigná un técnico escribiendo su nombre o especialidad. Solo aparecen técnicos activos. Este campo es obligatorio antes de avanzar a ciertos estados.</p>
 
@@ -435,6 +483,12 @@
             <p>Si necesitás corregir el tipo de equipo u otros datos de una orden ya entregada, abrila desde el listado, editá lo necesario y guardá. El comprobante PDF se actualiza con los datos vigentes.</p>
           </div>
         </div>
+
+        <h4>Si otra persona edita la misma orden</h4>
+        <p>Arriba del formulario aparece quién más la tiene abierta. Si esa persona guarda antes que vos, el sistema te avisa y, al guardar, te pregunta si querés reemplazar sus cambios. Con <strong>Ver los cambios</strong> se vuelve a cargar la orden actualizada; lo que no hayas guardado se pierde. En los presupuestos funciona igual.</p>
+
+        <h4>Pagos</h4>
+        <p>En la tarjeta <strong>Pagos</strong> de una orden guardada, tocá <strong>Registrar pago</strong> y cargá importe, medio (efectivo, transferencia, tarjeta, etc.) y fecha. Se pueden registrar varios. <strong>Falta cobrar</strong> se calcula solo: total menos seña menos pagos. Ejemplo: total $ 50.000, seña $ 10.000 y un pago de $ 20.000 dejan $ 20.000 por cobrar.</p>
 
         <h3 id="sec-ordenes-estados">5.4 Flujo de estados</h3>
         <p>Las órdenes siguen un flujo definido. Los botones de transición aparecen según el estado actual:</p>
@@ -501,7 +555,9 @@
         <ul>
           <li>Datos del cliente y el equipo.</li>
           <li>Descripción de la falla.</li>
-          <li>Información de costos.</li>
+          <li>Información de costos, seña y pagos.</li>
+          <li>La lista de control al recibir.</li>
+          <li>La clave del equipo, <strong>solo en la parte del cliente</strong>. En la copia del técnico va tapada.</li>
           <li><strong>Código QR</strong> que el cliente puede escanear para hacer el seguimiento de su orden.</li>
         </ul>
         <p>Desde esa misma pantalla podés <strong>Descargar PDF</strong> (genera y descarga el comprobante directamente, sin pasar por el diálogo de impresión) o usar <code>Ctrl + P</code> para imprimirlo en papel.</p>
@@ -559,7 +615,7 @@
         <p>La sección <strong>Clientes</strong> permite gestionar la cartera de clientes del taller.</p>
 
         <h3>Listado de clientes</h3>
-        <p>Muestra todos los clientes registrados. Podés filtrar por nombre o teléfono usando el campo de búsqueda.</p>
+        <p>Muestra todos los clientes registrados. Podés filtrar por nombre, DNI, email o teléfono, ordenar por columna y <strong>Exportar a Excel</strong> lo que estás viendo.</p>
 
         <h3>Crear un cliente</h3>
         <p>Hacé clic en <strong>Nuevo cliente</strong> y completá los campos:</p>
@@ -568,6 +624,7 @@
             <thead><tr><th>Campo</th><th>Obligatorio</th><th>Descripción</th></tr></thead>
             <tbody>
               <tr><td><strong>Nombre</strong></td><td>Sí</td><td>Nombre completo del cliente</td></tr>
+              <tr><td><strong>DNI</strong></td><td>No</td><td>Sirve para avisar si el cliente ya está cargado</td></tr>
               <tr><td><strong>Teléfono</strong></td><td>Sí</td><td>Número de contacto</td></tr>
               <tr><td><strong>Email</strong></td><td>No</td><td>Correo electrónico</td></tr>
               <tr><td><strong>Dirección</strong></td><td>No</td><td>Domicilio</td></tr>
@@ -575,6 +632,8 @@
             </tbody>
           </table>
         </div>
+
+        <p>Si ya hay alguien con el mismo DNI, CUIT o teléfono, el sistema avisa. Con <strong>Usar ese cliente</strong> trabajás con el que ya existe; con <strong>Seguir creando</strong> cargás uno nuevo.</p>
 
         <h3>Editar un cliente</h3>
         <p>Hacé clic en el ícono de edición en la fila del cliente. Los cambios se reflejan automáticamente en todas las órdenes asociadas.</p>
@@ -664,7 +723,13 @@
         <p>Podés modificar todos los datos, incluyendo la contraseña, el rol y los permisos. Dejá la contraseña vacía para conservar la actual.</p>
 
         <h3>Eliminar un usuario</h3>
-        <p>Hacé clic en el ícono de eliminación. Esta acción es permanente. No se puede eliminar el propio usuario con el que estás logueado.</p>
+        <p>Hacé clic en el ícono de eliminación. El usuario deja de poder entrar y va a la <strong>Papelera</strong>. No se puede eliminar el propio usuario con el que estás logueado.</p>
+
+        <h3 id="sec-papelera">Papelera</h3>
+        <p>Los clientes, técnicos, órdenes, presupuestos, notas de crédito, remitos y usuarios que se borran quedan 30 días en la <strong>Papelera</strong>, en el menú lateral. Solo la ve un <strong>Administrador</strong>, que puede tocar <strong>Restaurar</strong> para que el registro vuelva con sus datos, su número y sus vínculos. Pasados los 30 días se elimina para siempre. Los pagos y los registros de horas no pasan por la Papelera.</p>
+
+        <h3 id="sec-cambios">Registro de cambios</h3>
+        <p>En el menú lateral, un <strong>Administrador</strong> ve quién creó, cambió o borró cada cosa y cuándo. Ejemplo: <em>26/12/2026 15:40 · Ana · Borró · Juan Pérez</em>. Se puede filtrar por persona y fecha, y buscar por texto. Las contraseñas y claves nunca se muestran: solo dice que cambiaron. Se registra lo hecho desde que se instaló esta versión.</p>
 
         <div class="callout callout--info">
           <div class="callout__icon"><span class="material-symbols-outlined">info</span></div>
@@ -706,6 +771,9 @@
         <p>Cuando guardás un presupuesto como <strong>Aceptado</strong>, el sistema crea automáticamente una <strong>orden de trabajo</strong> en estado <strong>En reparación interna</strong> con el cliente, el equipo, el problema, el valor y la vigencia del presupuesto. Desde el listado de Presupuestos podés ver el número de orden generado y abrirla para asignar el técnico o seguir trabajando.</p>
         <p>Si el presupuesto ya estaba aceptado antes de esta opción, usá el botón verde con ícono de herramientas <strong>Convertir en orden de reparación</strong> en la columna Acciones. No se generan dos órdenes para el mismo presupuesto y el evento queda registrado en el historial.</p>
 
+        <h4 id="sec-presupuestos-enlace">Que el cliente responda desde un enlace</h4>
+        <p>Al compartir un presupuesto por WhatsApp, el mensaje lleva un enlace. El cliente lo abre sin usuario ni contraseña, ve el detalle y toca <strong>Aceptar presupuesto</strong> o <strong>Rechazar</strong>. El estado cambia solo y te llega una notificación a la campana. Si el presupuesto salió de una orden Ingresada o Presupuestada, al aceptarlo la orden pasa a <strong>Aceptada</strong>. Si no tiene orden, creala con <strong>Convertir en orden de reparación</strong>. Un presupuesto vencido no se puede responder.</p>
+
         <h3 id="sec-presupuestos-imprimir">10.4 Imprimir o descargar</h3>
         <p>Desde el listado, el ícono de impresión abre el comprobante A4 con la identificación de IT Solutions, los datos del cliente, el detalle, el valor, la vigencia, la política y las firmas. Desde ahí podés <strong>Compartir por WhatsApp</strong>, <strong>Imprimir</strong> o <strong>Descargar PDF</strong>. El ícono de WhatsApp abre el chat con el mensaje y el link del presupuesto precargados. En el formulario, el botón verde <strong>Guardar e imprimir</strong> guarda y abre el comprobante en un solo paso; el botón verde <strong>Guardar y compartir por WhatsApp</strong> guarda, abre el chat del cliente con el enlace del presupuesto y deja el comprobante listo para revisar.</p>
         <p>La columna <strong>Historial</strong> resume el último evento de cada presupuesto; al hacer clic se despliega el detalle con la fecha de generación, las actualizaciones, los envíos por WhatsApp, las vistas previas/impresiones y las descargas de PDF.</p>
@@ -733,6 +801,9 @@
         <h3>11.1 Días disponibles y barras desplegables</h3>
         <p><strong>Días disponibles para "Presupuesto por"</strong> es una barra desplegable: tocá la barra y marcá los días que querés ofrecer (7, 15, 30, 45, 60 y 90). Para agregar otro, elegí un valor de la <strong>lista desplegable</strong> o seleccioná <strong>Otro valor (manual)</strong> y escribí los días; después apretá <strong>Guardar cambios</strong>. El valor queda disponible para futuros presupuestos. <strong>Días por defecto</strong> es un desplegable con esos mismos valores y es el que se aplica siempre en los presupuestos nuevos. El <strong>Costo del presupuesto por defecto</strong> funciona igual: se aplica en cada presupuesto nuevo y en el formulario aparece bloqueado.</p>
         <p>Todas las barras desplegables del sistema (presupuestos, órdenes, usuarios, tercerizados y configuración) tienen el mismo diseño moderno: flecha, bordes suaves y resaltado al seleccionar. Los desplegables compuestos se abren <strong>hacia abajo</strong> y empujan el contenido hacia abajo en lugar de tapar otros campos: la lista de días se muestra en columna con desplazamiento interno y la sección <strong>Permisos y accesos</strong> de Usuarios despliega sus módulos debajo de la cabecera.</p>
+
+        <h3>Contraseñas</h3>
+        <p>En la tarjeta <strong>Contraseñas</strong> podés pedir que cada persona elija la suya en el primer ingreso. Viene apagado; conviene activarlo cuando el sistema ya esté en uso.</p>
 
         <h3 id="sec-config-notif">11.2 Notificaciones del taller</h3>
         <p>En la tarjeta <strong>Notificaciones del taller</strong> se configura cada aviso con un check de habilitación, el canal y los días cuando corresponde. El <strong>mensaje es profesional y no se puede editar</strong>: los datos importantes (nombre del cliente, equipo, número de orden y días) aparecen resaltados con un candado y se completan automáticamente, por lo que no pueden borrarse ni modificarse. Los cambios se aplican al guardar y también podés <strong>Restablecer</strong> los valores originales.</p>
@@ -812,9 +883,9 @@
       <!-- Backend SQL -->
       <section id="sec-backend" class="manual-section">
         <h2><span class="material-symbols-outlined section-num-icon">database</span>15. Backend y base de datos SQL</h2>
-        <p>El backend es un proyecto independiente en su propio repositorio: <code>ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND</code>, construido con Node.js, Express y SQLite (SQL estándar), sin dependencias de servicios externos.</p>
+        <p>El backend es un proyecto independiente en su propio repositorio: <code>ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND</code>, construido con ASP.NET Core y SQL Server.</p>
         <h3>15.1 Puesta en marcha</h3>
-        <p>Clonar <code>https://github.com/softwereitsolutionscba-stack/ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND.git</code>, ejecutar <code>npm install</code> y luego <code>npm start</code>. Al iniciar se crea automáticamente la base de datos <code>datos/sistema.sqlite</code> a partir de <code>schema.sql</code> y la API queda disponible en <code>http://localhost:3001</code>.</p>
+        <p>Clonar <code>https://github.com/softwereitsolutionscba-stack/ITS_SIST_DE_GEST_TEC_PROFESIONAL_BACKEND.git</code>, y seguir los pasos de <code>INSTRUCTIVO.md</code>. Al iniciar se crea la base de datos y la API queda disponible en <code>http://localhost:3001</code>.</p>
         <h3>15.2 Tablas y API</h3>
         <p>El esquema cubre usuarios, clientes y empresas, órdenes de trabajo e historial, presupuestos, técnicos, tercerizados, remitos, notas de crédito, avisos/reportes, notificaciones, horas de desarrollo, configuración y catálogo de tipos, marcas y modelos. La API REST expone operaciones de lectura, alta, edición y baja para cada recurso, con CORS habilitado para el frontend Angular.</p>
       </section>

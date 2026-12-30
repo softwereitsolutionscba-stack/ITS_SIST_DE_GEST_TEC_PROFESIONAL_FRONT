@@ -194,7 +194,7 @@ export class HorasDesarrolloLocal {
     return this.leer<LicenciaDesarrollo>(KEY_LICENCIA, {
       modalidad: 'demo',
       demoDesde: '2026-11-28',
-      demoHasta: '2026-12-28',
+      demoHasta: '2099-12-28',
       activadaEn: null,
       credencialUsuario: 'cliente-demo',
     });

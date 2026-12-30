@@ -34,6 +34,16 @@ export class AlmacenLocal extends Almacen {
     this.escribir(CLAVE_RECURSO[recurso], this.lista<any>(recurso).filter(x => x.id !== id));
   }
 
+  registrarPago<T>(ordenId: number, pago: { fecha: string; importe: number; medio: string }): Promise<T> {
+    const pagos = this.lista<any>('ordenes').find(o => o.id === ordenId)?.pagos ?? [];
+    return this.actualizar<T>('ordenes', ordenId, { pagos: [...pagos, { ...pago, id: String(pagos.length + 1), usuario: 'Prueba' }] });
+  }
+
+  quitarPago<T>(ordenId: number, pagoId: string): Promise<T> {
+    const pagos = this.lista<any>('ordenes').find(o => o.id === ordenId)?.pagos ?? [];
+    return this.actualizar<T>('ordenes', ordenId, { pagos: pagos.filter((p: any) => p.id !== pagoId) });
+  }
+
   configuracion<T>(clave: ClaveConfiguracion): T | null {
     const local = CLAVE_CONFIGURACION[clave];
     return CONFIGURACION_TEXTO.includes(clave) ? localStorage.getItem(local) as T | null : this.leer<T | null>(local, null);
@@ -72,6 +82,8 @@ export class AlmacenLocal extends Almacen {
   async agregarEspecialidad(nombre: string): Promise<void> {
     this.escribir('st_tecnico_especialidades', [...this.leer<string[]>('st_tecnico_especialidades', []), nombre]);
   }
+
+  async refrescar(): Promise<void> {}
 
   firmas(): FirmaGuardada[] {
     return Object.entries(this.leer<Record<string, FirmaGuardada>>('st_firma_digital', {}))

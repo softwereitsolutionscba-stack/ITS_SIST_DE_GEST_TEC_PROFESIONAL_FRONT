@@ -26,7 +26,7 @@ function esCampoEditable(target: EventTarget | null): HTMLInputElement | HTMLTex
     if (!CAMPOS_TEXTUALES.includes(tipo) && tipo !== 'text') return null;
   }
   // El login se escribe tal cual.
-  if (el.closest('app-login')) return null;
+  if (el.closest('app-login, app-cambiar-contrasena')) return null;
   return el as HTMLInputElement | HTMLTextAreaElement;
 }
 

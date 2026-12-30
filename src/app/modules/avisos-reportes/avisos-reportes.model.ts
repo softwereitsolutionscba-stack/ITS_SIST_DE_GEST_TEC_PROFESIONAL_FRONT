@@ -1,7 +1,7 @@
 /** Modelos del módulo AVISOS – REPORTES – MESA DE AYUDA. */
 
 export type TipoComunicacion = 'Aviso' | 'Reporte';
-export type TipoNotificacionComunicacion = TipoComunicacion | 'Actualización';
+export type TipoNotificacionComunicacion = TipoComunicacion | 'Actualización' | 'Presupuesto';
 export type PrioridadComunicacion = 'Baja' | 'Normal' | 'Alta' | 'Crítica';
 
 export type EstadoAviso = 'Pendiente' | 'Leído' | 'Confirmado' | 'Resuelto' | 'Cerrado';

@@ -18,6 +18,8 @@
     </div>
   </div>
 
+  <app-aviso-edicion [control]="edicion"></app-aviso-edicion>
+
   <form [formGroup]="form" (ngSubmit)="guardar()" class="pf-form">
 
     <section class="pf-card pf-card--presupuesto" [class.pf-card--estado-abierto]="estadoDropdownOpen">

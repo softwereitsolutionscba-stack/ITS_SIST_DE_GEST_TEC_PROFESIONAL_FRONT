@@ -1,4 +1,5 @@
 import { AvisosService } from '../../../../core/ui/avisos.service';
+import { ControlEdicion } from '../../../../core/services/novedades.service';
 import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -51,6 +52,7 @@ const COMPONENTES_PC: ReadonlyArray<{ nombre: string; placeholder: string }> = [
 })
 export class PresupuestoFormComponent implements OnInit {
   private readonly avisos = inject(AvisosService);
+  readonly edicion = new ControlEdicion('presupuestos', 'este presupuesto');
 
   public readonly etiquetaComercial = APP_ETIQUETA_COMERCIAL;
 
@@ -335,6 +337,7 @@ export class PresupuestoFormComponent implements OnInit {
       this.id = presupuesto.id;
       this.nro = presupuesto.nro;
       this.patchForm(presupuesto);
+      this.edicion.abrir(presupuesto.id);
       return;
     }
 
@@ -1184,10 +1187,7 @@ export class PresupuestoFormComponent implements OnInit {
 
   private async compartirPorWhatsApp(presupuesto: Presupuesto): Promise<void> {
     const nombre = unirNombreApellido(presupuesto.nombre, presupuesto.apellido ?? '') || 'cliente';
-    const base = `${window.location.protocol}//${window.location.host}`;
-    const link = `${base}/presupuestos/${presupuesto.id}/imprimir`;
-    const mensaje = `Hola ${nombre}, te compartimos el presupuesto #${presupuesto.nro} por ${presupuesto.dias} días. ` +
-      `Podés verlo en: ${link}`;
+    const mensaje = this.service.mensajeParaCliente(presupuesto, nombre);
     await this.service.registrarEvento(presupuesto.id, 'Enviado por WhatsApp');
     window.open(linkWhatsApp(presupuesto.telefono, mensaje), '_blank');
   }
@@ -1248,6 +1248,8 @@ export class PresupuestoFormComponent implements OnInit {
     const detalleOtro = otroSeleccionado ? String(fv.detalleOtro ?? '').trim() : '';
     const detalle = detalleGeneral || detalleOtro || this.resumenItems(items);
 
+    if (!await this.edicion.puedeGuardar()) return;
+
     let clienteId = fv.clienteId ? Number(fv.clienteId) : undefined;
     if (this.crearClienteNuevo) {
       const telefono = String(fv.telefono ?? '').trim();
@@ -1306,6 +1308,8 @@ export class PresupuestoFormComponent implements OnInit {
       : await this.service.save(datos);
     if (esEdicion) {
       await this.service.registrarEvento(guardado.id, 'Presupuesto actualizado');
+      // Si falla el paso siguiente, al reintentar no se toma lo propio como un cambio ajeno.
+      this.edicion.abrir(guardado.id);
     }
     if (guardado.estado === 'Aceptado') {
       await this.presupuestoOrdenService.convertir(guardado);

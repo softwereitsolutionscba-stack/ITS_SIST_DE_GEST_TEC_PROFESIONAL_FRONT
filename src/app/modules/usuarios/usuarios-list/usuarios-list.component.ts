@@ -1,3 +1,4 @@
+import { alHaberNovedades } from '../../../core/services/novedades.service';
 import { AvisosService } from '../../../core/ui/avisos.service';
 import { ConfirmacionService } from '../../../core/ui/confirmacion.service';
 import { Component, OnInit, inject } from '@angular/core';
@@ -7,6 +8,7 @@ import { PermisoKey, PERMISOS, permisosPorRol } from '../permisos.model';
 import { LARGO_MINIMO_PASSWORD, UsuariosService, UsuarioRequest } from '../usuarios.service';
 import { TecnicosService } from '../../tecnicos/tecnicos.service';
 import { Tecnico } from '../../tecnicos/tecnico.model';
+import { porId, Tabla } from '../../../core/ui/tabla';
 import { mensajeDeError } from '../../../core/datos/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { dividirNombreCompleto, unirNombreApellido } from '../../../core/utils/nombres.utils';
@@ -122,6 +124,16 @@ export class UsuariosListComponent implements OnInit {
     this.permisosExpandidos = !this.permisosExpandidos;
   }
 
+  readonly porId = porId;
+  readonly tabla = new Tabla<Usuario>({
+    nombre: u => u.nombre, usuario: u => u.nombreUsuario, email: u => u.email, rol: u => u.rol,
+    tecnico: u => u.rol === 'Técnico Externo' ? this.nombreTecnico(u.tecnicoId) : '', estado: u => u.activo ? 'Activo' : 'Inactivo'
+  });
+
+  get filas(): Usuario[] {
+    return this.tabla.ver(this.usuariosFiltrados, this.busqueda);
+  }
+
   get usuariosFiltrados(): Usuario[] {
     const q = this.busqueda.trim().toLowerCase();
     if (!q) return this.usuarios;
@@ -138,7 +150,9 @@ export class UsuariosListComponent implements OnInit {
     private tecnicosService: TecnicosService,
     private authService: AuthService,
     private fb: FormBuilder
-  ) {}
+  ) {
+    alHaberNovedades(() => this.loadUsuarios());
+  }
 
   ngOnInit(): void {
     this.currentUserId = this.authService.getCurrentUserId();

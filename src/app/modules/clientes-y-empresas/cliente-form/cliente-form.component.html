@@ -52,6 +52,10 @@
         <small class="cf-error-msg" *ngIf="f['apellido'].invalid && f['apellido'].touched">El apellido es requerido.</small>
       </div>
     </div>
+    <div class="cf-field">
+      <label>DNI</label>
+      <input type="text" inputmode="numeric" formControlName="dni" (blur)="revisarRepetido()" placeholder="Ej: 30.000.000" />
+    </div>
   </div>
 
   <!-- Empresa: datos completos de la empresa -->
@@ -73,7 +77,7 @@
       </div>
       <div class="cf-field">
         <label>CUIT</label>
-        <input type="text" formControlName="cuit" placeholder="CUIT de la empresa" />
+        <input type="text" formControlName="cuit" (blur)="revisarRepetido()" placeholder="CUIT de la empresa" />
       </div>
     </div>
   </div>
@@ -88,7 +92,7 @@
     </div>
     <div class="cf-field">
       <label>Teléfono *</label>
-      <input type="text" formControlName="telefono"
+      <input type="text" formControlName="telefono" (blur)="revisarRepetido()"
         [class.input-error]="f['telefono'].invalid && f['telefono'].touched"
         placeholder="Ej: 3812 000000" />
       <small class="cf-error-msg" *ngIf="f['telefono'].invalid && f['telefono'].touched">El teléfono es requerido.</small>

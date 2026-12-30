@@ -239,9 +239,44 @@ describe('PrintOrderComponent', () => {
     expect(component.saldoAbonarConDescuento).toBe(5000);
   });
 
+  it('el total impreso menos la seña y los pagos da el saldo', () => {
+    component.orden = {
+      ...orden, politicaPresupuesto: 'noCobrar', sena: 5000, costoTotalCalculado: 30000, montoTotal: 25000, saldoPagar: 25000,
+      pagos: [{ id: 'a', fecha: '2026-12-26', importe: 10000, medio: 'Efectivo', usuario: 'x' }]
+    };
+    expect(component.totalFinal).toBe(30000);
+    expect(component.saldoAbonarConDescuento).toBe(15000);
+  });
+
   it('rotula como total el importe cuando no se cobra el presupuesto', () => {
     component.orden = { ...orden, politicaPresupuesto: 'noCobrar', costoTotalCalculado: 20000, montoTotal: 20000 };
     expect(component.etiquetaImportePresupuesto).toBe('TOTAL:');
     expect(component.importePresupuestoTexto).toBe('$ 20.000');
+  });
+
+  it('la clave del equipo sale solo en la parte del cliente', () => {
+    Object.assign(orden, { tipoBloqueo: 'PIN', pin: '4821' });
+    fixture.detectChanges();
+    const vista: HTMLElement = fixture.nativeElement;
+    expect(vista.querySelector('.security-box')!.textContent).toContain('••••');
+    expect(vista.querySelector('.security-box')!.textContent).not.toContain('4821');
+    expect(vista.querySelector('.copy-cliente')!.textContent).toContain('PIN 4821');
+  });
+
+  it('imprime el patrón como secuencia y la lista de control en el comprobante que firma el cliente', () => {
+    Object.assign(orden, { tipoBloqueo: 'Patrón', pin: '1258', listaControl: { enciende: 'si', camara: 'no' } });
+    fixture.detectChanges();
+    const cliente = fixture.nativeElement.querySelector('.copy-cliente').textContent;
+    expect(cliente).toContain('Patrón 1 - 2 - 5 - 8');
+    expect(cliente).toMatch(/Enciende: SÍ · Cámara: NO/);
+    expect(cliente).not.toContain('Audio');
+  });
+
+  it('descuenta los pagos del saldo', () => {
+    Object.assign(orden, { estado: 'Entregada', costoFinal: 50000, sena: 10000, politicaPresupuesto: 'noCobrar',
+      pagos: [{ id: 'a', fecha: '2026-12-26', importe: 15000, medio: 'Efectivo', usuario: 'x' }] });
+    fixture.detectChanges();
+    expect(component.saldoFinal).toBe(25000);
+    expect(fixture.nativeElement.textContent).toContain('PAGOS RECIBIDOS');
   });
 });

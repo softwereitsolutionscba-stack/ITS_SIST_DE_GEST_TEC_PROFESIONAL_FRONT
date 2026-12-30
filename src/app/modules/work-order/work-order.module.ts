@@ -1,4 +1,10 @@
 import { FechaPipe } from '../../core/utils/fecha.pipe';
+import { OrdenDirective, PaginadorComponent } from '../../core/ui/tabla';
+import { MenuAccionesComponent } from '../../core/ui/menu-acciones.component';
+import { AvisoEdicionComponent } from '../../core/ui/aviso-edicion.component';
+import { VacioComponent } from '../../core/ui/vacio.component';
+import { PagosOrdenComponent } from './components/pagos-orden/pagos-orden.component';
+import { TableroOrdenesComponent } from './components/tablero-ordenes/tablero-ordenes.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -25,7 +31,14 @@ import { FechaEntregaPickerComponent } from '../../core/components/fecha-entrega
     ClientesYEmpresasModule,
     QRCodeComponent,
     FechaEntregaPickerComponent,
-    PoliticasGarantiaComponent
+    PoliticasGarantiaComponent,
+    OrdenDirective,
+    PaginadorComponent,
+    MenuAccionesComponent,
+    VacioComponent,
+    AvisoEdicionComponent,
+    PagosOrdenComponent,
+    TableroOrdenesComponent
   ],
   declarations: [
     WorkOrderListComponent,

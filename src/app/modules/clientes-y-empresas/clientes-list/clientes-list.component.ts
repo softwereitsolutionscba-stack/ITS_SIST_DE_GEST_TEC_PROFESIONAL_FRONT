@@ -5,7 +5,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Cliente, HistorialEquipo } from '../cliente.model';
 import { ClientesYEmpresasService } from '../clientes.service';
+import { alHaberNovedades } from '../../../core/services/novedades.service';
 import { linkWhatsApp, normalizarTelefonoWhatsApp } from '../../../core/utils/whatsapp.utils';
+import { exportarExcel } from '../../../core/utils/excel.utils';
+import { fechaISO } from '../../../core/utils/fechas.utils';
+import { porId, Tabla } from '../../../core/ui/tabla';
 import { mensajeDeError } from '../../../core/datos/api.service';
 
 type Filtro = 'todos' | 'activos' | 'inactivos';
@@ -32,6 +36,33 @@ export class ClientesListComponent implements OnInit {
   dialogVisible = false;
   editingCliente: Cliente | undefined;
 
+  readonly porId = porId;
+  readonly tabla = new Tabla<Cliente>({
+    nombre: c => c.nombre, telefono: c => c.telefono, email: c => c.email, tipo: c => c.tipo,
+    estado: c => c.activo ? 'Activo' : 'Inactivo', alta: c => fechaISO(c.fechaCreacion)
+  }, 'nombre');
+
+  /** Las filas de la página actual. */
+  get filas(): Cliente[] {
+    return this.tabla.ver(this.clientesFiltrados, this.busqueda, this.filtroActivo, this.tipoFiltro);
+  }
+
+  /** Descarga lo que se está viendo: respeta los filtros y el orden, con todas las páginas. */
+  exportar(): void {
+    exportarExcel('Clientes', [
+      { titulo: 'Nombre / Razón social', valor: c => c.nombre },
+      { titulo: 'Tipo', valor: c => c.tipo === 'empresa' ? 'Empresa' : 'Cliente' },
+      { titulo: 'DNI', valor: c => c.dni },
+      { titulo: 'CUIT', valor: c => c.cuit },
+      { titulo: 'Contacto', valor: c => c.contacto },
+      { titulo: 'Teléfono', valor: c => c.telefono },
+      { titulo: 'Email', valor: c => c.email },
+      { titulo: 'Domicilio', valor: c => c.domicilio },
+      { titulo: 'Estado', valor: c => c.activo ? 'Activo' : 'Inactivo' },
+      { titulo: 'Alta', valor: c => c.fechaCreacion, tipo: 'fecha' }
+    ], this.tabla.ordenada(this.clientesFiltrados));
+  }
+
   get clientesFiltrados(): Cliente[] {
     let lista = this.clientes;
 
@@ -52,11 +83,13 @@ export class ClientesListComponent implements OnInit {
     return lista.filter(c =>
       c.nombre.toLowerCase().includes(q) ||
       c.email.toLowerCase().includes(q) ||
-      c.telefono.includes(q)
+      c.telefono.includes(q) ||
+      (c.dni ?? '').toLowerCase().includes(q)
     );
   }
 
   constructor(private service: ClientesYEmpresasService, private route: ActivatedRoute, private router: Router) {
+    alHaberNovedades(() => this.loadClientes());
     // El buscador de la barra superior abre un cliente con ?ver=ID.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(parametros => {
       const id = Number(parametros.get('ver'));
@@ -102,6 +135,13 @@ export class ClientesListComponent implements OnInit {
     this.loadClientes();
     this.dialogVisible = false;
     this.showToast('success', this.editingCliente ? 'Cliente actualizado.' : 'Cliente creado.');
+  }
+
+  /** Quiso cargar uno que ya estaba: se abre el que existe. */
+  onClienteExistente(cliente: Cliente): void {
+    this.dialogVisible = false;
+    this.verCliente(cliente);
+    this.showToast('success', 'Este cliente ya estaba cargado.');
   }
 
   async confirmDelete(cliente: Cliente): Promise<void> {

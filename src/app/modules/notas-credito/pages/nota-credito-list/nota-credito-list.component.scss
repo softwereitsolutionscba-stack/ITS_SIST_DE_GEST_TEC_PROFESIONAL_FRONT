@@ -21,13 +21,13 @@ $font: 'Inter', sans-serif;
   h1 {
     margin: 0 0 4px;
     font: 700 22px $font;
-    color: #191c1e;
+    color: var(--t-191c1e, #191c1e);
   }
 
   p {
     margin: 0;
     font: 400 13px $font;
-    color: #6d7a77;
+    color: var(--t-6d7a77, #6d7a77);
   }
 
   &__actions {
@@ -40,9 +40,9 @@ $font: 'Inter', sans-serif;
 }
 
 .nc-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--b-e2e8f0, #e2e8f0);
   border-radius: 14px;
-  background: #fff;
+  background: var(--f-ffffff, #fff);
   box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
   overflow: hidden;
 }
@@ -52,7 +52,7 @@ $font: 'Inter', sans-serif;
   align-items: center;
   gap: 8px;
   padding: 12px 18px;
-  border-bottom: 1px solid #eef2f6;
+  border-bottom: 1px solid var(--b-eef2f6, #eef2f6);
 
   .material-symbols-outlined { font-size: 20px; color: #94a3b8; }
 
@@ -62,7 +62,7 @@ $font: 'Inter', sans-serif;
     outline: none;
     background: transparent;
     font: 500 13px $font;
-    color: #191c1e;
+    color: var(--t-191c1e, #191c1e);
 
     &::placeholder { color: #94a3b8; }
   }
@@ -70,7 +70,7 @@ $font: 'Inter', sans-serif;
 
 .nc-count {
   font: 700 11px $font;
-  color: #64748b;
+  color: var(--t-64748b, #64748b);
   white-space: nowrap;
 }
 
@@ -95,9 +95,9 @@ $font: 'Inter', sans-serif;
 
   th {
     padding: 10px 14px;
-    border-bottom: 1px solid #eef2f6;
-    background: #f8fafc;
-    color: #64748b;
+    border-bottom: 1px solid var(--b-eef2f6, #eef2f6);
+    background: var(--f-f8fafc, #f8fafc);
+    color: var(--t-64748b, #64748b);
     font: 700 10.5px $font;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -107,19 +107,19 @@ $font: 'Inter', sans-serif;
 
   td {
     padding: 12px 14px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--b-f1f5f9, #f1f5f9);
     font: 500 12.5px $font;
-    color: #334155;
+    color: var(--t-334155, #334155);
     vertical-align: top;
   }
 
   tr:last-child td { border-bottom: none; }
-  tr:hover td { background: #fafcfb; }
+  tr:hover td { background: var(--f-fafcfb, #fafcfb); }
 
   td strong {
     display: block;
     font: 700 13px $font;
-    color: #1e293b;
+    color: var(--t-1e293b, #1e293b);
   }
 
   td small {
@@ -130,11 +130,11 @@ $font: 'Inter', sans-serif;
   }
 }
 
-.nc-nro { font-weight: 800; color: #1e293b; }
-.nc-valor { font-weight: 700; color: $primary; white-space: nowrap; }
+.nc-nro { font-weight: 800; color: var(--t-1e293b, #1e293b); }
+.nc-valor { font-weight: 700; color: var(--t-00685f, $primary); white-space: nowrap; }
 .nc-detalle {
   max-width: 360px;
-  color: #475569;
+  color: var(--t-475569, #475569);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -163,10 +163,10 @@ $font: 'Inter', sans-serif;
   }
 
   &--ghost {
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    color: #334155;
+    border: 1px solid var(--b-cbd5e1, #cbd5e1);
+    background: var(--f-ffffff, #fff);
+    color: var(--t-334155, #334155);
 
-    &:hover { background: #f1f5f9; }
+    &:hover { background: var(--f-f1f5f9, #f1f5f9); }
   }
 }

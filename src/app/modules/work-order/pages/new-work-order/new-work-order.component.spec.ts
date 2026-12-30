@@ -738,4 +738,20 @@ describe('NewWorkOrderComponent', () => {
     expect(component.costoTotal).toBe(20000);
     expect(component.montoTotalCalculado).toBe(5000);
   });
+
+  it('la lista de control distingue sí, no y «no se comprobó», y cuenta como cambio sin guardar', () => {
+    component.recordarInicio();
+    component.responderControl('pantalla', 'si');
+    component.responderControl('audio', 'no');
+    expect(component.tieneCambiosSinGuardar()).toBeTrue();
+    component.responderControl('audio');
+    expect(component.listaControl).toEqual({ pantalla: 'si' });
+    component.responderControl('pantalla');
+    expect(component.tieneCambiosSinGuardar()).toBeFalse();
+  });
+
+  it('en una orden nueva la clave se ve mientras se carga', () => {
+    expect(component.pinOculto).toBeFalse();
+    expect(component.ordenGuardada).toBeNull();
+  });
 });

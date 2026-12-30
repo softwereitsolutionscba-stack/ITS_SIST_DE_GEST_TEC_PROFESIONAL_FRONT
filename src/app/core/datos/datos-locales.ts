@@ -29,6 +29,7 @@ export const CLAVE_CONFIGURACION: Record<ClaveConfiguracion, string> = {
   'campos-presupuesto': 'st_config_campos_presupuesto',
   'avisos-reportes': 'st_avisos_reportes_config',
   'desarrollo': 'st_config_desarrollo',
+  'seguridad': 'st_config_seguridad',
 };
 
 /** Estas se guardaban como texto simple, no como JSON. */

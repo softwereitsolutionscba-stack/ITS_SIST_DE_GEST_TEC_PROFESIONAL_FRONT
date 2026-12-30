@@ -23,7 +23,8 @@ export class ConfirmacionService {
     return new Promise(resolve => this.responder = resolve);
   }
 
-  eliminar(titulo: string, nombre: string, detalle = 'No se puede deshacer.'): Promise<boolean> {
+  /** Sin `detalle` avisa que va a la papelera; lo que no pasa por ella tiene que aclararlo. */
+  eliminar(titulo: string, nombre: string, detalle = 'Queda 30 días en la Papelera, donde un administrador lo puede recuperar.'): Promise<boolean> {
     return this.preguntar({ titulo, nombre, detalle, aceptar: 'Eliminar', peligro: true });
   }
 

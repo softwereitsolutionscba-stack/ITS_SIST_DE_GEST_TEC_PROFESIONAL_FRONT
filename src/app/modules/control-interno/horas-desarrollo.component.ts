@@ -307,7 +307,7 @@ export class HorasDesarrolloComponent implements OnInit, OnDestroy {
   }
 
   async eliminar(registro: RegistroHoraDesarrollo): Promise<void> {
-    if (!await this.confirmacion.eliminar('¿Eliminar este registro de horas?', `${formatearFechaDocumento(registro.fecha)} · ${registro.proyecto}`)) return;
+    if (!await this.confirmacion.eliminar('¿Eliminar este registro de horas?', `${formatearFechaDocumento(registro.fecha)} · ${registro.proyecto}`, 'No se puede deshacer.')) return;
     await this.servicio.eliminar(registro.id);
     if (this.editandoId === registro.id) this.nuevoRegistro();
     this.recargar();

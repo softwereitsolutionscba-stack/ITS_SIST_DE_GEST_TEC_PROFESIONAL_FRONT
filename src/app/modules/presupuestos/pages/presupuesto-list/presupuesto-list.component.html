@@ -11,6 +11,10 @@
         <span class="material-symbols-outlined">add</span>
         Nuevo presupuesto
       </button>
+      <button type="button" class="btn-solid btn-solid--blue" (click)="exportar()" [disabled]="!filtrados.length">
+        <span class="material-symbols-outlined">download</span>
+        Exportar a Excel
+      </button>
       <button type="button" class="btn-solid btn-solid--orange" routerLink="/dashboard">
         <span class="material-symbols-outlined">arrow_back</span>
         Volver al inicio
@@ -31,12 +35,10 @@
     </p>
     <app-aviso [(texto)]="mensaje"></app-aviso>
 
-    <div class="pl-empty" *ngIf="filtrados.length === 0">
-      <span class="material-symbols-outlined">request_quote</span>
-      <p *ngIf="!soloEnsamblaje && presupuestos.length === 0">Todavía no hay presupuestos. Creá el primero con el botón “Nuevo presupuesto”.</p>
-      <p *ngIf="!soloEnsamblaje && presupuestos.length > 0">No hay presupuestos que coincidan con la búsqueda.</p>
-      <p *ngIf="soloEnsamblaje">No hay equipos pendientes de ensamblaje. Mové a ensamblar un presupuesto aceptado desde el listado general.</p>
-    </div>
+    <app-vacio *ngIf="filtrados.length === 0 && !soloEnsamblaje" icono="request_quote" mensaje="Todavía no cargaste presupuestos"
+      boton="Cargar el primero" [filtrado]="presupuestos.length > 0" (crear)="nuevo()"></app-vacio>
+    <app-vacio *ngIf="filtrados.length === 0 && soloEnsamblaje" icono="hardware" [filtrado]="!!busqueda.trim()"
+      mensaje="No hay equipos pendientes de ensamblaje. Mové a ensamblar un presupuesto aceptado desde el listado general."></app-vacio>
 
     <div class="pl-table-wrap" *ngIf="filtrados.length > 0">
       <table class="pl-table">
@@ -54,20 +56,20 @@
         </colgroup>
         <thead>
           <tr>
-            <th>#</th>
-            <th>Fecha</th>
-            <th>Cliente</th>
-            <th>Tipo</th>
-            <th>Orden</th>
-            <th>Valor</th>
-            <th>Validez</th>
-            <th>Estado</th>
-            <th>Historial</th>
+            <th appOrden="nro" [tabla]="tabla">#</th>
+            <th appOrden="fecha" [tabla]="tabla">Fecha</th>
+            <th appOrden="cliente" [tabla]="tabla">Cliente</th>
+            <th appOrden="tipo" [tabla]="tabla">Tipo</th>
+            <th appOrden="orden" [tabla]="tabla">Orden</th>
+            <th appOrden="valor" [tabla]="tabla">Valor</th>
+            <th appOrden="validez" [tabla]="tabla">Validez</th>
+            <th appOrden="estado" [tabla]="tabla">Estado</th>
+            <th appOrden="historial" [tabla]="tabla">Historial</th>
             <th class="pl-acciones">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <ng-container *ngFor="let p of filtrados">
+          <ng-container *ngFor="let p of filas; trackBy: porId">
           <tr>
             <td class="pl-nro">#{{ p.nro }}</td>
             <td class="text-nowrap">{{ p.fecha | fecha }}</td>
@@ -144,10 +146,6 @@
               </button>
             </td>
             <td class="pl-acciones">
-              <button type="button" class="btn-icon btn-icon--link" *ngIf="ordenOrigen(p)"
-                (click)="abrirOrdenOrigen(p)" title="Abrir orden vinculada">
-                <span class="material-symbols-outlined">link</span>
-              </button>
               <div class="mo-estado" *ngIf="ordenVinculada(p) as orden">
                 <button type="button" class="mo-estado__trigger"
                   [ngClass]="claseEstadoOrden(orden.estado || 'Ingresada')"
@@ -184,35 +182,41 @@
                 <div class="mo-estado__backdrop" *ngIf="moverOrdenDropdownAbierto === p.id"
                   (click)="moverOrdenDropdownAbierto = null"></div>
               </div>
-              <button type="button" class="btn-icon btn-icon--tool"
-                      *ngIf="accionEnsamblaje(p)"
-                      [title]="accionEnsamblaje(p) || ''" (click)="moverAEnsamblar(p)">
-                <span class="material-symbols-outlined">hardware</span>
-              </button>
-              <button type="button" class="btn-icon btn-icon--convert"
-                      *ngIf="p.estado === 'Aceptado' && !p.ordenReparacionId"
-                      title="Convertir en orden de reparación" (click)="convertirEnOrden(p)">
-                <span class="material-symbols-outlined">build</span>
-              </button>
-              <button type="button" class="btn-icon btn-icon--whatsapp" title="Enviar por WhatsApp" (click)="compartirWhatsApp(p)">
-                <i class="fa fa-whatsapp"></i>
-              </button>
-              <button type="button" class="btn-icon" *ngIf="clienteDePresupuesto(p)"
-                [class.btn-icon--historial]="!clienteBloqueado(p)"
-                [class.btn-icon--delete]="clienteBloqueado(p)"
-                (click)="toggleBloqueoCliente(p)"
-                [title]="clienteBloqueado(p) ? 'Activar cliente' : 'Bloquear cliente'">
-                <span class="material-symbols-outlined">{{ clienteBloqueado(p) ? 'lock_open' : 'lock' }}</span>
-              </button>
-              <button type="button" class="btn-icon btn-icon--print" title="Ver e imprimir" (click)="verImprimir(p)">
-                <span class="material-symbols-outlined">print</span>
-              </button>
-              <button type="button" class="btn-icon btn-icon--view" title="Ver" (click)="verPresupuesto(p)">
-                <span class="material-symbols-outlined">visibility</span>
-              </button>
-              <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(p)">
-                <span class="material-symbols-outlined">delete</span>
-              </button>
+              <app-menu-acciones>
+                <button type="button" class="btn-icon btn-icon--link" *ngIf="ordenOrigen(p)"
+                  (click)="abrirOrdenOrigen(p)" title="Abrir orden vinculada">
+                  <span class="material-symbols-outlined">link</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--tool"
+                        *ngIf="accionEnsamblaje(p)"
+                        [title]="accionEnsamblaje(p) || ''" (click)="moverAEnsamblar(p)">
+                  <span class="material-symbols-outlined">hardware</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--convert"
+                        *ngIf="p.estado === 'Aceptado' && !p.ordenReparacionId"
+                        title="Convertir en orden de reparación" (click)="convertirEnOrden(p)">
+                  <span class="material-symbols-outlined">build</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--whatsapp" title="Enviar por WhatsApp" (click)="compartirWhatsApp(p)">
+                  <i class="fa fa-whatsapp"></i>
+                </button>
+                <button type="button" class="btn-icon" *ngIf="clienteDePresupuesto(p)"
+                  [class.btn-icon--historial]="!clienteBloqueado(p)"
+                  [class.btn-icon--delete]="clienteBloqueado(p)"
+                  (click)="toggleBloqueoCliente(p)"
+                  [title]="clienteBloqueado(p) ? 'Activar cliente' : 'Bloquear cliente'">
+                  <span class="material-symbols-outlined">{{ clienteBloqueado(p) ? 'lock_open' : 'lock' }}</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--print" title="Ver e imprimir" (click)="verImprimir(p)">
+                  <span class="material-symbols-outlined">print</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--view" title="Ver" (click)="verPresupuesto(p)">
+                  <span class="material-symbols-outlined">visibility</span>
+                </button>
+                <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(p)">
+                  <span class="material-symbols-outlined">delete</span>
+                </button>
+              </app-menu-acciones>
             </td>
           </tr>
           <tr class="pl-historial-row" *ngIf="historialAbierto === p.id">
@@ -240,5 +244,6 @@
         </tbody>
       </table>
     </div>
+    <app-paginador [tabla]="tabla"></app-paginador>
   </div>
 </div>

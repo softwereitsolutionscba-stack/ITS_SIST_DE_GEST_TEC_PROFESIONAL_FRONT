@@ -1,10 +1,11 @@
 import { hoyISO } from '../../core/utils/fechas.utils';
+import { alHaberNovedades } from '../../core/services/novedades.service';
 import { AvisosService } from '../../core/ui/avisos.service';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { skip } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { FechaEntregaPickerComponent } from '../../core/components/fecha-entrega-picker/fecha-entrega-picker.component';
@@ -66,6 +67,7 @@ type TabModule =
 })
 export class AvisosReportesComponent implements OnInit {
   private readonly avisos = inject(AvisosService);
+  readonly router = inject(Router);
 
   tab: TabModule = 'nuevo';
   tipoNuevo: TipoComunicacion = 'Aviso';
@@ -126,6 +128,7 @@ export class AvisosReportesComponent implements OnInit {
     private tecnicosService: TecnicosService,
     private route: ActivatedRoute
   ) {
+    alHaberNovedades(() => this.actualizarListas());
     this.config = this.service.getConfig();
     this.form = this.formVacia();
     this.actualizacionForm = this.actualizacionVacia();

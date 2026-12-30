@@ -31,7 +31,7 @@ import { AuthService } from '../../services/auth.service';
     </section>
   `,
   styles: [`
-    .importar { background: #fff7ed; border: 1px solid #fdba74; border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; color: #431407; }
+    .importar { background: var(--f-fff7ed, #fff7ed); border: 1px solid #fdba74; border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; color: var(--t-431407, #431407); }
     h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1.05rem; }
     p { margin: 0 0 10px; }
     button { border: 0; border-radius: 10px; padding: 10px 18px; background: #c2410c; color: #fff; font-weight: 700; }

@@ -26,26 +26,23 @@
 
     <app-aviso [(texto)]="mensaje"></app-aviso>
 
-    <div class="nc-empty" *ngIf="filtradas.length === 0">
-      <span class="material-symbols-outlined">receipt_long</span>
-      <p *ngIf="notas.length === 0">Todavía no hay notas de crédito. Creá la primera con el botón “Nueva nota de crédito”.</p>
-      <p *ngIf="notas.length > 0">No hay notas que coincidan con la búsqueda.</p>
-    </div>
+    <app-vacio *ngIf="filtradas.length === 0" icono="receipt_long" mensaje="Todavía no cargaste notas de crédito"
+      boton="Cargar la primera" [filtrado]="notas.length > 0" (crear)="nueva()"></app-vacio>
 
     <div class="nc-table-wrap" *ngIf="filtradas.length > 0">
       <table class="nc-table">
         <thead>
           <tr>
-            <th>#</th>
-            <th>Fecha</th>
-            <th>Cliente</th>
-            <th>Monto</th>
-            <th>Detalle</th>
+            <th appOrden="nro" [tabla]="tabla">#</th>
+            <th appOrden="fecha" [tabla]="tabla">Fecha</th>
+            <th appOrden="cliente" [tabla]="tabla">Cliente</th>
+            <th appOrden="monto" [tabla]="tabla">Monto</th>
+            <th appOrden="detalle" [tabla]="tabla">Detalle</th>
             <th class="nc-acciones">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let n of filtradas">
+          <tr *ngFor="let n of filas; trackBy: porId">
             <td class="nc-nro">#{{ n.nro }}</td>
             <td>{{ fechaBonita(n.fecha) }}</td>
             <td>
@@ -58,23 +55,26 @@
             <td class="nc-detalle">{{ n.detalle }}</td>
             <td class="nc-acciones">
               <div class="action-btns">
-                <button type="button" class="btn-icon btn-icon--whatsapp" title="Compartir vía WhatsApp" (click)="compartirWhatsApp(n)">
-                  <i class="fa fa-whatsapp"></i>
-                </button>
-                <button type="button" class="btn-icon btn-icon--print" title="Ver e imprimir" (click)="verImprimir(n)">
-                  <span class="material-symbols-outlined">print</span>
-                </button>
-                <button type="button" class="btn-icon btn-icon--edit" title="Editar" (click)="editar(n)">
-                  <span class="material-symbols-outlined">edit</span>
-                </button>
-                <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(n)">
-                  <span class="material-symbols-outlined">delete</span>
-                </button>
+                <app-menu-acciones>
+                  <button type="button" class="btn-icon btn-icon--whatsapp" title="Compartir vía WhatsApp" (click)="compartirWhatsApp(n)">
+                    <i class="fa fa-whatsapp"></i>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--print" title="Ver e imprimir" (click)="verImprimir(n)">
+                    <span class="material-symbols-outlined">print</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--edit" title="Editar" (click)="editar(n)">
+                    <span class="material-symbols-outlined">edit</span>
+                  </button>
+                  <button type="button" class="btn-icon btn-icon--delete" title="Eliminar" (click)="eliminar(n)">
+                    <span class="material-symbols-outlined">delete</span>
+                  </button>
+                </app-menu-acciones>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <app-paginador [tabla]="tabla"></app-paginador>
   </div>
 </div>

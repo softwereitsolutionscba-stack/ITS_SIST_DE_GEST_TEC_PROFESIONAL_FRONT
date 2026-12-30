@@ -1,0 +1,213 @@
+// Modo oscuro (ver core/services/tema.service.ts).
+//
+// En los estilos, cada color claro se escribe con su reemplazo: `var(--f-ffffff, #fff)`.
+// La letra dice para qué se usa (f: fondo, t: texto, b: borde) y sigue el color del modo claro.
+// Sin modo oscuro la variable no existe y vale el color original. Para un color nuevo
+// alcanza con usarlo así y agregar acá su versión oscura.
+//
+// Solo en pantalla: lo que se imprime es siempre claro.
+@media screen {
+  html[data-oscuro] {
+    color-scheme: dark;
+
+    // Fondos
+    --f-bcc9c6: #576271;
+    --f-cbd5e1: #475160;
+    --f-d1f5e0: #154a32;
+    --f-d5e0f8: #3a4452;
+    --f-d7dee6: #3c4755;
+    --f-d8f1ec: #1d4841;
+    --f-dbeafe: #303a48;
+    --f-dcf4ed: #1c443b;
+    --f-dcfce7: #0f4128;
+    --f-e0e7ff: #313b49;
+    --f-e0f2fe: #2a3441;
+    --f-e2e8f0: #323c4a;
+    --f-e6f4f2: #283240;
+    --f-e6f4f3: #283240;
+    --f-e7f9ef: #213c2f;
+    --f-e8eef0: #2c3644;
+    --f-e8f5f2: #27313e;
+    --f-eaf7f4: #252f3c;
+    --f-eceef0: #2b3543;
+    --f-ecfeff: #1f2936;
+    --f-ede9fe: #3f3856;
+    --f-eef2f5: #27313f;
+    --f-eef2ff: #26303e;
+    --f-eefaf5: #222c39;
+    --f-eefaf7: #222c39;
+    --f-eefbf8: #212b38;
+    --f-eff6ff: #242d3b;
+    --f-f0f9f7: #222c39;
+    --f-f0faf8: #212b38;
+    --f-f0faf9: #212b38;
+    --f-f0fdf4: #213629;
+    --f-f1f5f4: #252e3c;
+    --f-f1f5f9: #242e3b;
+    --f-f1f7f6: #232d3a;
+    --f-f1faf8: #212b38;
+    --f-f2f4f6: #252f3c;
+    --f-f2fbf8: #202a37;
+    --f-f2fbf9: #202a37;
+    --f-f5f3ff: #353145;
+    --f-f5fbfa: #1f2936;
+    --f-f6fbfa: #1f2936;
+    --f-f6fcfa: #1f2835;
+    --f-f7f0ed: #27313e;
+    --f-f7f9fb: #0d141e;
+    --f-f7fcfa: #1e2835;
+    --f-f7fcfb: #1e2835;
+    --f-f8faf9: #1f2936;
+    --f-f8fafc: #1f2936;
+    --f-f8fffd: #1c2532;
+    --f-fafafa: #1f2835;
+    --f-fafcfb: #1e2734;
+    --f-fafcff: #1d2634;
+    --f-fbfdfd: #1c2633;
+    --f-fbfefd: #1c2532;
+    --f-fbfffe: #1b2431;
+    --f-fecaca: #754244;
+    --f-fee2e2: #5a3435;
+    --f-fef2f2: #442d2d;
+    --f-fef3c7: #413603;
+    --f-fef9ec: #372f1b;
+    --f-ffedd5: #4e3408;
+    --f-fff1e6: #443121;
+    --f-fff2d9: #463305;
+    --f-fff7ed: #3c2e1d;
+    --f-fff8e8: #392f18;
+    --f-fff8ec: #392f1b;
+    --f-fff9eb: #372f1b;
+    --f-fff9ec: #382f1b;
+    --f-fffbeb: #342e17;
+    --f-ffffff: #1a2330;
+
+    // Textos
+    --t-000000: #ffffff;
+    --t-002f2b: #92bfb9;
+    --t-00403b: #89c1ba;
+    --t-00564e: #7ec4b9;
+    --t-00685f: #74c6bb;
+    --t-0369a1: #6bbdfa;
+    --t-059669: #5acd9d;
+    --t-0891b2: #56c4e7;
+    --t-0f172a: #dce3ec;
+    --t-0f2e29: #9bbdb6;
+    --t-111111: #e1e7f0;
+    --t-163b37: #96beb8;
+    --t-166534: #7ec891;
+    --t-16a34a: #74cb86;
+    --t-191c1e: #dae0e9;
+    --t-1a2f2c: #a2bab6;
+    --t-1a9e50: #70cc89;
+    --t-1e293b: #d1d8e0;
+    --t-1e3a8a: #92b3fc;
+    --t-1e40af: #92b3fc;
+    --t-2563eb: #8eb4fc;
+    --t-263238: #cdd3dc;
+    --t-334155: #c3cad2;
+    --t-3730a3: #a2adfe;
+    --t-3b82f6: #88b5ff;
+    --t-3d4947: #c0c6cf;
+    --t-40615c: #99bdb7;
+    --t-431407: #e0a493;
+    --t-4338ca: #a1adfe;
+    --t-451a03: #dda68d;
+    --t-475569: #b8bec7;
+    --t-4f46e5: #a1adff;
+    --t-52605d: #b4bac2;
+    --t-64748b: #a8aeb7;
+    --t-6b4a12: #d3ad78;
+    --t-6d28d9: #b7a5fc;
+    --t-6d7a77: #a6acb5;
+    --t-78350f: #ec9f7a;
+    --t-7a8f8c: #a4bab6;
+    --t-7c2d12: #f4997d;
+    --t-7c3aed: #b7a5fc;
+    --t-7c4a03: #e0a76d;
+    --t-8a4f00: #e6a466;
+    --t-92400e: #f59a6e;
+    --t-9a3412: #fb9577;
+    --t-b45309: #f79a66;
+    --t-b91c1c: #fc9286;
+    --t-b96b0b: #efa056;
+    --t-c2410c: #fa9675;
+    --t-c27c0e: #e9a44e;
+    --t-d48313: #eca252;
+    --t-d97706: #f19e5a;
+    --t-dc2626: #fc9286;
+    --t-ea580c: #fa9771;
+    --t-ef4444: #fc9289;
+
+    // Bordes
+    --b-000000: #79818c;
+    --b-00564e: #4f958b;
+    --b-00685f: #43968c;
+    --b-15803d: #429c5b;
+    --b-191c1e: #79818c;
+    --b-64748b: #79818c;
+    --b-7c3aed: #8a75cd;
+    --b-9fc9c3: #255751;
+    --b-b6e3dc: #225751;
+    --b-b91c1c: #c86459;
+    --b-b9e2da: #28574f;
+    --b-bbf7d0: #29583d;
+    --b-bcc9c6: #49525f;
+    --b-bdf0d2: #26593f;
+    --b-bfcfcc: #464f5c;
+    --b-bfdbfe: #324f72;
+    --b-bfe3dd: #2e5550;
+    --b-c6d6d3: #424c59;
+    --b-c6e7de: #31554d;
+    --b-c7d2fe: #414a73;
+    --b-cbd5d1: #424b59;
+    --b-cbd5e1: #414b58;
+    --b-cbdedb: #3f4855;
+    --b-cbe6e1: #37544f;
+    --b-cdeae4: #35544e;
+    --b-d5e3e1: #3c4552;
+    --b-d7dee6: #3d4653;
+    --b-d7e7e2: #3a4350;
+    --b-dbe4e8: #3b4450;
+    --b-dc2626: #c8645a;
+    --b-ddd6fe: #4f466e;
+    --b-dfe7ea: #39424f;
+    --b-e2e8f0: #38414e;
+    --b-e6ecef: #363f4c;
+    --b-e7d5cc: #5a4940;
+    --b-ecc57e: #60491b;
+    --b-edf1f5: #343d49;
+    --b-edf2f1: #343d49;
+    --b-eef2f1: #343d49;
+    --b-eef2f5: #333c49;
+    --b-eef2f6: #333c49;
+    --b-f1f5f9: #323b47;
+    --b-f8dfae: #5f491a;
+    --b-f8fafc: #303845;
+    --b-fcd9a4: #62481b;
+    --b-fecaca: #6e3d3e;
+    --b-fed7aa: #65461e;
+    --b-ffffff: #2d3642;
+
+    body {
+      background: var(--f-f7f9fb);
+      color: var(--t-191c1e);
+    }
+
+    // Lo que viene de CoreUI.
+    --cui-body-color: #e6eaf0;
+    --cui-body-bg: #1b232e;
+    --cui-secondary-color: #a9b3c1;
+    --cui-border-color: #323c4a;
+
+    // Los comprobantes se ven y se descargan como papel blanco.
+    .papel {
+      color-scheme: light;
+      color: #191c1e;
+
+      @each $variable in (--f-bcc9c6, --f-cbd5e1, --f-d1f5e0, --f-d5e0f8, --f-d7dee6, --f-d8f1ec, --f-dbeafe, --f-dcf4ed, --f-dcfce7, --f-e0e7ff, --f-e0f2fe, --f-e2e8f0, --f-e6f4f2, --f-e6f4f3, --f-e7f9ef, --f-e8eef0, --f-e8f5f2, --f-eaf7f4, --f-eceef0, --f-ecfeff, --f-ede9fe, --f-eef2f5, --f-eef2ff, --f-eefaf5, --f-eefaf7, --f-eefbf8, --f-eff6ff, --f-f0f9f7, --f-f0faf8, --f-f0faf9, --f-f0fdf4, --f-f1f5f4, --f-f1f5f9, --f-f1f7f6, --f-f1faf8, --f-f2f4f6, --f-f2fbf8, --f-f2fbf9, --f-f5f3ff, --f-f5fbfa, --f-f6fbfa, --f-f6fcfa, --f-f7f0ed, --f-f7f9fb, --f-f7fcfa, --f-f7fcfb, --f-f8faf9, --f-f8fafc, --f-f8fffd, --f-fafafa, --f-fafcfb, --f-fafcff, --f-fbfdfd, --f-fbfefd, --f-fbfffe, --f-fecaca, --f-fee2e2, --f-fef2f2, --f-fef3c7, --f-fef9ec, --f-ffedd5, --f-fff1e6, --f-fff2d9, --f-fff7ed, --f-fff8e8, --f-fff8ec, --f-fff9eb, --f-fff9ec, --f-fffbeb, --f-ffffff, --t-000000, --t-002f2b, --t-00403b, --t-00564e, --t-00685f, --t-0369a1, --t-059669, --t-0891b2, --t-0f172a, --t-0f2e29, --t-111111, --t-163b37, --t-166534, --t-16a34a, --t-191c1e, --t-1a2f2c, --t-1a9e50, --t-1e293b, --t-1e3a8a, --t-1e40af, --t-2563eb, --t-263238, --t-334155, --t-3730a3, --t-3b82f6, --t-3d4947, --t-40615c, --t-431407, --t-4338ca, --t-451a03, --t-475569, --t-4f46e5, --t-52605d, --t-64748b, --t-6b4a12, --t-6d28d9, --t-6d7a77, --t-78350f, --t-7a8f8c, --t-7c2d12, --t-7c3aed, --t-7c4a03, --t-8a4f00, --t-92400e, --t-9a3412, --t-b45309, --t-b91c1c, --t-b96b0b, --t-c2410c, --t-c27c0e, --t-d48313, --t-d97706, --t-dc2626, --t-ea580c, --t-ef4444, --b-000000, --b-00564e, --b-00685f, --b-15803d, --b-191c1e, --b-64748b, --b-7c3aed, --b-9fc9c3, --b-b6e3dc, --b-b91c1c, --b-b9e2da, --b-bbf7d0, --b-bcc9c6, --b-bdf0d2, --b-bfcfcc, --b-bfdbfe, --b-bfe3dd, --b-c6d6d3, --b-c6e7de, --b-c7d2fe, --b-cbd5d1, --b-cbd5e1, --b-cbdedb, --b-cbe6e1, --b-cdeae4, --b-d5e3e1, --b-d7dee6, --b-d7e7e2, --b-dbe4e8, --b-dc2626, --b-ddd6fe, --b-dfe7ea, --b-e2e8f0, --b-e6ecef, --b-e7d5cc, --b-ecc57e, --b-edf1f5, --b-edf2f1, --b-eef2f1, --b-eef2f5, --b-eef2f6, --b-f1f5f9, --b-f8dfae, --b-f8fafc, --b-fcd9a4, --b-fecaca, --b-fed7aa, --b-ffffff) {
+        #{$variable}: initial;
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { Routes, RouterModule } from '@angular/router';
 import { DefaultLayoutComponent } from './core/layout';
 import { P404Component } from './core/views/error/404.component';
 import { LoginComponent } from './core/views/login/login.component';
-import { authGuard, permisoGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, permisoGuard } from './core/guards/auth.guard';
 import { RedirectModuloUnificadoComponent } from './core/views/redirect-modulo-unificado.component';
 import { GestionComercialComponent } from './modules/gestion-comercial/gestion-comercial.component';
 import { RemitoCompraventaComponent } from './modules/gestion-comercial/remito-compraventa.component';
@@ -30,6 +30,10 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/seguimiento/pages/seguimiento/seguimiento.component').then(m => m.SeguimientoComponent)
   },
   {
+    path: 'presupuesto/:enlace',
+    loadComponent: () => import('./modules/seguimiento/pages/presupuesto-cliente/presupuesto-cliente.component').then(m => m.PresupuestoClienteComponent)
+  },
+  {
     path: '',
     component: DefaultLayoutComponent,
     canActivate: [authGuard],
@@ -46,6 +50,12 @@ export const routes: Routes = [
         canActivate: [permisoGuard],
         data: { permiso: 'ordenes' },
         loadChildren: () => import('./modules/work-order/work-order.module').then(m => m.NewWorkOrderModule)
+      },
+      {
+        path: 'reportes',
+        canActivate: [permisoGuard],
+        data: { permiso: 'reportes' },
+        loadComponent: () => import('./core/views/reportes/reportes.component').then(m => m.ReportesComponent)
       },
       {
         path: 'usuarios',
@@ -83,6 +93,16 @@ export const routes: Routes = [
           { path: '', component: GestionComercialComponent, data: { title: 'Gestión Comercial' } },
           { path: 'remito-compraventa', component: RemitoCompraventaComponent, data: { title: 'Remito de compra-venta' } }
         ]
+      },
+      {
+        path: 'papelera',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./core/views/papelera/papelera.component').then(m => m.PapeleraComponent)
+      },
+      {
+        path: 'cambios',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./core/views/cambios/cambios.component').then(m => m.CambiosComponent)
       },
       {
         path: 'configuracion',

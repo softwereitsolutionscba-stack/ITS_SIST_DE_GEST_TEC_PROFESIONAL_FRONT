@@ -290,7 +290,8 @@
         <div class='ar-actions ar-actions--inline'>
           <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='!n.leida' (click)='marcarNotificacionLeida(n)'>Marcar leída</button>
           <button type='button' class='ar-btn ar-btn--sistema ar-btn--sm' *ngIf='n.leida' (click)='marcarNotificacionPendiente(n)'>Marcar pendiente</button>
-          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='n.tipo !== "Actualización"' (click)='abrirDesdeNotificacion(n)'>Ver seguimiento</button>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='n.tipo === "Aviso" || n.tipo === "Reporte"' (click)='abrirDesdeNotificacion(n)'>Ver seguimiento</button>
+          <button type='button' class='ar-btn ar-btn--primary ar-btn--sm' *ngIf='n.tipo === "Presupuesto"' (click)='router.navigateByUrl(n.ruta)'>Ver presupuesto</button>
         </div>
       </article>
       <p class='ar-empty' *ngIf='!notificacionesLista.length'>No tenés notificaciones.</p>

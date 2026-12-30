@@ -9,6 +9,11 @@ import { AuthService } from '../../services/auth.service';
 import { NotificacionesService, NotificacionTaller } from '../../services/notificaciones.service';
 import { LogoEmpresaService } from '../../services/logo-empresa.service';
 import { linkWhatsApp, TELEFONO_SOPORTE_DESARROLLADOR } from '../../utils/whatsapp.utils';
+import { AlmacenApi } from '../../datos/almacen-api.service';
+import { alHaberNovedades, NovedadesService } from '../../services/novedades.service';
+import { ConexionService } from '../../services/conexion.service';
+import { InstalacionService } from '../../services/instalacion.service';
+import { TemaService } from '../../services/tema.service';
 import { APP_PIE, APP_VERSION, APP_VERSION_LABEL } from '../../version';
 
 @Component({
@@ -21,6 +26,12 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
   private readonly avisos = inject(AvisosService);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly cambios = inject(CambiosSinGuardarService);
+  private readonly almacen = inject(AlmacenApi);
+  readonly conexion = inject(ConexionService);
+  private readonly novedades = inject(NovedadesService);
+  readonly instalacion = inject(InstalacionService);
+  readonly tema = inject(TemaService);
+  cambiandoContrasena = false;
 
   public currentYear = new Date().getFullYear();
   public readonly appVersion = APP_VERSION;
@@ -36,17 +47,21 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
   private routerSubscription?: Subscription;
 
   constructor(
-    private authService: AuthService,
+    readonly authService: AuthService,
     private notificacionesService: NotificacionesService,
     private logoService: LogoEmpresaService,
     private router: Router
   ) {
     this.currentUser = this.authService.getCurrentUser();
+    alHaberNovedades(() => this.cargarNotificaciones());
   }
 
   ngOnInit(): void {
+    this.tema.aplicar();
     this.sidebarCollapsed = window.innerWidth > 768;
     this.cargarNotificaciones();
+    this.conexion.iniciar();
+    this.novedades.iniciar();
     this.routerSubscription = this.router.events.subscribe((evento) => {
       if (evento instanceof NavigationEnd) {
         this.closeNotifPanel();
@@ -55,7 +70,10 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.tema.quitar();
     clearTimeout(this.sidebarHoverTimer);
+    this.conexion.detener();
+    this.novedades.detener();
     this.routerSubscription?.unsubscribe();
   }
 
@@ -113,6 +131,10 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
     this.cargarNotificaciones();
   }
 
+  get debeCambiarContrasena(): boolean {
+    return this.almacen.datos.debeCambiarContrasena === true;
+  }
+
   get currentUserRole(): string {
     return this.authService.getCurrentUserRole();
   }
@@ -129,11 +151,12 @@ export class DefaultLayoutComponent implements OnInit, OnDestroy {
 
   /** El menú respeta los permisos guardados para el usuario que inició sesión. */
   get navItemsFiltrados(): NavItem[] {
-    const esTecnicoExterno = this.authService.getCurrentUserRole() === 'Técnico Externo';
+    const rol = this.authService.getCurrentUserRole();
     return navItems.filter(
       i => i.url !== '/avisos-reportes' &&
         // El historial de tercerizados es de uso interno del taller.
-        !(i.url === '/tercerizados' && esTecnicoExterno) &&
+        !(i.url === '/tercerizados' && rol === 'Técnico Externo') &&
+        !(['/papelera', '/cambios'].includes(i.url) && rol !== 'Administrador') &&
         this.authService.tienePermisoUrl(i.url)
     );
   }

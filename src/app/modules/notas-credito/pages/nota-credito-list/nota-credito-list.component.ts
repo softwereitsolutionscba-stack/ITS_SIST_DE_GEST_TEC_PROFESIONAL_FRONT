@@ -1,9 +1,12 @@
+import { alHaberNovedades } from '../../../../core/services/novedades.service';
 import { ConfirmacionService } from '../../../../core/ui/confirmacion.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { formatearImporte } from '../../../../core/utils/importes.utils';
 import { linkWhatsApp } from '../../../../core/utils/whatsapp.utils';
+import { fechaISO } from '../../../../core/utils/fechas.utils';
+import { porId, Tabla } from '../../../../core/ui/tabla';
 import { NotaCredito } from '../../nota-credito.model';
 import { NotasCreditoService } from '../../notas-credito.service';
 
@@ -23,7 +26,9 @@ export class NotaCreditoListComponent implements OnInit {
   constructor(
     private service: NotasCreditoService,
     private router: Router
-  ) {}
+  ) {
+    alHaberNovedades(() => this.cargar());
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -38,6 +43,15 @@ export class NotaCreditoListComponent implements OnInit {
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  readonly porId = porId;
+  readonly tabla = new Tabla<NotaCredito>({
+    nro: n => n.nro, fecha: n => fechaISO(n.fecha), cliente: n => n.nombre, monto: n => n.monto, detalle: n => n.detalle
+  }, 'nro', true);
+
+  get filas(): NotaCredito[] {
+    return this.tabla.ver(this.filtradas, this.busqueda);
   }
 
   get filtradas(): NotaCredito[] {
